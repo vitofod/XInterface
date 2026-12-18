@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-11-08
 
-"""Tests of the step ppes (``triboworkflow.workflows.interface.ppes``).
+"""Tests of the step ppes (``xinterface.workflows.interface.ppes``).
 
 The example run is matched, its PES are analysed on synthetic energies and its
 adhesion is analysed for each of the three variants of ``[interface.adhesion]``
@@ -42,23 +42,23 @@ from test_adhesion import (JOULE, NO_RESULT, RELAX_DONE, RESULT_KEYS,  # noqa: F
                            finish_adhesion, matched, short_surface, structure_of, surface_step,
                            surfaces, surfaces_copy)
 from test_pes import document, edit_config, finish, pes_run, position_flags, status_of
-from triboworkflow.cli.main import main
-from triboworkflow.cli.run import build_orchestrator, load_run
-from triboworkflow.core.settings import SettingsError
-from triboworkflow.core.settings.schema import PPES_SHIFTS
-from triboworkflow.core.store import (Engine, PrerequisiteError, Record, Status, StoreError,
+from xinterface.cli.main import main
+from xinterface.cli.run import build_orchestrator, load_run
+from xinterface.core.settings import SettingsError
+from xinterface.core.settings.schema import PPES_SHIFTS
+from xinterface.core.store import (Engine, PrerequisiteError, Record, Status, StoreError,
                                       SystemDocument, SystemWriter, check_prerequisites,
                                       read_record, read_system, record_path, write_record)
-from triboworkflow.core.store.legacy import LegacyStore
-from triboworkflow.core.structures.readers import read_extxyz_text
-from triboworkflow.engines.qe.results import parse_output
-from triboworkflow.execution.layout import system_dir
-from triboworkflow.vendored.physics.base.units import Converter
-from triboworkflow.vendored.physics.tribology.ppes import PPESModel, fit_ppes
-from triboworkflow.workflows.interface import adhesion, pes, ppes
-from triboworkflow.workflows.interface.figures import figure_paths
-from triboworkflow.workflows.interface.match import MatchStep
-from triboworkflow.workflows.interface.outputs import file_stamp
+from xinterface.core.store.legacy import LegacyStore
+from xinterface.core.structures.readers import read_extxyz_text
+from xinterface.engines.qe.results import parse_output
+from xinterface.execution.layout import system_dir
+from xinterface.vendored.physics.base.units import Converter
+from xinterface.vendored.physics.tribology.ppes import PPESModel, fit_ppes
+from xinterface.workflows.interface import adhesion, pes, ppes
+from xinterface.workflows.interface.figures import figure_paths
+from xinterface.workflows.interface.match import MatchStep
+from xinterface.workflows.interface.outputs import file_stamp
 
 SHIFT_LABELS = [f'min_site_{shift}' for shift in PPES_SHIFTS]
 
@@ -1703,7 +1703,7 @@ def test_calculations_of_another_selection_are_never_overwritten(adhered_copy):
     message = str(error.value)
     assert f'{len(changed)} calculations of {SYSTEM} differ from the settings' in message
     assert all(f'{calc_id}: fingerprint differs' in message for calc_id in changed)
-    assert '"triboworkflow prepare ppes --replace"' in message
+    assert '"xinterface prepare ppes --replace"' in message
     # Nothing was overwritten: the records on disk are still those of the first selection.
     sdir = system_dir(adhered_copy, SYSTEM)
     assert {calc_id: read_record(sdir, calc_id).fingerprint for calc_id in old} == old

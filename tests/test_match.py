@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-11-05
 
-"""Tests of the step match (``triboworkflow.workflows.interface.match``).
+"""Tests of the step match (``xinterface.workflows.interface.match``).
 
 The golden cases ``match_step_*`` compare the database calls of the step with
 those of the historic code. These tests check the step in a run: entries,
@@ -21,16 +21,16 @@ import pytest
 
 import golden_cases
 from cli_helpers import EXAMPLE, SYSTEM, write_run
-from triboworkflow.cli.main import main
-from triboworkflow.cli.run import build_orchestrator, load_run
-from triboworkflow.core.settings.loader import settings_from_dict
-from triboworkflow.core.store import StoreError, SystemDocument, SystemWriter, read_system
-from triboworkflow.core.store.legacy import LegacyStore
-from triboworkflow.core.structures import read_structure
-from triboworkflow.execution import layout
-from triboworkflow.vendored.highput.utils.errors import InterfaceMatchError
-from triboworkflow.workflows.interface import match as step
-from triboworkflow.workflows.interface.registry import get_step
+from xinterface.cli.main import main
+from xinterface.cli.run import build_orchestrator, load_run
+from xinterface.core.settings.loader import settings_from_dict
+from xinterface.core.store import StoreError, SystemDocument, SystemWriter, read_system
+from xinterface.core.store.legacy import LegacyStore
+from xinterface.core.structures import read_structure
+from xinterface.execution import layout
+from xinterface.vendored.highput.utils.errors import InterfaceMatchError
+from xinterface.workflows.interface import match as step
+from xinterface.workflows.interface.registry import get_step
 
 # Slab files of the example, written from the slabs of TribChem's matching script.
 SLABS = {'Cu111': 'cu111', 'Al111': 'al111'}
@@ -71,7 +71,7 @@ def system_dir(run_dir):
 
 @pytest.fixture(scope='module')
 def analysed(tmp_path_factory):
-    """The example run analysed once by ``triboworkflow analyse match``: run folder and exit code."""
+    """The example run analysed once by ``xinterface analyse match``: run folder and exit code."""
     run_dir = match_run(tmp_path_factory.mktemp('match'))
     return run_dir, main(['analyse', 'match', '-r', str(run_dir)])
 
@@ -249,7 +249,7 @@ def test_new_write_leaves_nothing_of_the_old_entries(run_copy, caplog):
             writer.document.set(entry + ('stale_key',), [1.0, 2.0, 3.0])
         writer.save()
     before = read_system(system_dir(run_copy)).document
-    with caplog.at_level(logging.DEBUG, logger='triboworkflow'):
+    with caplog.at_level(logging.DEBUG, logger='xinterface'):
         get_step('match').analyse(run_copy, SYSTEM, [])
     # What the matching code prints is kept at debug level.
     assert 'output of the matching code' in caplog.text

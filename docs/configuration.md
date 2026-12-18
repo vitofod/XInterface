@@ -1,13 +1,13 @@
 # Settings file (TOML)
 
-Reference of the settings read by `triboworkflow.core.settings`. A guide that explains the tables in the order a
+Reference of the settings read by `xinterface.core.settings`. A guide that explains the tables in the order a
 run needs them is [user_guide.md](user_guide.md). Examples: `examples/single_input.toml` (one `pw.x`
 input, template with placeholders), `examples/interface.toml` (interface
 workflow, complete) and `examples/fe3c_ni/` (settings and jobscripts of a run of
 the interface workflow).
 
 ```python
-from triboworkflow.core.settings import load_settings
+from xinterface.core.settings import load_settings
 
 settings = load_settings('settings.toml')   # SettingsError if invalid
 settings.require_complete()                 # SettingsError if placeholders are left
@@ -197,7 +197,7 @@ their `ATOMIC_SPECIES` instead of being repeated in every settings file: write
 `mass = "auto"` or `pseudopotential = "auto"` (each independently) in the entry
 of the species. The files read are the slabs of `[[interface.slabs]]`, or
 `[structure]`; the species is found by its `label`. It is read when the
-settings are loaded; `triboworkflow check` lists what was read, and the log
+settings are loaded; `xinterface check` lists what was read, and the log
 too. The list of the entries and their order stay yours (the indices of
 `starting_magnetization(i)`, `london_c6(i)` and `london_rvdw(i)` do not depend
 on the files), and so do `starting_magnetization` and the per-species keys of
@@ -284,7 +284,7 @@ and `check` lists it among the sections not used.
 | `maxsteps` | int | `500` | largest number of steps of a relaxation; ≥ 1 |
 | `dispersion` | table | none | `[mlip.dispersion]`: DFT-D3 added to the model, see below |
 
-The types of model are in `triboworkflow/engines/mlip/registry.py`:
+The types of model are in `xinterface/engines/mlip/registry.py`:
 
 | `type` | Package | Loader in ASE | The path reaches it as | Set by the workflow | Required in `kwargs` with ASE | Backends |
 |---|---|---|---|---|---|---|
@@ -408,7 +408,7 @@ The D3 of the workflow (`registry.D3_BJ_PBE`):
   internet, with the Python of the environment of the MLIP:
 
   ```bash
-  <python of the MLIP> -I <repository>/triboworkflow/engines/mlip/d3_tables.py /path/to/dftd3_parameters.pt
+  <python of the MLIP> -I <repository>/xinterface/engines/mlip/d3_tables.py /path/to/dftd3_parameters.pt
   ```
 
   The script downloads the Fortran code of DFT-D3 from the site of the
@@ -431,7 +431,7 @@ combined with others.
   different grids); the namelist keys that change the energy (cutoffs,
   occupations and smearing, spin and magnetization, including `angle1` and
   `angle2`, functional, vdW, fields, charge, symmetry, …) and every key
-  that is not in the lists of `triboworkflow/engines/qe/keys.py`, e.g. a key
+  that is not in the lists of `xinterface/engines/qe/keys.py`, e.g. a key
   that `pw.x` reads but does not document, such as `B_field`.
 - **Fingerprint:** the energy model, the calculation type, the structure
   and the `if_pos` flags, the masses, the `K_POINTS` card written and every
@@ -461,7 +461,7 @@ With `engine = "mlip-torchsim"`:
 
 ## `[generation]` (one calculation)
 
-Read only with `[structure]`, by `triboworkflow gen` (`cli.md`); in the
+Read only with `[structure]`, by `xinterface gen` (`cli.md`); in the
 workflow the file names are fixed. With `[structure]` and no `[generation]`,
 every key takes its default.
 
@@ -578,7 +578,7 @@ walltime = "00:30:00"
   …`) and in the log when its group is written. A queue with a shorter limit
   (e.g. a debug QoS of 30 min) refuses those jobs: the submission is
   `refused` ([execution.md](execution.md)); write the walltime in the
-  section and run `triboworkflow clear-refusal`.
+  section and run `xinterface clear-refusal`.
 - `check` and `start` print the jobs of each step that submits them, e.g.
   `Jobs of the steps: pes 12:00:00, 6 jobs per group; adhesion 24:00:00
   (default), 4 jobs per group; match 00:30:00, 1 job; plotpes 00:30:00, 1
@@ -603,7 +603,7 @@ one of `[execution]`. They run Python only, so a lighter jobscript is enough:
 one GPU where the partition asks for one (e.g. `#SBATCH --gres=gpu:1`), the
 memory of the heaviest, or another queue. The walltime of each is the one of
 its step in `[execution.<step>]`. Outside the orchestrator they can also be
-analysed by hand (`triboworkflow analyse plotpes`).
+analysed by hand (`xinterface analyse plotpes`).
 
 | Key | Type | | Notes |
 |---|---|---|---|
@@ -635,7 +635,7 @@ like `<account>` left in the jobscripts.
 
 A job that ends without completing its step is never submitted again
 automatically: the step fails with the state of the job, and after the
-jobscript is given what it needs `triboworkflow retry <step>` submits a new
+jobscript is given what it needs `xinterface retry <step>` submits a new
 one ([execution.md](execution.md), *Analyses in a job of their own*).
 
 ## `[interface]` (interface workflow)

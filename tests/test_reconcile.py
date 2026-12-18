@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-10-29
 
-"""Tests of the reconciliation of the calculations (``triboworkflow.execution.reconcile``).
+"""Tests of the reconciliation of the calculations (``xinterface.execution.reconcile``).
 
 No scheduler is called and pw.x never runs: the run is the one of
 ``run_helpers``, with Slurm simulated at the level of its commands, the real
@@ -17,15 +17,15 @@ import charge_files
 import pwo_helpers as pwo
 from run_helpers import (DROP, HEADER, POLL, SCF_DONE, SCF_MAX_SECONDS, SCF_TRUNCATED, SINCE,
                          SYSTEM, Run, text)
-from triboworkflow.core import store
-from triboworkflow.core.structures import extxyz_text
-from triboworkflow.engines.qe.results import RY_TO_EV
-from triboworkflow.execution import layout
-from triboworkflow.execution.archive import archive_attempt
-from triboworkflow.execution.jobs import Launch
-from triboworkflow.execution.reconcile import (CalcState, LaunchError, Reconciler,
+from xinterface.core import store
+from xinterface.core.structures import extxyz_text
+from xinterface.engines.qe.results import RY_TO_EV
+from xinterface.execution import layout
+from xinterface.execution.archive import archive_attempt
+from xinterface.execution.jobs import Launch
+from xinterface.execution.reconcile import (CalcState, LaunchError, Reconciler,
                                                attempt_outcome, launch_for)
-from triboworkflow.execution.scheduler import JobScheduler, JobSchedulerError
+from xinterface.execution.scheduler import JobScheduler, JobSchedulerError
 
 
 @pytest.fixture

@@ -48,11 +48,11 @@ import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from triboworkflow.core import store
-from triboworkflow.execution import layout
-from triboworkflow.execution.jobs import (MANIFEST_FILE, SUBMITTED_FILE, Launch, Manifest,
+from xinterface.core import store
+from xinterface.execution import layout
+from xinterface.execution.jobs import (MANIFEST_FILE, SUBMITTED_FILE, Launch, Manifest,
                                           read_manifest, submit_jobs, write_job)
-from triboworkflow.execution.scheduler import JobScheduler
+from xinterface.execution.scheduler import JobScheduler
 
 SYSTEM = 'check'
 STEP = 'fake_scf'

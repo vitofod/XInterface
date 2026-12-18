@@ -23,15 +23,15 @@ from pathlib import Path
 import pytest
 
 from run_helpers import FP, SCF_DONE, SINCE, Slurm, parsed_fields
-from triboworkflow.cli import run as cli_run
-from triboworkflow.core import store
-from triboworkflow.core.settings.schema import INTERFACE_STEPS
-from triboworkflow.core.store import Provenance, SystemWriter, is_done, read_system
-from triboworkflow.execution import layout
-from triboworkflow.execution.jobs import Launch
-from triboworkflow.execution.orchestrator import INTERFACE_GRAPH, Step
-from triboworkflow.execution.scheduler import JobScheduler
-from triboworkflow.workflows.interface import registry
+from xinterface.cli import run as cli_run
+from xinterface.core import store
+from xinterface.core.settings.schema import INTERFACE_STEPS
+from xinterface.core.store import Provenance, SystemWriter, is_done, read_system
+from xinterface.execution import layout
+from xinterface.execution.jobs import Launch
+from xinterface.execution.orchestrator import INTERFACE_GRAPH, Step
+from xinterface.execution.scheduler import JobScheduler
+from xinterface.workflows.interface import registry
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / 'examples' / 'interface.toml'

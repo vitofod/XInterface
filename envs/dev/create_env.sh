@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build or update the development environment of TriboWorkFlow (see envs/README.md).
+# Build or update the development environment of Xinterface (see envs/README.md).
 #
 # Usage:  bash envs/dev/create_env.sh
 # Optional variables: UV (uv executable), VENV, PYTHON (interpreter for a new venv).
 #
 # The venv is synchronised with the lock file: packages that are not in the
-# lock are removed. TriboWorkFlow is then installed in editable mode with the
+# lock are removed. Xinterface is then installed in editable mode with the
 # setuptools of the lock (no build isolation, nothing downloaded).
 set -euo pipefail
 

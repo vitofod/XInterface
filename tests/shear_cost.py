@@ -50,11 +50,11 @@ import plotpes_cost as pc
 
 import numpy as np  # noqa: E402
 
-from triboworkflow.core.settings.schema import SHEAR_DELTA, SHEAR_MEP  # noqa: E402
-from triboworkflow.vendored.physics.base.solidstate import generate_uniform_grid  # noqa: E402
-from triboworkflow.vendored.physics.tribology import potensurf  # noqa: E402
-from triboworkflow.vendored.physics.tribology.mep import MEP, get_bs_line  # noqa: E402
-from triboworkflow.vendored.physics.tribology.pes import PES  # noqa: E402
+from xinterface.core.settings.schema import SHEAR_DELTA, SHEAR_MEP  # noqa: E402
+from xinterface.vendored.physics.base.solidstate import generate_uniform_grid  # noqa: E402
+from xinterface.vendored.physics.tribology import potensurf  # noqa: E402
+from xinterface.vendored.physics.tribology.mep import MEP, get_bs_line  # noqa: E402
+from xinterface.vendored.physics.tribology.pes import PES  # noqa: E402
 
 # Interfaces of the golden cases of match, from the smallest.
 PAIRS = pc.PAIRS

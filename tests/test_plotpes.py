@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-11-07
 
-"""Tests of the steps plotpes and plotpes_scf (``triboworkflow.workflows.interface.plotpes``).
+"""Tests of the steps plotpes and plotpes_scf (``xinterface.workflows.interface.plotpes``).
 
 The interpolation of the example interface Cu(111)/Al(111) has 108 864 points
 and does not fit in memory here: the tests use the example run with two
@@ -31,21 +31,21 @@ import pytest
 from cli_helpers import fake_scheduler_bin, fake_slurm  # noqa: F401 (fixtures)
 from test_outputs import restamp
 from test_pes import edit_config, finish, pes_run
-from triboworkflow.cli.analysis_job import run_analysis
-from triboworkflow.cli.main import main
-from triboworkflow.cli.run import build_orchestrator, load_run
-from triboworkflow.core import store
-from triboworkflow.core.store import PrerequisiteError, StoreError, SystemWriter, read_system
-from triboworkflow.execution import layout
-from triboworkflow.execution.jobs import ANALYSIS_FILE, Analysis, write_analysis
-from triboworkflow.execution.lock import RunLock
-from triboworkflow.workflows.interface.registry import get_step
-from triboworkflow.vendored.physics.base.solidstate import get_cell_info
-from triboworkflow.vendored.physics.base.units import Converter
-from triboworkflow.vendored.physics.tribology import potensurf
-from triboworkflow.workflows.interface import figures as figures_module
-from triboworkflow.workflows.interface import pes, plotpes
-from triboworkflow.workflows.interface.match import MatchStep
+from xinterface.cli.analysis_job import run_analysis
+from xinterface.cli.main import main
+from xinterface.cli.run import build_orchestrator, load_run
+from xinterface.core import store
+from xinterface.core.store import PrerequisiteError, StoreError, SystemWriter, read_system
+from xinterface.execution import layout
+from xinterface.execution.jobs import ANALYSIS_FILE, Analysis, write_analysis
+from xinterface.execution.lock import RunLock
+from xinterface.workflows.interface.registry import get_step
+from xinterface.vendored.physics.base.solidstate import get_cell_info
+from xinterface.vendored.physics.base.units import Converter
+from xinterface.vendored.physics.tribology import potensurf
+from xinterface.workflows.interface import figures as figures_module
+from xinterface.workflows.interface import pes, plotpes
+from xinterface.workflows.interface.match import MatchStep
 
 CUCU = 'Cu111_Cu111'
 STEPS = {'plotpes': plotpes.RelaxedPlotPesStep, 'plotpes_scf': plotpes.StaticPlotPesStep}
@@ -708,22 +708,22 @@ def test_analyse_refused_while_the_run_is_held(pes_copy, fake_slurm, monkeypatch
     if holder == 'another host':  # a job of the analysis killed on a node
         lock.write_text(json.dumps({'pid': dead_pid(), 'host': 'node07', 'token': 'aa',
                                     'since': '2026-11-07T10:00:00+01:00',
-                                    'command': 'triboworkflow analyse plotpes'}) + '\n')
+                                    'command': 'xinterface analyse plotpes'}) + '\n')
         context = contextlib.nullcontext()
     else:
-        context = RunLock(pes_copy, 'triboworkflow start')
+        context = RunLock(pes_copy, 'xinterface start')
     with context:
         before = run_files(pes_copy)
         assert cli(pes_copy, 'analyse', 'plotpes') == 1
         after = run_files(pes_copy)
     err = capsys.readouterr().err
     if holder == 'another host':
-        assert ('the run is in use by triboworkflow analyse plotpes (pid ' in err
+        assert ('the run is in use by xinterface analyse plotpes (pid ' in err
                 and 'on node07' in err and f'remove {lock} by hand only after checking that no '
                 'command of the run runs there' in err)
     else:
-        assert 'the run is in use by triboworkflow start (pid ' in err
-        assert 'the orchestrator in the background ends with "triboworkflow stop"' in err
+        assert 'the run is in use by xinterface start (pid ' in err
+        assert 'the orchestrator in the background ends with "xinterface stop"' in err
     assert after == before and calls == []
 
 
@@ -756,7 +756,7 @@ def test_an_analysis_stopped_is_done_again_alone(pes_copy, fake_slurm, monkeypat
     (pes_copy / 'run.lock').write_text(json.dumps(
         {'pid': dead_pid(), 'host': socket.gethostname(), 'token': 'bb',
          'since': '2026-11-07T10:00:00+01:00',
-         'command': 'triboworkflow analyse plotpes_scf'}) + '\n')
+         'command': 'xinterface analyse plotpes_scf'}) + '\n')
     partial = plotpes.partial_path(plotpes.figure_path(sdir(pes_copy), 'plotpes_scf',
                                                        'Cu111-Cu111'))
     partial.write_bytes(PNG_SIGNATURE)
@@ -804,7 +804,7 @@ def test_the_job_interpolates_while_the_orchestrator_holds_the_run(pes_copy, int
                                                                    monkeypatch, name):
     calls = count_get_pes(monkeypatch)
     path = analysis_group(pes_copy, name)
-    with RunLock(pes_copy, 'triboworkflow start'):  # the orchestrator in the background
+    with RunLock(pes_copy, 'xinterface start'):  # the orchestrator in the background
         outcome = run_analysis(path)
     assert (outcome['result'], outcome['error']) == ('analysed', None)
     assert len(calls) == 2 and figures(pes_copy) == [f'{name}/pes_Cu111-Cu111.png']

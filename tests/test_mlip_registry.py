@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-11-14
 
-"""Tests of the registry of MLIP model types (``triboworkflow.engines.mlip.registry``).
+"""Tests of the registry of MLIP model types (``xinterface.engines.mlip.registry``).
 
 No model is loaded and no MLIP library is needed: the registry only describes the call of the
 ASE calculator, and it does not look at the model file.
@@ -16,7 +16,7 @@ import sys
 
 import pytest
 
-from triboworkflow.engines.mlip.registry import (MODEL_TYPES, ModelError, ModelType,
+from xinterface.engines.mlip.registry import (MODEL_TYPES, ModelError, ModelType,
                                                  ase_calculator_call, check_model,
                                                  get_model_type, register_model_type,
                                                  torchsim_model_call)
@@ -259,7 +259,7 @@ def test_types_restored_between_tests():
 
 def test_import_needs_no_mlip_library():
     code = ('import sys\n'
-            'import triboworkflow.engines.mlip.registry as registry\n'
+            'import xinterface.engines.mlip.registry as registry\n'
             'registry.ase_calculator_call("MACE", "/m.model", {"default_dtype": "float64"})\n'
             'loaded = [name for name in ("torch", "mace", "deepmd") if name in sys.modules]\n'
             'assert not loaded, loaded\n')

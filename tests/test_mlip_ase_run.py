@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-11-14
 
-"""Tests of the ASE executor (``triboworkflow.engines.mlip.ase_run``).
+"""Tests of the ASE executor (``xinterface.engines.mlip.ase_run``).
 
 The model is ASE's EMT (``mlip_ase_helpers``): no MLIP library is installed, no GPU is needed
 (``check_cuda`` is replaced where the executor runs in this process), and nothing the tests run
@@ -26,8 +26,8 @@ from pymatgen.core import Structure
 
 import mlip_ase_helpers as helpers
 from mlip_ase_helpers import helper_call, run, slab
-from triboworkflow.core.structures import read_structure
-from triboworkflow.engines.mlip import ase_run
+from xinterface.core.structures import read_structure
+from xinterface.engines.mlip import ase_run
 
 FMAX = 0.01
 
@@ -453,7 +453,7 @@ def test_the_executor_imports_neither_the_workflow_nor_pymatgen_nor_an_mlip_libr
         'module = importlib.util.module_from_spec(spec)\n'
         'spec.loader.exec_module(module)\n'
         'loaded = [name for name in sys.modules if name.split(".")[0] in '
-        '("triboworkflow", "pymatgen", "torch", "mace", "deepmd")]\n'
+        '("xinterface", "pymatgen", "torch", "mace", "deepmd")]\n'
         'print(loaded)\n')
     done = subprocess.run([sys.executable, '-I', '-c', code], capture_output=True, text=True)
     assert done.returncode == 0, done.stderr

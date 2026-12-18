@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-11-09
 
-"""Tests of the step charge (``triboworkflow.workflows.interface.charge``).
+"""Tests of the step charge (``xinterface.workflows.interface.charge``).
 
 The example run is matched, its PES are analysed on synthetic energies and its
 adhesion is analysed for each of the three variants of ``[interface.adhesion]``
@@ -56,22 +56,22 @@ from test_pes import document, edit_config, finish, pes_run, position_flags, sta
 from test_ppes import (adapter_pair, different_species, in_reverse_order,  # noqa: F401 (fixture)
                        put_interface, slabs_of, thicker_slab, with_slabs,
                        with_the_slab_of_two_atoms_swapped, without_slabs, without_the_last_atom)
-from triboworkflow.cli.run import build_orchestrator, load_run
-from triboworkflow.core.settings import SettingsError
-from triboworkflow.core.store import (Attempt, AttemptFile, DensityRun, PrerequisiteError, Status,
+from xinterface.cli.run import build_orchestrator, load_run
+from xinterface.core.settings import SettingsError
+from xinterface.core.store import (Attempt, AttemptFile, DensityRun, PrerequisiteError, Status,
                                       StoreError, SystemWriter, check_prerequisites, file_digest,
                                       fingerprint, read_record, read_system, record_path,
                                       write_record)
-from triboworkflow.core.store.legacy import LegacyStore
-from triboworkflow.core.structures import read_structure
-from triboworkflow.engines.qe import density
-from triboworkflow.execution.layout import calc_dir, system_dir
-from triboworkflow.vendored.highput.utils.manipulate_struct import (ManipulateStruct,
+from xinterface.core.store.legacy import LegacyStore
+from xinterface.core.structures import read_structure
+from xinterface.engines.qe import density
+from xinterface.execution.layout import calc_dir, system_dir
+from xinterface.vendored.highput.utils.manipulate_struct import (ManipulateStruct,
                                                                     generate_chargedisp_inputs)
-from triboworkflow.vendored.physics.electronics.charge import chgcar_integrator as ci
-from triboworkflow.workflows.interface import adhesion, charge, outputs, pes, ppes
-from triboworkflow.workflows.interface.match import MatchStep
-from triboworkflow.workflows.interface.plotpes import interface_name
+from xinterface.vendored.physics.electronics.charge import chgcar_integrator as ci
+from xinterface.workflows.interface import adhesion, charge, outputs, pes, ppes
+from xinterface.workflows.interface.match import MatchStep
+from xinterface.workflows.interface.plotpes import interface_name
 
 PARTS = ['interface', 'bot_slab', 'top_slab']
 LABELS = [f'min_site_{part}' for part in PARTS]
@@ -1229,7 +1229,7 @@ def run_the_workers(run_dir, slurm):
             if slurm.states.get(job_id) != 'PENDING':
                 continue
             done = subprocess.run(
-                [sys.executable, '-m', 'triboworkflow.execution.worker',
+                [sys.executable, '-m', 'xinterface.execution.worker',
                  str(submitted.parent / 'manifest.json')],
                 env={**os.environ, 'SLURM_JOB_ID': job_id}, capture_output=True, text=True,
                 timeout=600)

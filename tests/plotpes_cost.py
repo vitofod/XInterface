@@ -53,11 +53,11 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-from triboworkflow.vendored.physics.base.solidstate import (  # noqa: E402
+from xinterface.vendored.physics.base.solidstate import (  # noqa: E402
     generate_uniform_grid, get_cell_info, pbc_coordinates)
-from triboworkflow.vendored.physics.base.units import Converter  # noqa: E402
-from triboworkflow.vendored.physics.tribology import potensurf  # noqa: E402
-from triboworkflow.vendored.physics.tribology.pes import PES  # noqa: E402
+from xinterface.vendored.physics.base.units import Converter  # noqa: E402
+from xinterface.vendored.physics.tribology import potensurf  # noqa: E402
+from xinterface.vendored.physics.tribology.pes import PES  # noqa: E402
 
 # Interfaces of the golden cases of match, from the smallest.
 PAIRS = ('cu111_cu111', 'pt111_ag111', 'cu111_al111_enlarged', 'cu111_al111')

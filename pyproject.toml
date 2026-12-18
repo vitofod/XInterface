@@ -3,7 +3,7 @@ requires = ['setuptools >= 64']
 build-backend = 'setuptools.build_meta'
 
 [project]
-name = 'TriboWorkFlow'
+name = 'Xinterface'
 description = 'Conservative port of the TribChem workflows to Quantum ESPRESSO, MLIPs and CP2K, without MongoDB, FireWorks and atomate.'
 dynamic = ['version']
 authors = [
@@ -35,7 +35,7 @@ classifiers = [
 ]
 
 [project.scripts]
-triboworkflow = 'triboworkflow.cli.main:main'
+xinterface = 'xinterface.cli.main:main'
 
 [project.optional-dependencies]
 # Filled in when the MLIP and CP2K engines are added.
@@ -44,14 +44,14 @@ cp2k = []
 dev = ['pytest']
 
 [tool.setuptools.dynamic]
-version = {attr = 'triboworkflow.__version__'}
+version = {attr = 'xinterface.__version__'}
 
 [tool.setuptools.packages.find]
-include = ['triboworkflow*']
+include = ['xinterface*']
 
 [tool.setuptools.package-data]
 # JSON files that the vendored TribChem code reads next to its modules.
-'triboworkflow.vendored' = ['**/*.json']
+'xinterface.vendored' = ['**/*.json']
 
 [tool.pytest.ini_options]
 testpaths = ['tests']

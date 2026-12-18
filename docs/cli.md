@@ -1,11 +1,11 @@
 # Command line
 
-`triboworkflow` prepares, submits, follows and analyses the steps of the
+`xinterface` prepares, submits, follows and analyses the steps of the
 interface workflow of a run. The commands are modular, one per module of
-`triboworkflow/cli/`, as in Xsorb.
+`xinterface/cli/`, as in Xsorb.
 
 ```
-triboworkflow [-v] [-T] <command> [-r RUN] ...
+xinterface [-v] [-T] <command> [-r RUN] ...
 ```
 
 A walk through a whole run, from the installation to the results, is in
@@ -13,7 +13,7 @@ A walk through a whole run, from the installation to the results, is in
 
 `-v` prints the version, `-T` the traceback of an error. Exit codes: 0 done,
 1 error (`Error: <message>` on the standard error), 2 error of use. Without
-a command the help is printed and the code is 2. `triboworkflow <command>
+a command the help is printed and the code is 2. `xinterface <command>
 --help` gives the help of a command, with examples. The options of a command
 (`-r`, `--calcs`, …) are shown by its own `--help`, not by the general one,
 and are never abbreviated: `status --calc` is an error, `status --calcs` is
@@ -108,9 +108,9 @@ Every command that changes the run (`prepare`, `submit`, `analyse`,
 `release-claim`), and the orchestrator in the background for its whole
 life, creates `run.lock` before reading the state of the run. A second one,
 in another terminal or while the orchestrator runs, stops at once and names
-the holder, e.g. `the run is in use by triboworkflow submit pes (pid 5120 on
+the holder, e.g. `the run is in use by xinterface submit pes (pid 5120 on
 login03 since …): wait for it to end; the orchestrator in the background
-ends with "triboworkflow stop"`. `check`, `status` and `stop` are always
+ends with "xinterface stop"`. `check`, `status` and `stop` are always
 allowed. A lock left by a process gone from the same host is replaced, with
 a warning, by one process only: the one that creates `run.lock.takeover`
 for the time of the replacement. A lock written on another host is never
@@ -129,7 +129,7 @@ fields in `configuration.md`) gives one pw.x input, generated on any machine:
 
 ```bash
 cd ~/calcs/graphene
-triboworkflow gen single_input.toml
+xinterface gen single_input.toml
 # Input: /home/.../graphene/input.pwi
 # Structure: /home/.../graphene/input.extxyz
 # calculation = relax; 6 atoms, 1 species; K_POINTS automatic 8 8 1  0 0 0
@@ -156,9 +156,9 @@ triboworkflow gen single_input.toml
 
 ```bash
 cd ~/runs/CuAl
-triboworkflow check
-triboworkflow analyse match
-triboworkflow status
+xinterface check
+xinterface analyse match
+xinterface status
 ```
 
 `analyse match` checks the entries it reads, matches the two slabs with the
@@ -201,9 +201,9 @@ type = "regular"      # "regular" or "short" (short: with short = true in [inter
 `match`; the other PES is not needed. By hand, once that PES is analysed:
 
 ```bash
-triboworkflow prepare adhesion
-triboworkflow submit adhesion
-triboworkflow analyse adhesion    # writes data, structure.opt.<type> and adhesion.<type>
+xinterface prepare adhesion
+xinterface submit adhesion
+xinterface analyse adhesion    # writes data, structure.opt.<type> and adhesion.<type>
 ```
 
 With the entries it writes the table `systems/<system>/adhesion/adhesion_<type>.output`:
@@ -252,9 +252,9 @@ the next pass finds `plotpes` completed and goes on with what depends on it.
 `start` does it all; by hand:
 
 ```bash
-triboworkflow submit plotpes      # writes and submits the job
-triboworkflow status              # the step running, with the group of its job
-triboworkflow submit plotpes      # follows the job: completed once its entries are written
+xinterface submit plotpes      # writes and submits the job
+xinterface status              # the step running, with the group of its job
+xinterface submit plotpes      # follows the job: completed once its entries are written
 ```
 
 ```text
@@ -270,7 +270,7 @@ Cu111_Al111/plotpes: running (job 4171882 RUNNING)
   in `jobs/<group>/outcome.json` and the folder of its log; the steps after
   it are blocked. **It is never submitted again automatically**: give the
   jobscript more memory, or the step more time in `[execution.plotpes]`,
-  then `triboworkflow retry plotpes`, and the next `submit` or pass submits a
+  then `xinterface retry plotpes`, and the next `submit` or pass submits a
   new job (group `.2`).
 - `analyse plotpes` by hand is refused while the job may still run according
   to the last query of the scheduler (`jobs.json`). The job does not take
@@ -285,10 +285,10 @@ job of the analysis that may run:
 
 ```bash
 cd /scratch/.../CuAl
-triboworkflow status                  # the orchestrator must not be running
-triboworkflow analyse plotpes         # holds run.lock until it ends
-triboworkflow analyse plotpes_scf
-triboworkflow start                   # goes on with what depends on them
+xinterface status                  # the orchestrator must not be running
+xinterface analyse plotpes         # holds run.lock until it ends
+xinterface analyse plotpes_scf
+xinterface start                   # goes on with what depends on them
 ```
 
 - The two steps are independent: each is analysed with its own command,
@@ -299,7 +299,7 @@ triboworkflow start                   # goes on with what depends on them
   `systems/<system>/plotpes/pes_<name>.png` (600 dpi) and `pes_<name>.pdf`
   (vector, for LaTeX), the same in `plotpes_scf/`.
 - While the orchestrator runs, `analyse plotpes` is refused (`the run is in
-  use by triboworkflow start …`), and nothing is written: wait for it to
+  use by xinterface start …`), and nothing is written: wait for it to
   end, or `stop` it; the jobs already submitted go on.
 - While `analyse plotpes` runs, it holds the run: `start`, `submit` and the
   other commands that change the run are refused until it ends.
@@ -308,7 +308,7 @@ triboworkflow start                   # goes on with what depends on them
   report it completed. Analysing `pes` again makes it no longer current.
 - Each file that an analysis writes next to its entries (figures, tables,
   the cube file of `charge`) carries the stamp of the analysis: the text
-  `triboworkflow analysis sha256:…`, a digest of the provenance saved in
+  `xinterface analysis sha256:…`, a digest of the provenance saved in
   `system.json`, in a header line of a text file, in the metadata of a PNG
   (`Comment`) or a PDF (`Subject`), in the comment of a cube file. A step is
   done only when each of its files carries the stamp of the provenance
@@ -348,12 +348,12 @@ the stamp of the analysis saved.
 
 ```bash
 cd /scratch/.../CuAl
-triboworkflow prepare ppes
-triboworkflow submit ppes
+xinterface prepare ppes
+xinterface submit ppes
 # hours later
-triboworkflow status
-triboworkflow submit ppes          # follows the step: it may relaunch, never twice
-triboworkflow analyse ppes
+xinterface status
+xinterface submit ppes          # follows the step: it may relaunch, never twice
+xinterface analyse ppes
 ```
 
 - `prepare ppes` stops with what is missing when the entries of `adhesion`
@@ -426,8 +426,8 @@ steps = ["match", "pes", "pes_scf", "plotpes", "plotpes_scf", "shear", "adhesion
 
 ```bash
 cd /scratch/.../CuAl
-triboworkflow check
-triboworkflow start
+xinterface check
+xinterface start
 ```
 
 `start` prints the walltime and the jobs per group of each step (`Jobs of
@@ -480,11 +480,11 @@ the login node is overloaded: start it from another login node.
 Meanwhile:
 
 ```bash
-triboworkflow status            # at any time, from any terminal
+xinterface status            # at any time, from any terminal
 tail -f orchestrator.log        # one line per pass, e.g.
 # Pass 12: steps 2 waiting, 1 running, 4 completed; jobs 4 waiting, 0 held, 0 to check; groups written 0
-triboworkflow stop              # stops the automation at the end of the pass; the jobs go on
-triboworkflow start             # goes on: recovers jobs and attempts, then decides, without duplicates
+xinterface stop              # stops the automation at the end of the pass; the jobs go on
+xinterface start             # goes on: recovers jobs and attempts, then decides, without duplicates
 ```
 
 When a calculation needs the user (an error of pw.x, `CANCELLED`,
@@ -493,10 +493,10 @@ job cancelled before it started, whose group ended without any of its
 attempts taken: the calculation is `manual`, with the reason "no progress"):
 
 ```bash
-triboworkflow stop --wait 60
+xinterface stop --wait 60
 # look at the output in systems/Cu111_Al111/<step>/<label>/ (or attempts/<n>/)
-triboworkflow relaunch --step adhesion --calc interface_max
-triboworkflow start
+xinterface relaunch --step adhesion --calc interface_max
+xinterface start
 ```
 
 `--step` is the step (`pes`, `adhesion`, `ppes`, …) and `--calc` the label of
@@ -521,7 +521,7 @@ request of the user (an exit file), which the workflow never relaunches;
 attempt, its level and how it starts:
 
 ```bash
-triboworkflow relaunch --step adhesion --calc interface_max --level 2 --from-scratch
+xinterface relaunch --step adhesion --calc interface_max --level 2 --from-scratch
 # Cu111_Al111/adhesion/interface_max: relaunched by hand, attempt 4 at level 2, from scratch
 # group Cu111_Al111.adhesion.6: 1 jobs submitted
 ```
@@ -544,7 +544,7 @@ reconciliation finds `manual: no progress` and nothing is submitted.
 
 ```bash
 # pp.x failed in the three calculations of charge; pp_command fixed in config.toml
-triboworkflow relaunch --step charge
+xinterface relaunch --step charge
 # Cu111_Al111/charge/min_site_interface: relaunched by hand, attempt 2 at level 1, from scratch
 ```
 
@@ -589,7 +589,7 @@ that changes the fingerprint (e.g. `ecutwfc`) needs `prepare <step> --replace`.
 ## Dry run
 
 `start --dry-run` is a **limited check of the first pass**. It copies the
-run folder to a temporary directory (`triboworkflow-dry-run-*` in the
+run folder to a temporary directory (`xinterface-dry-run-*` in the
 temporary folder of the machine, e.g. `/scratch_local` on a login node),
 allowed only while the run has no `jobs/` yet, runs one pass there with the
 scheduler in a dry run and prints the steps and the commands of the

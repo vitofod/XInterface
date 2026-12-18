@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-11-03
 
-"""Tests of ``triboworkflow.execution.parsing``: the results read from the files of a calculation.
+"""Tests of ``xinterface.execution.parsing``: the results read from the files of a calculation.
 
 The outputs are synthetic (``pwo_helpers.py``); pw.x never runs.
 """
@@ -10,11 +10,11 @@ import numpy as np
 import pytest
 
 import pwo_helpers as pwo
-from triboworkflow.core import store
-from triboworkflow.core.structures import extxyz_text, read_structure
-from triboworkflow.engines.qe.results import BOHR_TO_ANGSTROM, RY_TO_EV, Parsed
-from triboworkflow.execution import layout, parsing
-from triboworkflow.execution.parsing import parse_calculation, with_parsed
+from xinterface.core import store
+from xinterface.core.structures import extxyz_text, read_structure
+from xinterface.engines.qe.results import BOHR_TO_ANGSTROM, RY_TO_EV, Parsed
+from xinterface.execution import layout, parsing
+from xinterface.execution.parsing import parse_calculation, with_parsed
 
 SYSTEM = 'Cu111_Al111'
 FORCES = ((0.001, -0.002, 0.003), (-0.001, 0.002, -0.003))

@@ -18,7 +18,7 @@
 # run when listed, also both. plotpes interpolates pes and plotpes_scf
 # interpolates pes_scf; shear reads the interpolation of plotpes. These three and
 # match are analysed in a job of their own (see [execution.analysis]) or by hand
-# ("triboworkflow analyse plotpes"), where there is enough memory and CPU time.
+# ("xinterface analyse plotpes"), where there is enough memory and CPU time.
 steps = ["match", "pes", "pes_scf", "plotpes", "plotpes_scf", "shear", "adhesion", "ppes", "charge"]
 engine = "qe"                      # Engine of every step that runs calculations, one per run:
                                    # qe (pw.x) or mlip-torchsim (the MLIP of [mlip], in batches
@@ -100,7 +100,7 @@ site = "min_site"                  # Default: min_site or max_site, the interfac
 # the cell. The values of both tables are the recommended ones, which are also the defaults;
 # the step tells which parameters of a run differ. Changing any of them computes the shear
 # strength again. It is analysed in a job of its own (see [execution.analysis]) or by hand
-# ("triboworkflow analyse shear").
+# ("xinterface analyse shear").
 [interface.shear]
 delta = 0.01                       # Default: step (angstrom) of the derivative along each path,
                                    # which gives the force and the shear strength.

@@ -1,13 +1,13 @@
 # Results of a pw.x output
 
-`triboworkflow.engines.qe.results` reads, from the output of a `scf` or
+`xinterface.engines.qe.results` reads, from the output of a `scf` or
 `relax` calculation, the results of its record and the state `parsing`.
 Whether the calculation is over is read by `status.py`
 ([qe_status.md](qe_status.md)); `execution/parsing.py` runs the reading on
 the files of a calculation directory.
 
 ```python
-from triboworkflow.execution.parsing import parse_calculation
+from xinterface.execution.parsing import parse_calculation
 
 parsed = parse_calculation('systems/Cu111_Al111/pes/aa')  # input.pwi, record.json,
 parsed.parsing, parsed.results, parsed.observed           # structure_in.extxyz, output.pwo
@@ -169,5 +169,5 @@ espresso-out output.pwo trajectory.extxyz` (energies in the units of ASE), or
 
 `tests/test_qe_results.py` and `tests/test_parsing.py` use synthetic outputs
 (`tests/pwo_helpers.py`). `tests/test_qe_results_corpus.py` reads the real
-outputs of `TRIBOWORKFLOW_PWO_CORPUS`, never stored in the repository, and
+outputs of `XINTERFACE_PWO_CORPUS`, never stored in the repository, and
 compares the values with those of ASE's `read_espresso_out`.

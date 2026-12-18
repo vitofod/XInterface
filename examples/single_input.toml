@@ -11,7 +11,7 @@
 # defaults. Empty strings and cutoffs equal to 0.0 are placeholders: the
 # file loads, but no input is generated until they are filled in.
 # Generate the input and the extxyz of its structure with:
-#   triboworkflow gen single_input.toml
+#   xinterface gen single_input.toml
 # Field reference: docs/configuration.md; the command: docs/cli.md.
 
 [structure]

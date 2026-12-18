@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-10-27
 
-"""Tests of the batch scheduler commands (``triboworkflow.execution.scheduler``).
+"""Tests of the batch scheduler commands (``xinterface.execution.scheduler``).
 
 No scheduler is called: ``subprocess.run`` is replaced by a fake that records
 the commands and returns synthetic outputs. The column listings are shaped on
@@ -15,8 +15,8 @@ import subprocess
 
 import pytest
 
-from triboworkflow.execution import scheduler as scheduler_module
-from triboworkflow.execution.scheduler import (JobScheduler, JobSchedulerError, JobState,
+from xinterface.execution import scheduler as scheduler_module
+from xinterface.execution.scheduler import (JobScheduler, JobSchedulerError, JobState,
                                                JobSubmissionError)
 
 

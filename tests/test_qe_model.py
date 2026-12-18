@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-11-02
 
-"""Tests of ``triboworkflow.engines.qe.keys`` and ``model``.
+"""Tests of ``xinterface.engines.qe.keys`` and ``model``.
 
 The classes of the pw.x keys, the energy model and the fingerprint of a
 calculation, and the records whose energy model is not fully known: never
@@ -15,13 +15,13 @@ from pathlib import Path
 import pytest
 from ase.io.espresso_namelist.keys import ALL_KEYS
 
-from triboworkflow.core import store
-from triboworkflow.core import structures as st
-from triboworkflow.core.settings import load_settings
-from triboworkflow.core.settings.schema import QE_VERSIONS, QEParams, Species
-from triboworkflow.engines.qe import keys, status
-from triboworkflow.engines.qe.model import energy_model, fingerprint_data, input_fingerprint
-from triboworkflow.engines.qe.pwi import KPointsCard, pw_input
+from xinterface.core import store
+from xinterface.core import structures as st
+from xinterface.core.settings import load_settings
+from xinterface.core.settings.schema import QE_VERSIONS, QEParams, Species
+from xinterface.engines.qe import keys, status
+from xinterface.engines.qe.model import energy_model, fingerprint_data, input_fingerprint
+from xinterface.engines.qe.pwi import KPointsCard, pw_input
 
 DATA = Path(__file__).resolve().parent / 'data' / 'qe'
 UPF = 'C.pbe-n-kjpaw_psl.1.0.0.UPF'

@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-11-09
 
-"""Tests of the step shear (``triboworkflow.workflows.interface.shear``).
+"""Tests of the step shear (``xinterface.workflows.interface.shear``).
 
 The step reads the PES interpolated by ``plotpes`` and the cell of the interface,
 and writes the shear strength along three strings. The tests use the example
@@ -32,21 +32,21 @@ from cli_helpers import fake_scheduler_bin, fake_slurm  # noqa: F401 (fixtures)
 from test_outputs import restamp
 from test_pes import edit_config, finish, pes_run
 from test_plotpes import analysis_group, run_files, the_node_runs, with_analysis_job
-from triboworkflow.cli.analysis_job import run_analysis
-from triboworkflow.cli.main import main
-from triboworkflow.cli.run import build_orchestrator, load_run
-from triboworkflow.core import store
-from triboworkflow.core.settings.schema import (SHEAR_MAX_SEED, SHEAR_MIN_POINTS, ShearMepParams,
+from xinterface.cli.analysis_job import run_analysis
+from xinterface.cli.main import main
+from xinterface.cli.run import build_orchestrator, load_run
+from xinterface.core import store
+from xinterface.core.settings.schema import (SHEAR_MAX_SEED, SHEAR_MIN_POINTS, ShearMepParams,
                                                 ShearParams)
-from triboworkflow.core.store import PrerequisiteError, StoreError, SystemWriter, read_system
-from triboworkflow.execution import layout
-from triboworkflow.execution.lock import RunLock
-from triboworkflow.vendored.highput.utils.tasktools import read_default_params
-from triboworkflow.vendored.physics.tribology.mep import MEP
-from triboworkflow.vendored.physics.tribology.pes import PES
-from triboworkflow.workflows.interface import pes, plotpes, shear
-from triboworkflow.workflows.interface.match import MatchStep, match_provenance
-from triboworkflow.workflows.interface.registry import get_step
+from xinterface.core.store import PrerequisiteError, StoreError, SystemWriter, read_system
+from xinterface.execution import layout
+from xinterface.execution.lock import RunLock
+from xinterface.vendored.highput.utils.tasktools import read_default_params
+from xinterface.vendored.physics.tribology.mep import MEP
+from xinterface.vendored.physics.tribology.pes import PES
+from xinterface.workflows.interface import pes, plotpes, shear
+from xinterface.workflows.interface.match import MatchStep, match_provenance
+from xinterface.workflows.interface.registry import get_step
 
 CUCU = 'Cu111_Cu111'
 STEPS = ('match', 'pes', 'plotpes', 'shear')
@@ -486,7 +486,7 @@ def test_done_needs_the_files_of_the_analysis_saved(analysed_copy, index):
 def test_the_map_of_the_paths_covers_them(analysed):
     # The paths on the map: the bounds of the map hold every point of the paths, with a margin,
     # and the interpolation is evaluated one row at a time.
-    from triboworkflow.workflows.interface import figures as figures_module
+    from xinterface.workflows.interface import figures as figures_module
 
     settings = load_run(analysed)
     inputs = shear.shear_inputs(sdir(analysed), read_system(sdir(analysed)), settings)
@@ -981,7 +981,7 @@ def test_shear_waits_for_plotpes_in_the_run(tmp_path, fake_slurm):
 
 def test_the_job_analyses_while_the_orchestrator_holds_the_run(plotted_copy, analysed):
     path = analysis_group(plotted_copy, 'shear')
-    with RunLock(plotted_copy, 'triboworkflow start'):  # the orchestrator in the background
+    with RunLock(plotted_copy, 'xinterface start'):  # the orchestrator in the background
         outcome = run_analysis(path)
     assert (outcome['result'], outcome['error']) == ('analysed', None)
     assert shear.ShearStep().done(plotted_copy, CUCU)

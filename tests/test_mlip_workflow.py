@@ -19,26 +19,26 @@ from test_pes import edit_config, pes_run
 from test_reconcile import Registry, registry_job
 from test_settings import DELETE, MLIP, WORKFLOW, edited
 from test_store import full_attempt, make_record
-from triboworkflow.cli.check import CLICommand
-from triboworkflow.cli.run import build_orchestrator, load_run
-from triboworkflow.core.settings import SettingsError, settings_from_dict
-from triboworkflow.core.store import (Engine, Record, Status, StoreError, can_reuse,
+from xinterface.cli.check import CLICommand
+from xinterface.cli.run import build_orchestrator, load_run
+from xinterface.core.settings import SettingsError, settings_from_dict
+from xinterface.core.store import (Engine, Record, Status, StoreError, can_reuse,
                                       check_energy_model, fingerprint, read_record, read_system,
                                       write_record)
-from triboworkflow.core.structures import read_extxyz_text
-from triboworkflow.engines.mlip import ase_run
-from triboworkflow.execution import batch, layout, preparation
-from triboworkflow.execution.archive import archive_attempt
-from triboworkflow.execution.jobs import Launch, Manifest, read_manifest, write_job
-from triboworkflow.execution.parsing import parse_mlip_calculation
-from triboworkflow.execution.policy import LaunchSetup, decide
-from triboworkflow.execution.reconcile import Reconciler
-from triboworkflow.execution.scheduler import JobScheduler
-from triboworkflow.execution.worker import Worker
-from triboworkflow.workflows.interface.adhesion import AdhesionStep
-from triboworkflow.workflows.interface.match import MatchStep
-from triboworkflow.workflows.interface.pes import RelaxedPesStep, StaticPesStep
-from triboworkflow.workflows.interface.ppes import PpesStep
+from xinterface.core.structures import read_extxyz_text
+from xinterface.engines.mlip import ase_run
+from xinterface.execution import batch, layout, preparation
+from xinterface.execution.archive import archive_attempt
+from xinterface.execution.jobs import Launch, Manifest, read_manifest, write_job
+from xinterface.execution.parsing import parse_mlip_calculation
+from xinterface.execution.policy import LaunchSetup, decide
+from xinterface.execution.reconcile import Reconciler
+from xinterface.execution.scheduler import JobScheduler
+from xinterface.execution.worker import Worker
+from xinterface.workflows.interface.adhesion import AdhesionStep
+from xinterface.workflows.interface.match import MatchStep
+from xinterface.workflows.interface.pes import RelaxedPesStep, StaticPesStep
+from xinterface.workflows.interface.ppes import PpesStep
 
 ENGINE = 'mlip-torchsim'
 MODEL = dict(MLIP, version='0.3.17', kwargs={'default_dtype': 'float64'})

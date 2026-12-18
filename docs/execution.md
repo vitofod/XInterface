@@ -84,7 +84,7 @@ jobscript (`execution/jobs.py`):
   one line added at the end:
 
   ```
-  <python> -m triboworkflow.execution.worker <run>/jobs/<name>/manifest.json
+  <python> -m xinterface.execution.worker <run>/jobs/<name>/manifest.json
   ```
 
   The jobscript of the user is never changed. It sets the resources and the
@@ -183,7 +183,7 @@ plans `min(count, calculations)` jobs; each `cycle`:
    counts, and so does every submission of outcome not known.
 
 A failed submission is never repeated automatically. A refused one (no job
-created) waits for `clear_refusal` (`triboworkflow clear-refusal`, which also
+created) waits for `clear_refusal` (`xinterface clear-refusal`, which also
 gives a group none of whose jobs was submitted the walltime of its step in
 `[execution.<step>]` as it is then); one of outcome not known takes the place
 of a job, stops the group and survives a restart until `resolve_submission`
@@ -680,7 +680,7 @@ A ready step with `Step.manual_analysis` gets a group of jobs
 - `jobscript.sh`: the jobscript of `[execution.analysis]`, else the one of
   `[execution]` ([configuration.md](configuration.md)), copied unchanged,
   with one line added that runs the analysis: `<python> -m
-  triboworkflow.cli.analysis_job <run>/jobs/<group>/analysis.json`;
+  xinterface.cli.analysis_job <run>/jobs/<group>/analysis.json`;
 - `submitted.json`, as for every group, and `outcome.json`, written by the
   job at its end.
 
@@ -861,7 +861,7 @@ with each pass in a process of its own (below):
 once it has used a given CPU time (Leonardo: 600 s, `ulimit -t`), and an
 orchestrator that lives for days, with a first pass that builds the
 interface, would reach it. So each pass runs in a process of its own
-(`daemon.pass_in_child`: `python -m triboworkflow.execution.daemon pass`),
+(`daemon.pass_in_child`: `python -m xinterface.execution.daemon pass`),
 which builds the orchestrator again with the factory, runs the pass, logs it
 (`Pass <n>: ...`) and tells by its exit code whether the passes are over; the
 process in the background only waits between passes. Each pass has the whole
@@ -875,7 +875,7 @@ After two failed passes in a row the orchestrator stops: the limit is then
 too low for a pass, or the error is not transient. The pass under way is not
 signalled by `stop`: it ends, then the orchestrator stops.
 
-The commands of the command line (`triboworkflow start`, `stop`, `status`,
+The commands of the command line (`xinterface start`, `stop`, `status`,
 the phases of a step and the actions of the user) are described in
 `cli.md`.
 

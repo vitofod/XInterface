@@ -1,6 +1,6 @@
 # File store
 
-`triboworkflow.core.store` keeps the data of the workflows on files, without
+`xinterface.core.store` keeps the data of the workflows on files, without
 a database: one record per calculation and one aggregated document per
 system. Every file is written atomically. Nothing is reused unless the record
 is complete and its fingerprint is the one expected now.

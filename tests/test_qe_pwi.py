@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-11-02
 
-"""Tests of ``triboworkflow.engines.qe.pwi``: the pw.x input writer.
+"""Tests of ``xinterface.engines.qe.pwi``: the pw.x input writer.
 
 The reference is ``tests/data/qe/example_relax.pwi``, the reference relax
 example with its placeholders filled with illustrative values, and
@@ -24,14 +24,14 @@ from pymatgen.core.structure import Structure
 from pymatgen.io.vasp.inputs import Kpoints
 
 import golden_cases
-from triboworkflow.core import structures as st
-from triboworkflow.core.settings import load_settings
-from triboworkflow.core.settings.schema import KPoints, Namelists, Species
-from triboworkflow.engines.qe.pwi import (CALC_TYPES, KPointsCard, PwInputError, calculation_for,
+from xinterface.core import structures as st
+from xinterface.core.settings import load_settings
+from xinterface.core.settings.schema import KPoints, Namelists, Species
+from xinterface.engines.qe.pwi import (CALC_TYPES, KPointsCard, PwInputError, calculation_for,
                                           fortran_value, grid_card, kpoints_card,
                                           mesh_from_density, namelist_lines, pw_input, vasp_grid,
                                           workflow_input)
-from triboworkflow.execution.worker import read_input, with_value
+from xinterface.execution.worker import read_input, with_value
 
 DATA = Path(__file__).resolve().parent / 'data' / 'qe'
 
@@ -408,7 +408,7 @@ def test_kdens_needs_the_structure():
 def test_kdens_grid_as_the_workflow_code(calc_type):
     """The grid of the vendored VaspInputSet for the calc_types of the
     interfaces, and the same grid for a single calculation with 'auto'."""
-    from triboworkflow.vendored.highput.utils.vasp_tools import VaspInputSet
+    from xinterface.vendored.highput.utils.vasp_tools import VaspInputSet
     s = Structure(Lattice.hexagonal(2.556, 25), ['Cu', 'Cu', 'H'],
                   [[0, 0, 0.1], [1 / 3, 2 / 3, 0.18], [2 / 3, 1 / 3, 0.25]])
     kdens = golden_cases.COMP_PARAMS['kdens']
@@ -450,7 +450,7 @@ def workflow_settings(**k_points):
 def test_input_of_each_calc_type(calc_type, calculation, flags):
     """calculation, &IONS, constraints and k-points of the calc_types of the
     interfaces, from the structure and k-points of the vendored VaspInputSet."""
-    from triboworkflow.vendored.highput.utils.vasp_tools import VaspInputSet
+    from xinterface.vendored.highput.utils.vasp_tools import VaspInputSet
     s = Structure(Lattice.hexagonal(2.556, 25), ['Cu', 'Cu', 'H'],
                   [[0, 0, 0.1], [1 / 3, 2 / 3, 0.18], [2 / 3, 1 / 3, 0.25]])
     with contextlib.redirect_stdout(io.StringIO()):

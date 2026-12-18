@@ -1,6 +1,6 @@
 # Structure files
 
-`triboworkflow.core.structures` reads structure files into pymatgen objects,
+`xinterface.core.structures` reads structure files into pymatgen objects,
 converts them to and from ASE, and writes xyz and extxyz files. Every reader
 keeps the cell matrix, the cartesian positions, the order of the atoms, the
 labels and the per-atom data present in the file; nothing missing from the

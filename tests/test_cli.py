@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-10-30
 
-"""Tests of the command line (``triboworkflow.cli``).
+"""Tests of the command line (``xinterface.cli``).
 
 The commands run in the process of the test, through ``main``. No scheduler
 command runs: the steps are fictitious (``cli_helpers.fake_steps``), the
@@ -18,15 +18,15 @@ import tomllib
 
 import pytest
 
-import triboworkflow
+import xinterface
 from cli_helpers import (ROOT, SYSTEM, complete, fake_scheduler_bin,  # noqa: F401 (fixtures)
                          fake_slurm, fake_steps, write_run)
-from triboworkflow.cli.main import main
-from triboworkflow.cli.parser import COMMANDS
-from triboworkflow.cli.run import build_orchestrator
-from triboworkflow.execution import layout
-from triboworkflow.execution.jobs import group_walltime
-from triboworkflow.execution.lock import RunLock
+from xinterface.cli.main import main
+from xinterface.cli.parser import COMMANDS
+from xinterface.cli.run import build_orchestrator
+from xinterface.execution import layout
+from xinterface.execution.jobs import group_walltime
+from xinterface.execution.lock import RunLock
 
 
 def files(run_dir):
@@ -56,7 +56,7 @@ def test_help_of_every_command(name, capsys):
 
 def test_no_command_prints_the_help_and_exits_2(capsys):
     assert main([]) == 2
-    assert 'usage: triboworkflow' in capsys.readouterr().err
+    assert 'usage: xinterface' in capsys.readouterr().err
     assert main(['-T']) == 2
 
 
@@ -70,7 +70,7 @@ def test_version(capsys):
     with pytest.raises(SystemExit) as stop:
         main(['-v'])
     assert stop.value.code == 0
-    assert capsys.readouterr().out == f'triboworkflow-{triboworkflow.__version__}\n'
+    assert capsys.readouterr().out == f'xinterface-{xinterface.__version__}\n'
 
 
 def test_error_exits_1_and_traceback_with_T(tmp_path, capsys):
@@ -84,7 +84,7 @@ def test_error_exits_1_and_traceback_with_T(tmp_path, capsys):
 def test_entry_point_declared():
     with open(ROOT / 'pyproject.toml', 'rb') as f:
         scripts = tomllib.load(f)['project']['scripts']
-    assert scripts == {'triboworkflow': 'triboworkflow.cli.main:main'}
+    assert scripts == {'xinterface': 'xinterface.cli.main:main'}
 
 
 # --- check ---------------------------------------------------------------------------------
@@ -281,9 +281,9 @@ def test_status_lists_the_calculations_that_need_the_user(tmp_path, fake_steps, 
 
 def test_status_names_the_holder_of_the_lock(tmp_path, capsys):
     run_dir = write_run(tmp_path)
-    with RunLock(run_dir, 'triboworkflow submit pes'):
+    with RunLock(run_dir, 'xinterface submit pes'):
         assert main(['status', '-r', str(run_dir)]) == 0
-    assert 'Lock: held by triboworkflow submit pes (pid ' in capsys.readouterr().out
+    assert 'Lock: held by xinterface submit pes (pid ' in capsys.readouterr().out
 
 
 # --- phases and chain ------------------------------------------------------------------------
@@ -310,7 +310,7 @@ def test_phases_from_the_command_line(tmp_path, fake_steps, fake_slurm, fake_sch
     assert f'{SYSTEM}/pes: completed' in capsys.readouterr().out
     assert not fake_scheduler_bin.exists()
     log = (run_dir / 'cli.log').read_text()
-    assert 'triboworkflow prepare pes' in log and 'triboworkflow analyse pes' in log
+    assert 'xinterface prepare pes' in log and 'xinterface analyse pes' in log
 
 
 def test_prepare_blocked_step_exits_1(tmp_path, fake_steps, capsys):
@@ -357,7 +357,7 @@ def test_refused_command_writes_nothing(tmp_path, monkeypatch, case):
         before = files(run_dir)
         assert cli(run_dir, 'submit', 'pes') == 1
     else:
-        with RunLock(run_dir, 'triboworkflow submit pes'):
+        with RunLock(run_dir, 'xinterface submit pes'):
             before = files(run_dir)
             assert cli(run_dir, 'prepare', 'pes') == 1
             assert files(run_dir) == before
@@ -411,7 +411,7 @@ def test_submit_with_groups_from_the_command_line(tmp_path, fake_steps, fake_slu
 
 
 def test_start_passes_the_factory_and_groups(tmp_path, monkeypatch, fake_scheduler_bin, capsys):
-    from triboworkflow.execution import daemon
+    from xinterface.execution import daemon
     run_dir = write_run(tmp_path, groups=None)
     calls = []
 
@@ -422,7 +422,7 @@ def test_start_passes_the_factory_and_groups(tmp_path, monkeypatch, fake_schedul
 
     monkeypatch.setattr(daemon, 'start', fake_start)
     assert cli(run_dir, 'start', '--groups', '3') == 0
-    assert calls == [(run_dir, 'triboworkflow.cli.run:daemon_factory', 'slurm',
+    assert calls == [(run_dir, 'xinterface.cli.run:daemon_factory', 'slurm',
                       ('3', 'override'))]
     out = capsys.readouterr().out
     assert 'running: pid 4242 on login01 since now' in out
@@ -491,7 +491,7 @@ def test_dry_run_gives_the_match_a_job_and_never_matches(tmp_path, monkeypatch,
     # The matching of large slabs passes the CPU time of a login node: a pass, and so the dry
     # run, writes the job of the step match and leaves the matching to it.
     from test_pes import pes_run
-    from triboworkflow.workflows.interface import match
+    from xinterface.workflows.interface import match
     monkeypatch.setattr(match, 'run_match', lambda *args: pytest.fail('matched in the pass'))
     run_dir = pes_run(tmp_path, steps=('match', 'pes'))   # the example with its slabs
     before = files(run_dir)
@@ -544,14 +544,14 @@ def edit_registry(run_dir, change):
 
 
 def launches(run_dir, group):
-    from triboworkflow.execution.jobs import MANIFEST_FILE, read_manifest
+    from xinterface.execution.jobs import MANIFEST_FILE, read_manifest
     manifest, _ = read_manifest(layout.job_dir(run_dir, group) / MANIFEST_FILE)
     return [(l.calc_id, l.n, l.kind, l.level) for l in manifest.calculations]
 
 
 def second_launch_of_c0(run_dir, fake_slurm):
     """Attempt 2 of pes/c0 listed by two groups with different launches."""
-    from triboworkflow.execution.jobs import Launch, Manifest, write_job
+    from xinterface.execution.jobs import Launch, Manifest, write_job
     complete(run_dir, 'pes/c0', status=store_status('crashed'), stop_reason='truncated',
              clean_stop=False)
     assert cli(run_dir, 'submit', 'pes') == 0  # attempt 2 unchanged, in pes.2
@@ -562,11 +562,11 @@ def second_launch_of_c0(run_dir, fake_slurm):
 
 
 def store_status(process, scf=None):
-    from triboworkflow.core.store import Status
+    from xinterface.core.store import Status
     return Status(process, scf, 'n/a')
 
 
-@pytest.mark.parametrize('holder', ['orchestrator', 'triboworkflow submit pes'])
+@pytest.mark.parametrize('holder', ['orchestrator', 'xinterface submit pes'])
 @pytest.mark.parametrize('argv', [
     ['prepare', 'pes'], ['submit', 'pes'], ['analyse', 'pes'],
     ['relaunch', '--step', 'pes', '--calc', 'aa'],
@@ -623,7 +623,7 @@ def test_relaunch_of_completed_calculations(tmp_path, fake_steps, fake_slurm,
     capsys.readouterr()
     assert cli(run_dir, 'retry', 'pes') == 1
     assert (f'{SYSTEM}/pes is failed: its calculations need the user: relaunch them with '
-            '"triboworkflow relaunch --step pes"') in capsys.readouterr().err
+            '"xinterface relaunch --step pes"') in capsys.readouterr().err
     assert cli(run_dir, 'relaunch', '--step', 'pes') == 0
     out = capsys.readouterr().out
     assert f'{SYSTEM}/pes/c0: relaunched by hand, attempt 2 at level 1, from scratch' in out
@@ -647,7 +647,7 @@ def test_status_names_the_job_of_a_submission_of_outcome_not_known(
     assert cli(run_dir, 'status') == 0
     assert (f'group {GROUP}: 1 submissions of outcome not known; the claims or the attempts of '
             'its calculations name job 4242, not registered: check that it is a job of this group '
-            f'(e.g. its output in jobs/{GROUP}), then "triboworkflow resolve-submission {GROUP} '
+            f'(e.g. its output in jobs/{GROUP}), then "xinterface resolve-submission {GROUP} '
             '--job-id 4242"') in capsys.readouterr().out
 
 
@@ -845,7 +845,7 @@ def test_release_claim_with_different_launches_needs_group(tmp_path, fake_steps,
     assert f'{SYSTEM}.pes.2 (unchanged, level 1), {SYSTEM}.pes.3 (manual, level 1)' in err
     assert cli(run_dir, 'release-claim', 'pes/c0', '--worker-over', '--from-group',
                f'{SYSTEM}.pes.3') == 0
-    from triboworkflow.core.store import read_record
+    from xinterface.core.store import read_record
     attempt = read_record(layout.system_dir(run_dir, SYSTEM), 'pes/c0').attempts[-1]
     assert (attempt.n, attempt.remedies['kind']) == (2, 'manual')
 

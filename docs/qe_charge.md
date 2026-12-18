@@ -4,7 +4,7 @@ The charge analysis of an interface subtracts, point by point, the electron
 density of the interface and those of its two slabs, computed in the same
 cell. With QE the density of a calculation comes from pp.x, run after pw.x
 on the files that pw.x leaves in the `outdir`.
-`triboworkflow.engines.qe.density` reads the file that pp.x writes and gives
+`xinterface.engines.qe.density` reads the file that pp.x writes and gives
 it the form the analysis works on; `engines/qe/ppi.py` writes the input of
 pp.x and reads its output. The file of the density of a calculation is the
 one of the post-processing of its last attempt (`density.density.path` of
@@ -12,8 +12,8 @@ the attempt in the record: `density.filplot`, or `attempts/<n>/...` once
 archived).
 
 ```python
-from triboworkflow.core.structures import read_structure
-from triboworkflow.engines.qe import density
+from xinterface.core.structures import read_structure
+from xinterface.engines.qe import density
 
 f = density.read_filplot('systems/Cu111_Al111/charge/interface/density.filplot')
 f.grid, f.electrons                       # (nr1, nr2, nr3), electrons in the cell
@@ -219,7 +219,7 @@ pp.x (`tests/charge_files.py`); `tests/test_qe_ppi.py` the pp.x input, the
 check of `disk_io` and the fingerprint; `tests/test_preparation.py`,
 `tests/test_worker.py`, `tests/test_reconcile.py` and `tests/test_jobs.py`
 the preparation and the execution, with a fake pp.x that prints a synthetic
-output and writes the file given by the test (pp.x never runs). With `TRIBOWORKFLOW_QE_PP_EXAMPLE` set to the
+output and writes the file given by the test (pp.x never runs). With `XINTERFACE_QE_PP_EXAMPLE` set to the
 folder of the pp.x example of QE (`PP/examples/example01`, never stored in the
 repository), it also reads `reference/sicharge` (silicon, `ibrav = 2`, 20³
 points, 8 electrons). The golden cases `chgcar_*` and `qecharge_*` of

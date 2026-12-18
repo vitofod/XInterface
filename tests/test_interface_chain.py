@@ -16,10 +16,10 @@ import numpy as np
 import pytest
 
 from chain_helpers import CUCU, SHIFTS, STEPS, posix_only
-from triboworkflow.core.store import read_record, read_system
-from triboworkflow.execution import layout
-from triboworkflow.execution.jobs import OUTCOME_FILE
-from triboworkflow.workflows.interface import registry
+from xinterface.core.store import read_record, read_system
+from xinterface.execution import layout
+from xinterface.execution.jobs import OUTCOME_FILE
+from xinterface.workflows.interface import registry
 
 
 @posix_only

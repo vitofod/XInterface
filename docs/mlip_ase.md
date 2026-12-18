@@ -2,12 +2,12 @@
 
 A calculation with a machine-learned interatomic potential (MLIP) through the
 calculators of ASE is a single point or a relaxation of one structure. Two
-modules of `triboworkflow/engines/mlip/` divide the work:
+modules of `xinterface/engines/mlip/` divide the work:
 
 - `ase_run.py`, the **executor**: a script that runs in the Python
   environment of the MLIP (`torch` and the library of the model). It imports
   only the standard library, `ase` and the calculator named in its job, never
-  `triboworkflow` nor `pymatgen`, so the workflow does not have to be
+  `xinterface` nor `pymatgen`, so the workflow does not have to be
   installed there.
 - `ase_job.py`, the **workflow's half**: it writes the job from the `[mlip]`
   settings ([configuration.md](configuration.md)), tells from the result how
@@ -15,7 +15,7 @@ modules of `triboworkflow/engines/mlip/` divide the work:
   record. It imports no MLIP library and runs wherever the workflow does.
 
 ```python
-from triboworkflow.engines.mlip import ase_job
+from xinterface.engines.mlip import ase_job
 
 job = ase_job.job_of('relax', settings.mlip, max_seconds=3600)   # settings.mlip: [mlip]
 ase_job.write_job(calc_dir, job)        # job.json, next to structure_in.extxyz

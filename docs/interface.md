@@ -16,8 +16,8 @@ density of that interface and of its two slabs, and the charge displacement
 they give. In this version all nine steps are available:
 
 ```bash
-triboworkflow analyse match
-triboworkflow prepare pes_scf
+xinterface analyse match
+xinterface prepare pes_scf
 ```
 
 `match`, `plotpes`, `plotpes_scf` and `shear` run no calculation, and are
@@ -28,7 +28,7 @@ it runs* of `match`, *Where they run*, *Step `shear`*).
 `plotpes`, `plotpes_scf`, `shear`, `adhesion`, `ppes` and `charge` write
 files in the folder of the step (figures, tables, the cube file of
 `charge`; each step lists them below). Each file carries the stamp of the
-analysis that wrote it, `triboworkflow analysis sha256:…`, a digest of the
+analysis that wrote it, `xinterface analysis sha256:…`, a digest of the
 provenance saved with the entries: in a header line of a text file, in the
 metadata of a PNG (`Comment`) and of a PDF (`Subject`), in the comment line
 of a cube file. The files are written under temporary names, `system.json`
@@ -197,7 +197,7 @@ Leonardo), and the process is killed. Like `plotpes`, the step runs:
   their own*); the steps after it wait for that job. `start --dry-run` on a
   new run therefore prints the job of `match` only: the steps after it are not
   prepared ([cli.md](cli.md), *Dry run*);
-- **by hand** with `triboworkflow analyse match`, where there is enough CPU
+- **by hand** with `xinterface analyse match`, where there is enough CPU
   time (e.g. in an interactive job), with the orchestrator stopped or ended.
 
 ### Message
@@ -268,9 +268,9 @@ Both need only `match`: one can be computed without the other, and either
 first. Each has its own commands:
 
 ```bash
-triboworkflow prepare pes_scf
-triboworkflow submit pes_scf
-triboworkflow analyse pes_scf
+xinterface prepare pes_scf
+xinterface submit pes_scf
+xinterface analyse pes_scf
 ```
 
 ### Calculations
@@ -480,15 +480,15 @@ one of two ways, with the same code and the same results:
   once they are done. A job that ends without them (out of memory, walltime)
   makes the step **failed**, with the state of the job and its outcome, and
   is never submitted again automatically: give the jobscript more memory or
-  the step more time, then `triboworkflow retry plotpes` ([execution.md](execution.md),
+  the step more time, then `xinterface retry plotpes` ([execution.md](execution.md),
   *Analyses in a job of their own*);
 - **by hand**, outside the orchestrator: where there is enough memory, with
   the orchestrator ended or stopped and no job of the analysis that may run
   ([cli.md](cli.md), *The interpolation of the PES*):
 
 ```bash
-triboworkflow analyse plotpes
-triboworkflow analyse plotpes_scf
+xinterface analyse plotpes
+xinterface analyse plotpes_scf
 ```
 
 The command holds the lock of the run for the whole interpolation; the job
@@ -735,7 +735,7 @@ As the interpolations of the PES, never in the orchestrator: in a job of its
 own, or by hand,
 
 ```bash
-triboworkflow analyse shear
+xinterface analyse shear
 ```
 
 with the orchestrator ended or stopped ([execution.md](execution.md),
@@ -860,9 +860,9 @@ difference of the two as the corrugation. It runs when listed in
 `[interface].steps`, and has its own commands like the PES steps:
 
 ```bash
-triboworkflow prepare adhesion
-triboworkflow submit adhesion
-triboworkflow analyse adhesion
+xinterface prepare adhesion
+xinterface submit adhesion
+xinterface analyse adhesion
 ```
 
 ### Which surface and which slabs
@@ -1003,9 +1003,9 @@ atom free to move. It runs when listed in `[interface].steps`, and has its own
 commands like the other steps with calculations:
 
 ```bash
-triboworkflow prepare ppes
-triboworkflow submit ppes
-triboworkflow analyse ppes
+xinterface prepare ppes
+xinterface submit ppes
+xinterface analyse ppes
 ```
 
 ### Which interface
@@ -1222,9 +1222,9 @@ calculation ([qe_charge.md](qe_charge.md)). It runs when listed in
 `[interface].steps`, and has its own commands:
 
 ```bash
-triboworkflow prepare charge
-triboworkflow submit charge
-triboworkflow analyse charge
+xinterface prepare charge
+xinterface submit charge
+xinterface analyse charge
 ```
 
 ### Which interface

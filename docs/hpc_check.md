@@ -41,7 +41,7 @@ R=<folder of the runs, on the parallel filesystem>
 
    ```bash
    PYTHON=$(uv python find 3.12) VENV=<venv> bash $REPO/envs/dev/create_env.sh
-   source <venv>/bin/activate && triboworkflow --help
+   source <venv>/bin/activate && xinterface --help
    ```
 
 2. Load the module of QE and check `which pw.x pp.x`.
@@ -103,7 +103,7 @@ The same locks on a second machine, if there is one (Q11).
 
 ```bash
 $QC write $M $R/single --case single --system Al
-cd $R/single && triboworkflow gen config.toml && sbatch jobscript.sh
+cd $R/single && xinterface gen config.toml && sbatch jobscript.sh
 $QC report $R/single        # once the job is over
 ```
 
@@ -241,7 +241,7 @@ keep its output. On a copy of the results:
 
 ```bash
 mkdir -p <dir>/reference && cp results/sicharge results/si.scf.out <dir>/reference/
-TRIBOWORKFLOW_QE_PP_EXAMPLE=<dir> python -m pytest $REPO/tests/test_qe_density.py -k pp_example
+XINTERFACE_QE_PP_EXAMPLE=<dir> python -m pytest $REPO/tests/test_qe_density.py -k pp_example
 ```
 
 ## 8. The MLIP engine on one GPU (`mlip_check.py`)
@@ -268,8 +268,8 @@ Before:
 3. A run of the interface workflow with `[interface] engine =
    "mlip-torchsim"` and `default_dtype = "float64"` in `[mlip].kwargs`
    ([configuration.md](configuration.md)), whose steps `pes` and `pes_scf`
-   are prepared: the run completed, or `triboworkflow prepare pes` and
-   `triboworkflow prepare pes_scf` after the match.
+   are prepared: the run completed, or `xinterface prepare pes` and
+   `xinterface prepare pes_scf` after the match.
 
 4. For the diagnostic, a run of the same interface with `engine = "qe"`
    whose steps `pes` and `adhesion` ended, or a copy of it without `OUT/`.
@@ -396,11 +396,11 @@ nothing is submitted, and `prepare` keeps the calculations that agree
 with the settings.
 
 ```bash
-triboworkflow analyse match -r <copy>
-triboworkflow prepare pes -r <copy>; triboworkflow analyse pes -r <copy>
-triboworkflow prepare pes_scf -r <copy>; triboworkflow analyse pes_scf -r <copy>
-triboworkflow analyse plotpes -r <copy>; triboworkflow analyse plotpes_scf -r <copy>
-triboworkflow analyse shear -r <copy>
+xinterface analyse match -r <copy>
+xinterface prepare pes -r <copy>; xinterface analyse pes -r <copy>
+xinterface prepare pes_scf -r <copy>; xinterface analyse pes_scf -r <copy>
+xinterface analyse plotpes -r <copy>; xinterface analyse plotpes_scf -r <copy>
+xinterface analyse shear -r <copy>
 ```
 
 Each value comes from the entries that the

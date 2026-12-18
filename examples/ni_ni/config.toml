@@ -6,7 +6,7 @@
 #
 # The values are those of a test run on one node with four GPUs; they are not recommended
 # values. Two kinds of value are yours to change: the placeholders (empty strings here, and
-# the <...> of the jobscripts), which "triboworkflow check" lists, and the values of the
+# the <...> of the jobscripts), which "xinterface check" lists, and the values of the
 # machine (modules, partition, number of tasks, walltimes), which it cannot judge.
 # The namelists and the species are the template of every pw.x input of the workflow: the
 # namelist keys are written as given, and keys left out take the pw.x defaults. calculation,

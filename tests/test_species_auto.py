@@ -15,9 +15,9 @@ import pytest
 from pymatgen.core.lattice import Lattice
 from pymatgen.core.structure import Structure
 
-from triboworkflow.core.settings import SettingsError, load_settings
-from triboworkflow.core.settings.schema import AUTO, Species
-from triboworkflow.core.structures import StructureError, resolve_species, write_structure
+from xinterface.core.settings import SettingsError, load_settings
+from xinterface.core.settings.schema import AUTO, Species
+from xinterface.core.structures import StructureError, resolve_species, write_structure
 
 DATA = Path(__file__).resolve().parent / 'data' / 'qe'
 EXAMPLES = Path(__file__).resolve().parent.parent / 'examples'
@@ -129,7 +129,7 @@ def test_loaded_settings_have_the_species_of_the_structure_file(tmp_path, caplog
         'pseudopotential = "C.pbe-n-kjpaw_psl.1.0.0.UPF"', 'pseudopotential = "auto"')
     assert text.count('"auto"') == 2
     (tmp_path / 'example_relax.toml').write_text(text)
-    with caplog.at_level(logging.INFO, logger='triboworkflow'):
+    with caplog.at_level(logging.INFO, logger='xinterface'):
         loaded = load_settings(tmp_path / 'example_relax.toml')
     reference = load_settings(DATA / 'example_relax.toml')
     assert loaded.atomic_species == reference.atomic_species
@@ -139,7 +139,7 @@ def test_loaded_settings_have_the_species_of_the_structure_file(tmp_path, caplog
 
 def test_a_file_is_read_once_while_it_does_not_change(tmp_path, settings, monkeypatch):
     """The orchestrator loads the settings again for every step at every pass."""
-    from triboworkflow.core.structures import inputs
+    from xinterface.core.structures import inputs
 
     write_pwi(tmp_path / 'a.pwi', [('Cu', 63.546, 'Cu.upf')])
     write_pwi(tmp_path / 'b.pwi', [('Cu', 63.546, 'Cu.upf')])
@@ -166,7 +166,7 @@ def test_the_species_read_are_logged_once(tmp_path, caplog):
         (tmp_path / name).write_text((DATA / name).read_text())
     path = tmp_path / 'example_relax.toml'
     path.write_text(path.read_text().replace('mass = 12.011', 'mass = "auto"'))
-    with caplog.at_level(logging.INFO, logger='triboworkflow'):
+    with caplog.at_level(logging.INFO, logger='xinterface'):
         for _ in range(3):
             assert load_settings(path).species_read
     assert caplog.text.count('atomic_species[0].mass = 12.011 for C') == 1

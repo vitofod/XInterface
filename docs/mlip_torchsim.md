@@ -9,12 +9,12 @@ are those of [mlip_ase.md](mlip_ase.md): the same single point, the same
 relaxation and the same files. The only difference is who evaluates
 the model.
 
-Two modules of `triboworkflow/engines/mlip/` divide the work, as for ASE:
+Two modules of `xinterface/engines/mlip/` divide the work, as for ASE:
 
 - `torchsim_run.py`, the **executor of a batch**: a script of the
   Python environment of the MLIP. It runs every calculation of the
   batch with `run_job` of `ase_run.py`. It imports neither
-  `triboworkflow` nor `pymatgen`.
+  `xinterface` nor `pymatgen`.
 - `torchsim_job.py`, the **workflow's half**: it writes `job.json` of
   each calculation and `batch.json` of the batch from the `[mlip]`
   settings. It imports no MLIP library. The states and the results of
@@ -22,7 +22,7 @@ Two modules of `triboworkflow/engines/mlip/` divide the work, as for ASE:
   `ase_job.parse_result`, as for ASE.
 
 ```python
-from triboworkflow.engines.mlip import ase_job, torchsim_job
+from xinterface.engines.mlip import ase_job, torchsim_job
 
 jobs = []
 for calc_dir, calculation in calculations:   # the calculations of a group
@@ -207,7 +207,7 @@ and the constraints are those of ASE, as without D3.
   whatever `default_dtype`; its results are converted to the `dtype` of
   the model.
 - The reference tables are not shipped by TorchSim nor by its kernel.
-  `triboworkflow/engines/mlip/d3_tables.py` makes them once from the
+  `xinterface/engines/mlip/d3_tables.py` makes them once from the
   Fortran code of DFT-D3 of the Grimme group ([configuration.md](configuration.md),
   "`[mlip.dispersion]`").
 - D3 enters the energy model: results with and without it are never

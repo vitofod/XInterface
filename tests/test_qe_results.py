@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-11-03
 
-"""Tests of ``triboworkflow.engines.qe.results``.
+"""Tests of ``xinterface.engines.qe.results``.
 
 The outputs are synthetic (``pwo_helpers.py``): the lines pw.x prints for a
 structure, with the formats of the real outputs. The real outputs are read in
@@ -14,12 +14,12 @@ import numpy as np
 import pytest
 from pymatgen.core.structure import Structure
 
-from triboworkflow.core import store
-from triboworkflow.core.structures.readers import read_extxyz_text
-from triboworkflow.engines.qe import results as qe
-from triboworkflow.engines.qe.results import (PwOutputError, PwSpecies, parse_output, pw_values,
+from xinterface.core import store
+from xinterface.core.structures.readers import read_extxyz_text
+from xinterface.engines.qe import results as qe
+from xinterface.engines.qe.results import (PwOutputError, PwSpecies, parse_output, pw_values,
                                               read_pw_values)
-from triboworkflow.engines.qe.status import pw_status
+from xinterface.engines.qe.status import pw_status
 
 from pwo_helpers import (MD5_FE, MD5_H, PSEUDO_DIR, SPECIES, JOB_DONE, header, pw_output,
                          relaxed, scf_cycle, structure, structure_in)

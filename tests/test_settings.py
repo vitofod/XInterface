@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-10-23
 
-"""Tests of the TOML settings (``triboworkflow.core.settings``).
+"""Tests of the TOML settings (``xinterface.core.settings``).
 
 The examples load, the pw.x keys pass as given, and every validation error
 is reported with the TOML path of the field.
@@ -15,24 +15,24 @@ from pathlib import Path
 
 import pytest
 
-from triboworkflow.core.settings import (Settings, SettingsError, load_settings,
+from xinterface.core.settings import (Settings, SettingsError, load_settings,
                                          settings_from_dict, validate)
-from triboworkflow.core.settings.schema import (CHARGE_OPERATIONS, CHARGE_SITES, ENGINES,
+from xinterface.core.settings.schema import (CHARGE_OPERATIONS, CHARGE_SITES, ENGINES,
                                                 INTER_PARAMS_DEFAULTS, INTERFACE_STEPS,
                                                 PPES_SHIFTS, SHEAR_DELTA, SHEAR_MEP, SHEAR_SEED,
                                                 WALLTIME_STEPS, AdhesionParams, AnalysisParams, ChargeParams,
                                                 GenerationParams, InterParams, MlipParams,
                                                 PesScfParams, PpesParams, ShearMepParams,
                                                 ShearParams, key_name)
-from triboworkflow.engines.mlip.registry import ModelType, register_model_type
-from triboworkflow.execution.orchestrator import INTERFACE_GRAPH
-from triboworkflow.vendored.highput.utils.tasktools import read_default_params
-from triboworkflow.vendored.physics.tribology.mep import MEP
+from xinterface.engines.mlip.registry import ModelType, register_model_type
+from xinterface.execution.orchestrator import INTERFACE_GRAPH
+from xinterface.vendored.highput.utils.tasktools import read_default_params
+from xinterface.vendored.physics.tribology.mep import MEP
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / 'examples'
 # Defaults of the interface matching, read by the vendored read_default_params.
-MATCHING_DEFAULTS = ROOT / 'triboworkflow' / 'vendored' / 'highput' / 'firetasks' / 'defaults.json'
+MATCHING_DEFAULTS = ROOT / 'xinterface' / 'vendored' / 'highput' / 'firetasks' / 'defaults.json'
 
 DELETE = object()
 

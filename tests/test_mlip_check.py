@@ -22,9 +22,9 @@ from hpc import mlip_check as check
 from mlip_ase_helpers import CUEQ_VERSIONS, FAKE_DEVICE, mace_network
 from test_interface_check import tree
 from test_mlip_workflow import SYSTEM, matched_run, use_mlip  # noqa: F401
-from triboworkflow.core.structures import extxyz_text, read_structure
-from triboworkflow.engines.mlip import ase_run
-from triboworkflow.workflows.interface.pes import RelaxedPesStep, StaticPesStep
+from xinterface.core.structures import extxyz_text, read_structure
+from xinterface.engines.mlip import ase_run
+from xinterface.workflows.interface.pes import RelaxedPesStep, StaticPesStep
 
 MODEL_SHA256 = 'a' * 64
 D3_SHA256 = 'b' * 64
@@ -898,7 +898,7 @@ def test_f1_does_not_pair_qe_forces_with_a_different_final_structure(qe_source):
 
 
 def test_the_forces_of_pwx_come_from_its_output_when_the_record_does_not_keep_them(tmp_path):
-    from triboworkflow.engines.qe.results import BOHR_TO_ANGSTROM, RY_TO_EV
+    from xinterface.engines.qe.results import BOHR_TO_ANGSTROM, RY_TO_EV
 
     forces = ((0.001, -0.002, 0.003), (-0.001, 0.002, -0.003))
     s = pwo_helpers.structure()

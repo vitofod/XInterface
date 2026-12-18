@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-10-30
 
-"""Tests of the opening of a run by the command line (``triboworkflow.cli.run``).
+"""Tests of the opening of a run by the command line (``xinterface.cli.run``).
 
 A run is the folder of its ``config.toml``; the system is the interface of
 its two slabs; the number of jobs per group comes from the command line,
@@ -16,13 +16,13 @@ import shutil
 import pytest
 
 from cli_helpers import EXAMPLE, ROOT, SYSTEM, fake_steps, write_run  # noqa: F401 (fixture)
-from triboworkflow.cli.run import (CONFIG_FILE, GROUPS_DEFAULT, GROUPS_OVERRIDE,
+from xinterface.cli.run import (CONFIG_FILE, GROUPS_DEFAULT, GROUPS_OVERRIDE,
                                    SCHEDULER_TIMEOUT, RunError, build_orchestrator,
                                    daemon_factory, load_run, make_scheduler, resolve_groups,
                                    system_name, terminal_ask)
-from triboworkflow.core.settings.schema import ANALYSIS_JOB_STEPS, INTERFACE_STEPS
-from triboworkflow.execution.orchestrator import INTERFACE_GRAPH
-from triboworkflow.workflows.interface.registry import STEPS, StepNotAvailable, get_step
+from xinterface.core.settings.schema import ANALYSIS_JOB_STEPS, INTERFACE_STEPS
+from xinterface.execution.orchestrator import INTERFACE_GRAPH
+from xinterface.workflows.interface.registry import STEPS, StepNotAvailable, get_step
 
 
 class Terminal(io.StringIO):
@@ -111,13 +111,13 @@ def test_every_step_of_the_graph_is_in_the_registry():
 
 
 def test_steps_in_the_registry(tmp_path):
-    from triboworkflow.workflows.interface.adhesion import AdhesionStep
-    from triboworkflow.workflows.interface.charge import ChargeStep
-    from triboworkflow.workflows.interface.match import MatchStep
-    from triboworkflow.workflows.interface.pes import RelaxedPesStep, StaticPesStep
-    from triboworkflow.workflows.interface.plotpes import RelaxedPlotPesStep, StaticPlotPesStep
-    from triboworkflow.workflows.interface.ppes import PpesStep
-    from triboworkflow.workflows.interface.shear import ShearStep
+    from xinterface.workflows.interface.adhesion import AdhesionStep
+    from xinterface.workflows.interface.charge import ChargeStep
+    from xinterface.workflows.interface.match import MatchStep
+    from xinterface.workflows.interface.pes import RelaxedPesStep, StaticPesStep
+    from xinterface.workflows.interface.plotpes import RelaxedPlotPesStep, StaticPlotPesStep
+    from xinterface.workflows.interface.ppes import PpesStep
+    from xinterface.workflows.interface.shear import ShearStep
     names = ('match', 'pes', 'pes_scf', 'plotpes', 'plotpes_scf', 'shear', 'adhesion', 'ppes',
              'charge')
     assert {name: type(get_step(name)) for name in names} == {

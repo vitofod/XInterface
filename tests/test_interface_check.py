@@ -23,8 +23,8 @@ import charge_files
 from chain_helpers import CUCU, posix_only
 from test_outputs import restamp
 from test_pes import edit_config
-from triboworkflow.core.structures import read_structure
-from triboworkflow.execution.jobs import group_walltime
+from xinterface.core.structures import read_structure
+from xinterface.execution.jobs import group_walltime
 
 HPC = Path(__file__).resolve().parent / 'hpc'
 sys.path.insert(0, str(HPC))

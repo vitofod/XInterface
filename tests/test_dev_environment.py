@@ -8,7 +8,7 @@ from pathlib import Path
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
-import triboworkflow
+import xinterface
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -18,7 +18,7 @@ def test_python_version():
 
 
 def test_installed_versions_match_lock(read_lock, installed_versions):
-    expected = read_lock('dev') | {'triboworkflow': triboworkflow.__version__}
+    expected = read_lock('dev') | {'xinterface': xinterface.__version__}
     assert installed_versions == expected
 
 

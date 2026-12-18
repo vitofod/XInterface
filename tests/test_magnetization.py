@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from triboworkflow.workflows.interface import magnetization
+from xinterface.workflows.interface import magnetization
 
 
 def test_read_moments_by_record_label():

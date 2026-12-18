@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-10-27
 
-"""Tests of the archiving of attempts (``triboworkflow.execution.archive``).
+"""Tests of the archiving of attempts (``xinterface.execution.archive``).
 
 The calculation directories are written by hand in the state a worker
 leaves after each of its steps. Archiving is interrupted at each of its own
@@ -17,11 +17,11 @@ from pathlib import Path
 
 import pytest
 
-from triboworkflow.core import store
-from triboworkflow.execution import archive as archive_module
-from triboworkflow.execution import layout
-from triboworkflow.execution.archive import ArchiveError, archive_attempt, read_claim
-from triboworkflow.execution.jobs import Launch
+from xinterface.core import store
+from xinterface.execution import archive as archive_module
+from xinterface.execution import layout
+from xinterface.execution.archive import ArchiveError, archive_attempt, read_claim
+from xinterface.execution.jobs import Launch
 
 SYSTEM, CALC_ID = 'Cu111_Al111', 'pes_scf/aa'
 FP = 'sha256:' + 'a' * 64
@@ -296,8 +296,8 @@ sys.exit(1)
 @pytest.mark.skipif(os.name != 'posix' or not Path('/bin/bash').exists(),
                     reason='the worker launches the engine with /bin/bash')
 def test_new_attempt_after_archiving(calc, tmp_path):
-    from triboworkflow.execution.jobs import MANIFEST_FILE, Launch, Manifest, write_job
-    from triboworkflow.execution.worker import Worker
+    from xinterface.execution.jobs import MANIFEST_FILE, Launch, Manifest, write_job
+    from xinterface.execution.worker import Worker
 
     calc('finished')
     fake = tmp_path / 'fake.py'

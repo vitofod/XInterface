@@ -2,7 +2,7 @@
 # Created: 2026-10-27
 
 """Tests of the layout of a run and of the groups of jobs
-(``triboworkflow.execution.layout``, ``triboworkflow.execution.jobs``).
+(``xinterface.execution.layout``, ``xinterface.execution.jobs``).
 
 Submissions run in dry run or with ``subprocess.run`` replaced: no scheduler
 is called.
@@ -16,13 +16,13 @@ from pathlib import Path
 
 import pytest
 
-from triboworkflow.core.guard import NotOnHPCError
-from triboworkflow.core.settings import settings_from_dict
-from triboworkflow.core import store
-from triboworkflow.core.store import StoreError
-from triboworkflow.execution import layout
-from triboworkflow.execution import scheduler as scheduler_module
-from triboworkflow.execution.jobs import (ANALYSIS_FILE, JOBSCRIPT_FILE, MANIFEST_FILE,
+from xinterface.core.guard import NotOnHPCError
+from xinterface.core.settings import settings_from_dict
+from xinterface.core import store
+from xinterface.core.store import StoreError
+from xinterface.execution import layout
+from xinterface.execution import scheduler as scheduler_module
+from xinterface.execution.jobs import (ANALYSIS_FILE, JOBSCRIPT_FILE, MANIFEST_FILE,
                                           PENDING_KEY, SUBMITTED_FILE, Analysis, JobError, Launch,
                                           Manifest, analysis_jobscript_path, analysis_line,
                                           group_step, group_walltime, is_analysis, job_name,
@@ -32,7 +32,7 @@ from triboworkflow.execution.jobs import (ANALYSIS_FILE, JOBSCRIPT_FILE, MANIFES
                                           read_manifest, slurm_seconds, submit_jobs,
                                           surely_not_created, walltime_notes, worker_line,
                                           write_analysis, write_job)
-from triboworkflow.execution.scheduler import JobScheduler
+from xinterface.execution.scheduler import JobScheduler
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'
 
@@ -394,7 +394,7 @@ def test_write_job(run_dir, jobscript):
     added = text[len(TEMPLATE):].decode()
     assert added == f'\n{worker_line(path / MANIFEST_FILE, "/opt/venv/bin/python")}\n'
     words = shlex.split(added)
-    assert words[:3] == ['/opt/venv/bin/python', '-m', 'triboworkflow.execution.worker']
+    assert words[:3] == ['/opt/venv/bin/python', '-m', 'xinterface.execution.worker']
     assert Path(words[3]) == (path / MANIFEST_FILE).resolve()
     read, run = read_manifest(path / MANIFEST_FILE)
     # The manifest holds the digest of the jobscript of the user, as copied.
@@ -414,7 +414,7 @@ def test_jobscript_without_final_newline(run_dir, tmp_path):
     path = write_job(run_dir, manifest(), template, python='python3')
     lines = (path / JOBSCRIPT_FILE).read_text().splitlines()
     assert lines[:2] == ['#!/bin/bash', 'module load qe']
-    assert lines[2].startswith('python3 -m triboworkflow.execution.worker ')
+    assert lines[2].startswith('python3 -m xinterface.execution.worker ')
 
 
 def test_write_job_errors(run_dir, jobscript, tmp_path):
@@ -617,7 +617,7 @@ def test_write_analysis(tmp_path, analysis_jobscript):
     text = (path / JOBSCRIPT_FILE).read_bytes()
     assert text.startswith(ANALYSIS_TEMPLATE)
     words = shlex.split(text[len(ANALYSIS_TEMPLATE):].decode())
-    assert words[:3] == ['/opt/venv/bin/python', '-m', 'triboworkflow.cli.analysis_job']
+    assert words[:3] == ['/opt/venv/bin/python', '-m', 'xinterface.cli.analysis_job']
     assert words[:3] == shlex.split(analysis_line(path / ANALYSIS_FILE, '/opt/venv/bin/python'))[:3]
     assert Path(words[3]) == (path / ANALYSIS_FILE).resolve() and len(words) == 4
     read, run_found = read_analysis(path / ANALYSIS_FILE)

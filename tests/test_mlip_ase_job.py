@@ -2,7 +2,7 @@
 # Created: 2026-11-14
 
 """Tests of the job and the results of an MLIP calculation with ASE
-(``triboworkflow.engines.mlip.ase_job``).
+(``xinterface.engines.mlip.ase_job``).
 
 The executor runs in this process with ASE's EMT in place of the model (``mlip_ase_helpers``):
 what is checked is the exchange of files, the states and the units, not a model.
@@ -19,11 +19,11 @@ from pymatgen.core import Lattice, Structure
 
 import mlip_ase_helpers as helpers
 from mlip_ase_helpers import helper_call, run, slab
-from triboworkflow.core.settings.schema import MlipParams
-from triboworkflow.core.structures import extxyz_text, read_extxyz_text
-from triboworkflow.engines.mlip import ase_job, ase_run
-from triboworkflow.engines.mlip.registry import ModelError
-from triboworkflow.engines.qe.results import Parsed
+from xinterface.core.settings.schema import MlipParams
+from xinterface.core.structures import extxyz_text, read_extxyz_text
+from xinterface.engines.mlip import ase_job, ase_run
+from xinterface.engines.mlip.registry import ModelError
+from xinterface.engines.qe.results import Parsed
 
 AseStatus = ase_job.AseStatus
 

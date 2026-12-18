@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-11-08
 
-"""Tests of the analysis of a step in a job of its own (``triboworkflow.cli.analysis_job``).
+"""Tests of the analysis of a step in a job of its own (``xinterface.cli.analysis_job``).
 
 The job is run in this process, as its line in the jobscript would run it on
 a compute node; the step is fictitious and writes one entry of
@@ -13,13 +13,13 @@ import json
 
 import pytest
 
-from triboworkflow.cli import analysis_job
-from triboworkflow.core.store import Provenance, SystemWriter, read_system
-from triboworkflow.execution import layout
-from triboworkflow.execution.jobs import (ANALYSIS_FILE, OUTCOME_FILE, WITHDRAWN_FILE, Analysis,
+from xinterface.cli import analysis_job
+from xinterface.core.store import Provenance, SystemWriter, read_system
+from xinterface.execution import layout
+from xinterface.execution.jobs import (ANALYSIS_FILE, OUTCOME_FILE, WITHDRAWN_FILE, Analysis,
                                           write_analysis)
-from triboworkflow.execution.lock import RunLock
-from triboworkflow.execution.orchestrator import Step
+from xinterface.execution.lock import RunLock
+from xinterface.execution.orchestrator import Step
 
 SYSTEM = 'Cu111_Al111'
 GROUP = f'{SYSTEM}.plotpes.1'
@@ -88,7 +88,7 @@ def outcome_file(run_dir, group=GROUP):
 def test_the_step_is_analysed_in_the_job(run_dir):
     step = JobStep()
     # The orchestrator in the background holds the lock of the run for its whole life.
-    with RunLock(run_dir, 'triboworkflow start'):
+    with RunLock(run_dir, 'xinterface start'):
         lock = (run_dir / 'run.lock').read_bytes()
         outcome = run_job(run_dir, step)
         assert (run_dir / 'run.lock').read_bytes() == lock  # never taken nor changed

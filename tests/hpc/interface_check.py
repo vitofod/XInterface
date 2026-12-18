@@ -3,7 +3,7 @@
 
 """Report on a run of the interface workflow made with the command line: read only.
 
-The run is prepared and launched with the ``triboworkflow`` commands, on the HPC
+The run is prepared and launched with the ``xinterface`` commands, on the HPC
 machine, and its folder is copied where this script runs (the machine is not needed):
 
     python interface_check.py report RUN [--sacct FILE]
@@ -179,9 +179,9 @@ class InterfaceReport:
     """What the report reads of a run, and its verdicts."""
 
     def __init__(self, run_dir, sacct=None):
-        from triboworkflow.cli.run import load_run, system_name
-        from triboworkflow.core.store import read_json, read_system
-        from triboworkflow.execution.layout import RECORD_FILE, system_dir
+        from xinterface.cli.run import load_run, system_name
+        from xinterface.core.store import read_json, read_system
+        from xinterface.execution.layout import RECORD_FILE, system_dir
 
         self.run_dir = Path(run_dir).resolve()
         self.settings = load_run(self.run_dir)
@@ -203,7 +203,7 @@ class InterfaceReport:
         self._load_records()
 
     def _load_records(self):
-        from triboworkflow.core.store import read_record
+        from xinterface.core.store import read_record
 
         for calc_id in self.calc_ids:
             try:
@@ -247,7 +247,7 @@ def check_steps(rep):
     entries are current, a file missing or without a stamp is one of a run made before the
     later versions (a ``note``), a file with the stamp of another analysis a ``PROBLEM``.
     """
-    from triboworkflow.workflows.interface.registry import get_step
+    from xinterface.workflows.interface.registry import get_step
 
     if rep.orchestrator is None:
         rep.findings.add('not observed', 'steps', 'no orchestrator.json: the run never started')
@@ -307,7 +307,7 @@ def export_problems(rep, paths, stamp):
         ``adhesion``, ``ppes`` and ``charge``, their figures and the cube file came in later
         versions, and the stamps after them); with a stamp other than ``stamp``.
     """
-    from triboworkflow.workflows.interface.outputs import file_stamp
+    from xinterface.workflows.interface.outputs import file_stamp
 
     missing, other = [], []
     for path in paths:
@@ -328,7 +328,7 @@ def _step_figures(rep, step):
 
 
 def check_calculations(rep):
-    from triboworkflow.core.store import identity_differences, unknown_parts
+    from xinterface.core.store import identity_differences, unknown_parts
 
     by_step = {}
     for calc_id, record in rep.records.items():
@@ -455,8 +455,8 @@ def check_magnetization(rep):
     magnetizations must agree. A record written before the magnetizations were read takes them
     from its ``output.pwo``. A disagreement is a ``note``: physics, not files.
     """
-    from triboworkflow.engines.qe.results import read_pw_values
-    from triboworkflow.workflows.interface.magnetization import (interface_problems,
+    from xinterface.engines.qe.results import read_pw_values
+    from xinterface.workflows.interface.magnetization import (interface_problems,
                                                                  magnetizations, spread_problems)
 
     def of(calc_id, record):
@@ -509,8 +509,8 @@ def check_match_job(rep):
 
 
 def check_slabs(rep):
-    from triboworkflow.core.structures import StructureError
-    from triboworkflow.workflows.interface.match import match_inputs
+    from xinterface.core.structures import StructureError
+    from xinterface.workflows.interface.match import match_inputs
 
     try:
         inputs = match_inputs(rep.settings)
@@ -546,7 +546,7 @@ def _energy_of_output(rep, calc_id, record):
 
     pw.x prints it in Ry; the executor of an MLIP writes it in eV in ``result.json``.
     """
-    from triboworkflow.engines.qe.results import RY_TO_EV, read_pw_values
+    from xinterface.engines.qe.results import RY_TO_EV, read_pw_values
 
     qe = record.engine.name == 'qe'
     attempt = record.attempts[-1] if record.attempts else None
@@ -577,8 +577,8 @@ def _grid_problems(rep, name, entry, grid):
     ``hs_unique_jm2`` is the same row with the energy in J/m^2 on the area of the cell of the
     final structure of the lowest point, converted as the step converts it.
     """
-    from triboworkflow.vendored.physics.base.solidstate import get_cell_info
-    from triboworkflow.vendored.physics.base.units import Converter
+    from xinterface.vendored.physics.base.solidstate import get_cell_info
+    from xinterface.vendored.physics.base.units import Converter
 
     problems = []
     for point, x, y, energy in grid:
@@ -733,7 +733,7 @@ def check_plotpes(rep, name):
         lowest = min(row[2] for row in leaves['pes_ev'])
         if abs(lowest) > 1e-9:
             problems.append(f'the minimum of pes_ev is {lowest!r}, not 0')
-        from triboworkflow.workflows.interface.figures import figure_paths
+        from xinterface.workflows.interface.figures import figure_paths
 
         figures = _step_figures(rep, name)
         if not figures:
@@ -831,7 +831,7 @@ def _interface(rep, label_site):
 
 
 def check_ppes(rep):
-    from triboworkflow.core.structures import read_structure
+    from xinterface.core.structures import read_structure
 
     site = rep.interface.ppes.site
     interface = _interface(rep, site)
@@ -910,7 +910,7 @@ def _fragment_problems(rep, names, interface):
     counts : str
         ``interface/bottom/top`` atoms.
     """
-    from triboworkflow.core.structures import read_structure
+    from xinterface.core.structures import read_structure
 
     problems, structures = [], {}
     for part, name in zip(('interface', 'bot_slab', 'top_slab'), names):
@@ -963,7 +963,7 @@ def _subset(structure, mask):
 
 
 def check_charge(rep):
-    from triboworkflow.engines.qe import density
+    from xinterface.engines.qe import density
 
     site = rep.interface.charge.site
     typ = rep.interface.adhesion.type
@@ -1092,7 +1092,7 @@ _PROFILE = re.compile(r'# Profile along (\w+): (\d+) points$')
 
 def check_shear_output(rep, strengths, mep):
     """``shear/shear.output`` against the entries ``shearstr``: one verdict, ``shear output``."""
-    from triboworkflow.workflows.interface.shear import output_path
+    from xinterface.workflows.interface.shear import output_path
 
     path = output_path(rep.sdir)
     if not path.is_file():
@@ -1152,7 +1152,7 @@ def walltime_differences(rep):
         ``'<group>: <reason>'`` for each group of the current version whose
         file cannot be read, not compared.
     """
-    from triboworkflow.execution.jobs import (ANALYSIS_FILE, ANALYSIS_VERSION, MANIFEST_FILE,
+    from xinterface.execution.jobs import (ANALYSIS_FILE, ANALYSIS_VERSION, MANIFEST_FILE,
                                               MANIFEST_VERSION, SUBMITTED_FILE, JobError,
                                               group_walltime, is_analysis)
 
@@ -1194,7 +1194,7 @@ def slurm_limit(walltime):
 
 
 def check_accounting(rep):
-    from triboworkflow.execution.jobs import SUBMITTED_FILE
+    from xinterface.execution.jobs import SUBMITTED_FILE
 
     if not rep.sacct:
         rep.findings.add('not observed', 'accounting', 'no file of sacct given (--sacct): the '
@@ -1305,7 +1305,7 @@ def main(argv=None):
     p.add_argument('--sacct', default=None, help='output of "sacct -P -j <ids> -o JobID,JobName,'
                    'State,ExitCode,Elapsed,Timelimit,ReqMem,MaxRSS,NodeList"')
     args = parser.parse_args(argv)
-    from triboworkflow.cli.run import RunError
+    from xinterface.cli.run import RunError
 
     try:
         return {'report': report}[args.command](args)

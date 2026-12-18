@@ -1,7 +1,7 @@
 # Report on a run of the interface workflow
 
 `tests/hpc/interface_check.py report` reads the folder of a run of the
-interface workflow, made with the `triboworkflow` commands on an HPC machine,
+interface workflow, made with the `xinterface` commands on an HPC machine,
 and says for each topic whether the files agree with what the package
 promises. It is the tool to look at a run that has just finished, or a part
 of it: whether the steps hand each other the right data, whether the jobs

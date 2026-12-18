@@ -1,4 +1,4 @@
-# Development environment of TriboWorkFlow.
+# Development environment of Xinterface.
 #
 # Every package shared with the historic environment keeps the version of
 # envs/historic/requirements.lock, except ASE. See envs/README.md.
@@ -14,6 +14,6 @@ dacite>=1.8.1
 
 pytest
 pip
-# Build backend of pyproject.toml: create_env.sh installs TriboWorkFlow
+# Build backend of pyproject.toml: create_env.sh installs Xinterface
 # without build isolation, so nothing is downloaded at install time.
 setuptools

@@ -105,13 +105,13 @@ sys.path.insert(0, str(HERE))
 
 from qe_check import VERDICTS, Findings  # noqa: E402
 
-from triboworkflow.cli.run import RunError, load_run, system_name  # noqa: E402
-from triboworkflow.core.structures import extxyz_text, read_extxyz_text  # noqa: E402
-from triboworkflow.core.structures.model import IF_POS  # noqa: E402
-from triboworkflow.engines.mlip import ase_job, torchsim_job  # noqa: E402
-from triboworkflow.engines.mlip.ase_run import (CUEQ_METHOD, RESULT_FILE, STRUCTURE_FILE,
+from xinterface.cli.run import RunError, load_run, system_name  # noqa: E402
+from xinterface.core.structures import extxyz_text, read_extxyz_text  # noqa: E402
+from xinterface.core.structures.model import IF_POS  # noqa: E402
+from xinterface.engines.mlip import ase_job, torchsim_job  # noqa: E402
+from xinterface.engines.mlip.ase_run import (CUEQ_METHOD, RESULT_FILE, STRUCTURE_FILE,
                                                cueq_packages, file_sha256)  # noqa: E402
-from triboworkflow.execution.layout import system_dir  # noqa: E402
+from xinterface.execution.layout import system_dir  # noqa: E402
 
 ENGINE = 'mlip-torchsim'
 INPUT_FILE = 'input.json'
@@ -235,7 +235,7 @@ def pwx_forces(calculation, record):
     From the record when it has them (written before the package stopped keeping them),
     else from ``output.pwo``.
     """
-    from triboworkflow.engines.qe.results import BOHR_TO_ANGSTROM, RY_TO_EV, read_pw_values
+    from xinterface.engines.qe.results import BOHR_TO_ANGSTROM, RY_TO_EV, read_pw_values
 
     forces = record['results']['output'].get('forces')
     if forces is None and (calculation / 'output.pwo').is_file():
@@ -1068,7 +1068,7 @@ def read_run(run):
 
 def shear_tolerance(run):
     """``tol`` of the string method of a run (``[interface.shear.mep]``), the default if unset."""
-    from triboworkflow.core.settings.schema import SHEAR_MEP
+    from xinterface.core.settings.schema import SHEAR_MEP
 
     with open(Path(run).resolve() / 'config.toml', 'rb') as stream:
         mep = tomllib.load(stream).get('interface', {}).get('shear', {}).get('mep', {})
@@ -1206,8 +1206,8 @@ def ppes_shape(document, kind, site):
 
 def interface_distance(document, kind, site):
     """Distance between the slabs of the interface a PPES starts from (angstrom), or None."""
-    from triboworkflow.workflows.interface.outputs import slab_distance
-    from triboworkflow.workflows.interface.ppes import interface_entry
+    from xinterface.workflows.interface.outputs import slab_distance
+    from xinterface.workflows.interface.ppes import interface_entry
 
     interface = _get(document, *interface_entry(kind, site))
     return None if interface is None else slab_distance(interface)
@@ -1222,11 +1222,11 @@ def ppes_minimum(document, kind, site):
     comparison are read in the same way."""
     from pymatgen.core import Structure
 
-    from triboworkflow.vendored.physics.base.solidstate import get_cell_info
-    from triboworkflow.vendored.physics.base.units import Converter
-    from triboworkflow.vendored.physics.tribology.ppes import PPES
-    from triboworkflow.workflows.interface.outputs import slab_distance
-    from triboworkflow.workflows.interface.ppes import interface_entry
+    from xinterface.vendored.physics.base.solidstate import get_cell_info
+    from xinterface.vendored.physics.base.units import Converter
+    from xinterface.vendored.physics.tribology.ppes import PPES
+    from xinterface.workflows.interface.outputs import slab_distance
+    from xinterface.workflows.interface.ppes import interface_entry
 
     values = _get(document, 'ppes', kind, 'energy', site)
     interface = _get(document, *interface_entry(kind, site))
@@ -1371,7 +1371,7 @@ def pwx_magnetization(calculation):
     Read from its record or, for a record written before the package kept them, from the
     last SCF cycle of its output. ``(None, None)`` without spin polarization or output.
     """
-    from triboworkflow.engines.qe.results import read_pw_values
+    from xinterface.engines.qe.results import read_pw_values
 
     record = json.loads((calculation / 'record.json').read_text(encoding='utf-8'))
     output = (record.get('results') or {}).get('output') or {}
@@ -1391,7 +1391,7 @@ def magnetization_notes(system):
     the two interfaces with their slabs. Energies of calculations in different magnetic states
     are not comparable, so a disagreement here puts the indicators built on them in doubt.
     """
-    from triboworkflow.workflows.interface.magnetization import interface_problems, spread_problems
+    from xinterface.workflows.interface.magnetization import interface_problems, spread_problems
 
     found = []
     for step in ('pes_scf', 'pes', 'adhesion'):

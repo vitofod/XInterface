@@ -1,12 +1,12 @@
 # States of a pw.x output
 
-`triboworkflow.engines.qe.status` tells, from the output of `pw.x`, whether a
+`xinterface.engines.qe.status` tells, from the output of `pw.x`, whether a
 `scf` or `relax` calculation is over and, if it is not, why it stopped. It
 reads no energy, force or structure: those belong to the parser
 ([qe_results.md](qe_results.md)).
 
 ```python
-from triboworkflow.engines.qe.status import read_pw_status, record_status
+from xinterface.engines.qe.status import read_pw_status, record_status
 
 pw = read_pw_status('output.pwo', 'relax')   # the caller knows the calculation
 status = record_status(pw, job='killed')     # states for the record
@@ -112,5 +112,5 @@ not handled.
 
 `tests/test_qe_status.py` uses synthetic outputs only. Real outputs are never
 stored in the repository: `tests/test_qe_status_corpus.py` reads them from the
-directory named by `TRIBOWORKFLOW_PWO_CORPUS` and is skipped without it.
+directory named by `XINTERFACE_PWO_CORPUS` and is skipped without it.
 Comment lines beginning with `###` in those files are removed before reading.

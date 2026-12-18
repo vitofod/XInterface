@@ -4,7 +4,7 @@
 """Tests of the reading of the charge density of pp.x (``engines/qe/density.py``).
 
 The files are synthetic (``charge_files.py``), in the formats of pp.x;
-``TRIBOWORKFLOW_QE_PP_EXAMPLE`` may point to the folder of the pp.x example
+``XINTERFACE_QE_PP_EXAMPLE`` may point to the folder of the pp.x example
 of QE (``PP/examples/example01``, never stored in the repository), whose
 ``reference/sicharge`` is read too.
 """
@@ -19,11 +19,11 @@ from pymatgen.core.lattice import Lattice
 from pymatgen.core.structure import Structure
 
 import charge_files
-from triboworkflow.core.store import Engine, Record
-from triboworkflow.engines.qe import density
-from triboworkflow.engines.qe.density import DensityError
-from triboworkflow.vendored.physics.electronics.charge import chgcar_integrator as ci
-from triboworkflow.vendored.physics.electronics.charge.analyzer import QEChargeAnalyzer
+from xinterface.core.store import Engine, Record
+from xinterface.engines.qe import density
+from xinterface.engines.qe.density import DensityError
+from xinterface.vendored.physics.electronics.charge import chgcar_integrator as ci
+from xinterface.vendored.physics.electronics.charge.analyzer import QEChargeAnalyzer
 
 BOHR = density.BOHR_TO_ANGSTROM
 GRID = (6, 5, 40)
@@ -312,10 +312,10 @@ def test_check_comparable_lists_everything():
 # Example of QE
 # =============================================================================
 
-EXAMPLE = os.environ.get('TRIBOWORKFLOW_QE_PP_EXAMPLE')
+EXAMPLE = os.environ.get('XINTERFACE_QE_PP_EXAMPLE')
 
 
-@pytest.mark.skipif(not EXAMPLE, reason='TRIBOWORKFLOW_QE_PP_EXAMPLE not set')
+@pytest.mark.skipif(not EXAMPLE, reason='XINTERFACE_QE_PP_EXAMPLE not set')
 def test_pp_example_of_silicon():
     """reference/sicharge of PP/examples/example01: Si fcc (ibrav 2), 20^3 grid, 8 electrons."""
     folder = Path(EXAMPLE) / 'reference'

@@ -5,9 +5,9 @@
 
 import pytest
 
-from triboworkflow.engines.qe import ppi
-from triboworkflow.engines.qe.model import fingerprint_data, input_fingerprint
-from triboworkflow.engines.qe.pwi import PwInput, PwInputError
+from xinterface.engines.qe import ppi
+from xinterface.engines.qe.model import fingerprint_data, input_fingerprint
+from xinterface.engines.qe.pwi import PwInput, PwInputError
 
 
 def test_density_input():

@@ -14,8 +14,8 @@ from ase.calculators.emt import EMT
 from ase.calculators.lammps.coordinatetransform import Prism
 from pymatgen.core import Lattice, Structure
 
-from triboworkflow.core.structures import to_atoms
-from triboworkflow.engines.mlip import lammps_job
+from xinterface.core.structures import to_atoms
+from xinterface.engines.mlip import lammps_job
 
 # 1 eV/angstrom^3 in bar.
 EV_PER_A3_TO_BAR = 1.602176634E6

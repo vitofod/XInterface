@@ -3,7 +3,7 @@
 
 """Tests of the preparation of the calculations and of their replacement.
 
-``triboworkflow.engines.qe.prepare``, ``execution/preparation.py`` and
+``xinterface.engines.qe.prepare``, ``execution/preparation.py`` and
 ``execution/replacement.py``, and the replacement through the orchestrator.
 The calculations are pw.x calculations of the workflows, made from the
 settings of ``tests/data/qe/example_relax.toml`` (illustrative values, an
@@ -26,26 +26,26 @@ from pymatgen.io.vasp.inputs import Kpoints
 from cli_helpers import SYSTEM as CLI_SYSTEM
 from cli_helpers import write_run
 from run_helpers import SCF_DONE, SYSTEM, Run
-from triboworkflow.cli.main import main
-from triboworkflow.core import store
-from triboworkflow.core import structures as st
-from triboworkflow.core.settings import SettingsError, load_settings
-from triboworkflow.core.settings.schema import (WALLTIME_STEPS, ExecutionParams, QEParams,
+from xinterface.cli.main import main
+from xinterface.core import store
+from xinterface.core import structures as st
+from xinterface.core.settings import SettingsError, load_settings
+from xinterface.core.settings.schema import (WALLTIME_STEPS, ExecutionParams, QEParams,
                                                 StepJobsParams)
-from triboworkflow.core.guard import NotOnHPCError
-from triboworkflow.engines.qe.prepare import input_differences, single_input, with_resources
-from triboworkflow.execution import layout
-from triboworkflow.execution import orchestrator as orchestrator_module
-from triboworkflow.execution import preparation
-from triboworkflow.execution.jobs import (MANIFEST_FILE, WITHDRAWN_FILE, Launch, Manifest,
+from xinterface.core.guard import NotOnHPCError
+from xinterface.engines.qe.prepare import input_differences, single_input, with_resources
+from xinterface.execution import layout
+from xinterface.execution import orchestrator as orchestrator_module
+from xinterface.execution import preparation
+from xinterface.execution.jobs import (MANIFEST_FILE, WITHDRAWN_FILE, Launch, Manifest,
                                           read_manifest, write_job)
-from triboworkflow.execution.orchestrator import Orchestrator, OrchestratorError, Step
-from triboworkflow.execution.preparation import (PreparationError, ReplacementError,
+from xinterface.execution.orchestrator import Orchestrator, OrchestratorError, Step
+from xinterface.execution.preparation import (PreparationError, ReplacementError,
                                                  check_calculations, prepare_calculations,
                                                  workflow_calculation)
-from triboworkflow.execution.reconcile import LaunchError, launch_for, read_groups
-from triboworkflow.execution.replacement import retired_launches, unfinished
-from triboworkflow.workflows.interface import registry
+from xinterface.execution.reconcile import LaunchError, launch_for, read_groups
+from xinterface.execution.replacement import retired_launches, unfinished
+from xinterface.workflows.interface import registry
 
 DATA = Path(__file__).resolve().parent / 'data' / 'qe'
 EXECUTION = ExecutionParams(scheduler='slurm', jobscript='job.sh', run_command='pw.x', groups=2,
@@ -184,14 +184,14 @@ def test_extxyz_is_the_picture_of_the_input(run, settings, calc_type, flags):
 
 
 def test_changes_of_the_settings_logged(run, settings, caplog):
-    with caplog.at_level(logging.WARNING, logger='triboworkflow'):
+    with caplog.at_level(logging.WARNING, logger='xinterface'):
         prepare_calculations(run.dir, SYSTEM, calcs(settings, ('aa',)))
     lines = [r.getMessage() for r in caplog.records]
     assert any(line.startswith(f'{SYSTEM}/{AA}: namelists.CONTROL.nstep = 150 written as 1')
                for line in lines)
     assert any(line.startswith(f'{SYSTEM}/{AA}: namelists.IONS (') for line in lines)
     caplog.clear()
-    with caplog.at_level(logging.WARNING, logger='triboworkflow'):
+    with caplog.at_level(logging.WARNING, logger='xinterface'):
         prepare_calculations(run.dir, SYSTEM, calcs(settings, ('aa',)))
     assert caplog.records == []  # logged once, when the input is written
 
@@ -224,12 +224,12 @@ def test_attempt_and_resource_keys_kept_with_their_values(run, settings, caplog)
     assert checks[0].warnings == (
         'input.pwi: namelists.CONTROL.max_seconds: requested 3600, kept 84600',
         'input.pwi: namelists.ELECTRONS.mixing_beta: requested 0.5, kept 0.3')
-    with caplog.at_level(logging.WARNING, logger='triboworkflow'):
+    with caplog.at_level(logging.WARNING, logger='xinterface'):
         prepare_calculations(run.dir, SYSTEM, calcs(settings), step='pes')
     assert run.files(AA) == before
     text = caplog.text
     assert 'max_seconds: requested 3600, kept 84600' in text
-    assert '"triboworkflow prepare pes --replace"' in text
+    assert '"xinterface prepare pes --replace"' in text
 
 
 def test_other_differences_stop_and_write_nothing(run, settings):
@@ -240,7 +240,7 @@ def test_other_differences_stop_and_write_nothing(run, settings):
     message = str(error.value)
     assert message.startswith(f'2 calculations of {SYSTEM} differ from the settings')
     assert f'{AA}: fingerprint differs from the settings' in message
-    assert '"triboworkflow prepare pes --replace"' in message
+    assert '"xinterface prepare pes --replace"' in message
     assert [c.kind for c in error.value.checks] == ['changed', 'changed', 'new']
     assert not run.path('pes_scf/ac').exists()
 
@@ -419,14 +419,14 @@ def test_replace_moves_the_calculations_and_prepares_them_again(run, settings, c
     jobs = first_attempt(run)
     old = {calc_id: (run.files(calc_id), run.record(calc_id)) for calc_id in (AA, AB)}
     change_ecutwfc(settings)
-    with caplog.at_level(logging.WARNING, logger='triboworkflow'):
+    with caplog.at_level(logging.WARNING, logger='xinterface'):
         orch.prepare_step(SYSTEM, 'pes')  # already prepared: the differences are logged
     assert f'{SYSTEM}/{AA}: prepared, differs from the settings' in caplog.text
-    report, replacement = orch.replace_step(SYSTEM, 'pes', 'triboworkflow prepare pes --replace')
+    report, replacement = orch.replace_step(SYSTEM, 'pes', 'xinterface prepare pes --replace')
     assert report.status == 'running' and replacement.done
     assert replacement.path == run.dir / 'replaced' / SYSTEM / 'pes' / '1'
     journal = json.loads((replacement.path / 'replacement.json').read_text())
-    assert journal['command'] == 'triboworkflow prepare pes --replace'
+    assert journal['command'] == 'xinterface prepare pes --replace'
     assert journal['withdrawn'] == []
     assert journal['calculations'][AA]['reasons'] == ['fingerprint differs from the settings']
     assert {calc_id: entry['retired'] for calc_id, entry in journal['calculations'].items()} == \
@@ -460,14 +460,14 @@ def test_prepare_and_replace_from_the_command_line(tmp_path, settings, monkeypat
     assert main(['prepare', 'pes', '-r', str(run_dir)]) == 0  # prepared: only reported
     err = capsys.readouterr().err
     assert f'{CLI_SYSTEM}/{AA}: prepared, differs from the settings' in err
-    assert '"triboworkflow prepare pes --replace"' in err
+    assert '"xinterface prepare pes --replace"' in err
     assert main(['prepare', 'pes', '--replace', '-r', str(run_dir)]) == 0
     out = capsys.readouterr().out
     folder = run_dir / 'replaced' / CLI_SYSTEM / 'pes' / '1'
     assert f'2 calculations replaced: the old ones are in {folder}' in out
     assert '2 calculations prepared' in out
     journal = json.loads((folder / 'replacement.json').read_text())
-    assert journal['command'] == f'triboworkflow prepare pes --replace -r {run_dir}'
+    assert journal['command'] == f'xinterface prepare pes --replace -r {run_dir}'
     log = (run_dir / 'cli.log').read_text()
     assert f'{CLI_SYSTEM}/{AA}: directory moved to {folder / "pes_scf" / "aa"}' in log
     assert 'namelists.CONTROL.nstep = 150 written as 1' in log
@@ -587,7 +587,7 @@ def test_replacement_refused_with_a_claim_whose_worker_may_still_run(run, settin
         orch.replace_step(SYSTEM, 'pes')
     assert str(error.value) == f'{SYSTEM}/pes: nothing replaced, since jobs or workers may ' \
                                f'still use these calculations: {AA}: {message}' + \
-        (' ("triboworkflow status" tells)' if job_id == '' else '')
+        (' ("xinterface status" tells)' if job_id == '' else '')
     assert not (run.dir / 'replaced').exists()
     assert {calc_id: run.files(calc_id) for calc_id in (AA, AB)} == before
 
@@ -634,8 +634,8 @@ def test_replacement_refused_with_a_group_submitted_in_part(run, settings, refus
             f'({why}). A group submitted in part is neither complete nor can it be '
             'withdrawn') in message
     assert 'this version does not replace a calculation it lists' in message
-    assert '"triboworkflow retry pes" and "triboworkflow prepare pes"' in message
-    assert (f'"triboworkflow clear-refusal {GROUP}"' in message) == refused
+    assert '"xinterface retry pes" and "xinterface prepare pes"' in message
+    assert (f'"xinterface clear-refusal {GROUP}"' in message) == refused
     assert not (run.dir / 'replaced').exists()
     assert not (layout.job_dir(run.dir, GROUP) / WITHDRAWN_FILE).exists()
 
@@ -691,7 +691,7 @@ def test_replacement_away_from_the_hpc_machine_keeps_the_last_states(run, settin
 
     monkeypatch.setattr(run.manager, 'poll', away)
     change_ecutwfc(settings)
-    with caplog.at_level(logging.INFO, logger='triboworkflow'):
+    with caplog.at_level(logging.INFO, logger='xinterface'):
         _, replacement = orch.replace_step(SYSTEM, 'pes')
     assert set(replacement.calculations) == {AA, AB}
     assert 'Not on the HPC machine: the states of the jobs are those of the last query' in caplog.text
@@ -714,7 +714,7 @@ def test_replacement_refused_names_the_job_that_the_claims_give(run, settings):
         orch.replace_step(SYSTEM, 'pes')
     assert (f'group {GROUP}: 1 submissions of outcome not known: the job may exist '
             f'(resolve-submission {GROUP}); its calculations name job 64763228, not registered: '
-            f'once checked, "triboworkflow resolve-submission {GROUP} --job-id ID"') \
+            f'once checked, "xinterface resolve-submission {GROUP} --job-id ID"') \
         in str(error.value)
 
 
@@ -744,7 +744,7 @@ def test_update_resources_writes_the_resources_of_the_settings(run, settings, ca
     path.write_text(path.read_text().replace('mixing_beta      = 0.3', 'mixing_beta      = 0.4'))
     settings.namelists.CONTROL['pseudo_dir'] = '/leonardo/PSEUDO'
     new = calcs(settings)
-    with caplog.at_level(logging.INFO, logger='triboworkflow'):
+    with caplog.at_level(logging.INFO, logger='xinterface'):
         keys = preparation.update_resources(run.dir, SYSTEM, new[0])
     assert keys == (('namelists.CONTROL.pseudo_dir', "'path/to/PSEUDO'", "'/leonardo/PSEUDO'"),)
     text = path.read_text()
@@ -765,7 +765,7 @@ def test_relaunch_takes_the_resources_of_the_settings(run, settings, caplog):
     first_attempt(run)  # aa completed, its output not parsed: its results cannot be used
     settings.namelists.CONTROL['pseudo_dir'] = '/leonardo/PSEUDO'
     assert kinds(run, settings) == {AA: 'kept', AB: 'kept'}
-    with caplog.at_level(logging.INFO, logger='triboworkflow'):
+    with caplog.at_level(logging.INFO, logger='xinterface'):
         group, _, left = orch.relaunch_step(SYSTEM, 'pes')
     manifest, _ = read_manifest(layout.job_dir(run.dir, group) / MANIFEST_FILE)
     # ab was not taken by the workers: it runs as it was listed.
@@ -831,7 +831,7 @@ def test_replacement_interrupted_is_completed_without_losses(run, settings, monk
                    lambda: orch.submit_step(SYSTEM, 'pes'), lambda: orch.retry(SYSTEM, 'pes'),
                    lambda: orch.analyse_step(SYSTEM, 'pes'),
                    lambda: orch.relaunch(SYSTEM, AA), lambda: orch.release_claim(SYSTEM, AA)):
-        with pytest.raises(OrchestratorError, match='"triboworkflow prepare pes --replace"'):
+        with pytest.raises(OrchestratorError, match='"xinterface prepare pes --replace"'):
             action()
     with pytest.raises(PreparationError, match='not completed'):
         prepare_calculations(run.dir, SYSTEM, calcs(settings))

@@ -88,17 +88,17 @@ You need:
   path**: you give it as `pseudo_dir` (part 4);
 - a Slurm account and partition, and a parallel filesystem for the runs.
 
-Install `triboworkflow` in a virtual environment that the compute nodes can see, as in
+Install `xinterface` in a virtual environment that the compute nodes can see, as in
 section 2 of the user guide (route A, the locked environment, is the preferred one), and
 check it:
 
 ```bash
-source $HOME/venvs/triboworkflow/bin/activate
-triboworkflow -v
+source $HOME/venvs/xinterface/bin/activate
+xinterface -v
 ```
 
 Activate the environment in every new shell, and in the jobscripts (part 5): the jobs run
-`triboworkflow` code.
+`xinterface` code.
 
 ## 3. The run folder, the slab and the bulk modulus
 
@@ -225,11 +225,11 @@ through it; it is commented, and the keys fall in four groups.
 - `[execution.analysis]` gives the analyses (`match`, `plotpes`, `plotpes_scf`, `shear`) their
   own, lighter jobscript.
 
-**What you must change.** `triboworkflow check` reads the whole file and lists what is
+**What you must change.** `xinterface check` reads the whole file and lists what is
 still to fill in:
 
 ```bash
-triboworkflow check
+xinterface check
 ```
 
 With the files of the example it prints, among other lines, the placeholders:
@@ -254,13 +254,13 @@ jobscript holds only:
 
 - the resources (`#SBATCH` lines: nodes, tasks, CPUs, GPUs, account, partition);
 - the environment (`module load …`, `export …`);
-- the activation of the virtual environment of `triboworkflow`;
+- the activation of the virtual environment of `xinterface`;
 
 and **no** line that runs `pw.x` or the worker, and no time limit you want to keep.
 
 `jobscript.sh` of the example is for the calculations: one node, four tasks of eight cores,
 four GPUs (a GPU build of QE; remove the `--gres` line for a CPU build), the OpenMP
-variables, the module of QE and the environment of `triboworkflow`. Replace `<account>`,
+variables, the module of QE and the environment of `xinterface`. Replace `<account>`,
 `<partition>`, `<quantum-espresso>` and `<path-to-the-environment>`. `--ntasks-per-node=4`,
 `OMP_NUM_THREADS=8` and the `-np 4` of `run_command` go together.
 
@@ -288,7 +288,7 @@ steps = ["match"]
 keeping the rest of the file, and run `check`:
 
 ```bash
-triboworkflow check
+xinterface check
 ```
 
 ```text
@@ -309,7 +309,7 @@ jobs, which may differ.
 ### The dry run
 
 ```bash
-triboworkflow start --dry-run
+xinterface start --dry-run
 ```
 
 runs the first pass of the orchestrator on a copy of the run, and shows what it would do
@@ -333,7 +333,7 @@ submission.
 ### The run
 
 ```bash
-triboworkflow start
+xinterface start
 ```
 
 The command prints the walltime and the jobs of each step, then the state of the
@@ -348,7 +348,7 @@ The orchestrator submits one job for the match, looks at it every `polling_inter
 after it) and ends when nothing is left to do. In the meantime:
 
 ```bash
-triboworkflow status
+xinterface status
 ```
 
 shows `match` as `running` and then as `completed`, and `Orchestrator: not running` when it is
@@ -439,7 +439,7 @@ Placeholders: none
 and the dry run shows the first pass of the chain:
 
 ```bash
-triboworkflow start --dry-run
+xinterface start --dry-run
 ```
 
 ```text
@@ -469,7 +469,7 @@ is nearly over takes no more calculations (`max_seconds_margin`): the orchestrat
 submits another job for the rest, so a step can need more jobs than `groups`. Start:
 
 ```bash
-triboworkflow start
+xinterface start
 ```
 
 and leave it. The orchestrator submits each step when the steps it needs are completed, and
@@ -498,8 +498,8 @@ empty): the orchestrator writes the inputs of the calculations first.
 ### Following the run
 
 ```bash
-triboworkflow status              # steps, their states, the calculations that need you
-triboworkflow status --calcs      # every calculation, with its state, group and job
+xinterface status              # steps, their states, the calculations that need you
+xinterface status --calcs      # every calculation, with its state, group and job
 tail -f orchestrator.log          # one line per pass of the orchestrator
 squeue -u $USER                   # the view of the scheduler
 ```
@@ -540,8 +540,8 @@ that the first one did not reach.
 
 ### Stopping and resuming
 
-`triboworkflow stop` ends the automation at the end of the pass, and the jobs go on;
-`triboworkflow start` goes on from the files, recovers the jobs and never submits one twice.
+`xinterface stop` ends the automation at the end of the pass, and the jobs go on;
+`xinterface start` goes on from the files, recovers the jobs and never submits one twice.
 Logging out stops neither the orchestrator nor the jobs. If the orchestrator disappears (a
 login node that restarts), `status` says `pid … no longer runs`: nothing is lost, look at the
 end of `orchestrator.log` and `start` again. The commands that change the run (`prepare`,
@@ -563,9 +563,9 @@ line of the table of section 10 of the user guide; here they are in the order of
   each relaunch):
 
   ```bash
-  triboworkflow stop --wait 60
-  triboworkflow relaunch --step pes --calc ontop_1-bridge_1
-  triboworkflow start
+  xinterface stop --wait 60
+  xinterface relaunch --step pes --calc ontop_1-bridge_1
+  xinterface start
   ```
 
   `--calc` is the **label** of a calculation, as `status --calcs` lists it (the id of a
@@ -580,12 +580,12 @@ line of the table of section 10 of the user guide; here they are in the order of
   copy be submitted again. So:
 
   ```bash
-  triboworkflow stop --wait 60
+  xinterface stop --wait 60
   # in jobs/<group>/jobscript.sh: remove the #SBATCH --qos line and keep the last line, the worker
   # in jobscript.sh of the run: remove the same line, for the groups written later
   # in config.toml: put the --qos in the submit_options of the steps that fit it, and fix the walltime
-  triboworkflow clear-refusal <group>
-  triboworkflow start
+  xinterface clear-refusal <group>
+  xinterface start
   ```
 
   The `submit_options` of a step are read from `config.toml` at each submission, so for them
@@ -598,8 +598,8 @@ line of the table of section 10 of the user guide; here they are in the order of
   `config.toml`, `stop`, and
 
   ```bash
-  triboworkflow relaunch --step charge
-  triboworkflow start
+  xinterface relaunch --step charge
+  xinterface start
   ```
 
   runs pw.x and pp.x again, from scratch, in the three calculations. Never remove the folder
@@ -607,7 +607,7 @@ line of the table of section 10 of the user guide; here they are in the order of
 - **An analysis that runs out of memory or time.** `match`, `plotpes`, `plotpes_scf` and
   `shear` are not submitted again by themselves. In the example run `plotpes` needed 1.4 GB
   and `shear` 0.9 GB; a larger interface needs more. Give the jobscript of the analyses more
-  memory, or the step more time, then `triboworkflow retry <step>`.
+  memory, or the step more time, then `xinterface retry <step>`.
 - **A calculation that stops at its time limit** runs again by itself, with the walltime of its
   step doubled, up to `max_walltime`; one that does not converge runs again with more `nstep`
   and a lower `mixing_beta`. After two such stops, or past the third level of remedies, it needs
@@ -621,7 +621,7 @@ and a relaunch takes the new values. Everything that alters the energy model (cu
 pseudopotentials, `kdens`, smearing, the magnetization) does: the calculations already done
 are not reused.
 
-`triboworkflow prepare <step> --replace` moves the calculations of the step that differ from the
+`xinterface prepare <step> --replace` moves the calculations of the step that differ from the
 settings, with their attempts, to `replaced/`, and writes their new inputs. It computes nothing:
 the calculations run when the orchestrator runs (`start`). And a step reads the results of the
 steps before it: one whose prerequisite is not current is blocked, and says what it misses,
@@ -634,11 +634,11 @@ so a change that reaches every step, such as `ecutwfc`, is applied from upstream
 each step once the steps it reads are completed again:
 
 ```bash
-triboworkflow stop --wait 60
+xinterface stop --wait 60
 # edit config.toml
-triboworkflow prepare pes --replace
-triboworkflow prepare pes_scf --replace
-triboworkflow start
+xinterface prepare pes --replace
+xinterface prepare pes_scf --replace
+xinterface start
 ```
 
 When `status` shows `pes` and `pes_scf` completed, `stop --wait 60`, `prepare adhesion --replace`
@@ -655,8 +655,8 @@ The analyses `match`, `plotpes`, `plotpes_scf` and `shear` run in a job of their
 in an interactive job on a compute node for example, stop the orchestrator and run
 
 ```bash
-triboworkflow stop --wait 60
-triboworkflow analyse plotpes
+xinterface stop --wait 60
+xinterface analyse plotpes
 ```
 
 The command works from the files only: every calculation of the step must be done, with the
@@ -715,7 +715,7 @@ to the calculations:
 | `charge` | `charge/charge_regular_min_site.output`; `…_Ni111-Ni111.png` and `.pdf`; `…_Ni111-Ni111.cube` |
 
 The text files start with the system, the time and the stamp of the analysis that wrote them
-(`triboworkflow analysis sha256:…`); the figures are the ones of an article column (8.5 cm,
+(`xinterface analysis sha256:…`); the figures are the ones of an article column (8.5 cm,
 600 dpi, and a PDF).
 
 ### The potential energy surface

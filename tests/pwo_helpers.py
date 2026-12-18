@@ -15,9 +15,9 @@ lines and a few around them are written.
 import numpy as np
 from pymatgen.core import Lattice, Structure
 
-from triboworkflow.core.structures import extxyz_text
-from triboworkflow.core.structures.readers import read_extxyz_text
-from triboworkflow.engines.qe.results import BOHR_TO_ANGSTROM
+from xinterface.core.structures import extxyz_text
+from xinterface.core.structures.readers import read_extxyz_text
+from xinterface.engines.qe.results import BOHR_TO_ANGSTROM
 
 MD5_FE = '327243ea9db589a56bc50e6ec7945b51'
 MD5_H = '3f4114867bd07edc7f1424d066fc1888'

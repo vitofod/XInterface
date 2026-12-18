@@ -20,7 +20,7 @@ Commands:
     is a TOML file with the jobscript, the commands, pw.x and the
     pseudopotentials of the machine (``tests/hpc/machine_example.toml``).
 ``cli ARGS...``
-    ``triboworkflow ARGS...`` with the test steps in the registry of the
+    ``xinterface ARGS...`` with the test steps in the registry of the
     steps; ``start`` runs the orchestrator in the background with the
     factory of this script (``daemon_factory``), which puts them there too.
 ``snapshot RUN``
@@ -67,7 +67,7 @@ Cases (``--case``), one run each:
     with the charge density (pp.x after pw.x), and an scf without it, with
     ``disk_io = 'nowf'``.
 ``single``
-    The single calculation of ``[structure]``, for ``triboworkflow gen``;
+    The single calculation of ``[structure]``, for ``xinterface gen``;
     ``jobscript.sh`` runs pw.x on the input generated.
 
 Structures: slabs (111) built with ASE, 1x1 for the small calculations and
@@ -119,16 +119,16 @@ import tomllib
 import warnings
 from pathlib import Path
 
-from triboworkflow.core.settings import load_settings
-from triboworkflow.core.settings.schema import (INTERFACE_STEPS, NAMELISTS, WALLTIME_STEPS,
+from xinterface.core.settings import load_settings
+from xinterface.core.settings.schema import (INTERFACE_STEPS, NAMELISTS, WALLTIME_STEPS,
                                                 key_name)
-from triboworkflow.core.store import (Provenance, SystemWriter, is_done, read_record,
+from xinterface.core.store import (Provenance, SystemWriter, is_done, read_record,
                                       read_system)
-from triboworkflow.core.structures import read_structure, write_structure
-from triboworkflow.core.structures.convert import to_structure
-from triboworkflow.execution.layout import CLAIM_FILE, calc_dir, system_dir
-from triboworkflow.execution.orchestrator import INTERFACE_GRAPH, Step
-from triboworkflow.execution.preparation import workflow_calculation
+from xinterface.core.structures import read_structure, write_structure
+from xinterface.core.structures.convert import to_structure
+from xinterface.execution.layout import CLAIM_FILE, calc_dir, system_dir
+from xinterface.execution.orchestrator import INTERFACE_GRAPH, Step
+from xinterface.execution.preparation import workflow_calculation
 
 HERE = Path(__file__).resolve().parent
 MODULE = 'qe_check'
@@ -664,7 +664,7 @@ def write(args):
           + (f' in {", ".join(s for s in steps if steps[s])}' if steps else ''))
     me = shlex.quote(str(Path(__file__).resolve()))
     if case == 'single':
-        print(f'Next: cd {shlex.quote(str(run_dir))} && triboworkflow gen {CONFIG_FILE} && '
+        print(f'Next: cd {shlex.quote(str(run_dir))} && xinterface gen {CONFIG_FILE} && '
               f'sbatch {JOBSCRIPT_FILE}')
     else:
         print(f'Next: python {me} cli check -r {shlex.quote(str(run_dir))}')
@@ -680,11 +680,11 @@ def check_run(run_dir):
     SettingsError, PwInputError, StructureError
         As the settings and the preparation of the calculations.
     """
-    from triboworkflow.cli.run import system_name
+    from xinterface.cli.run import system_name
 
     settings = load_settings(Path(run_dir) / CONFIG_FILE)
     if settings.interface is None:
-        from triboworkflow.engines.qe.prepare import single_input
+        from xinterface.engines.qe.prepare import single_input
         single_input(settings)
         return 1
     return sum(len(STEP_CLASSES[name]().calculations(run_dir, system_name(settings)))
@@ -717,7 +717,7 @@ def with_namelists(settings, changes):
 
     Parameters
     ----------
-    settings : triboworkflow.core.settings.Settings
+    settings : xinterface.core.settings.Settings
     changes : dict
         ``{namelist: {key: value}}``; a key replaces the one of the same name
         whatever its case.
@@ -750,7 +750,7 @@ def vasp_kpoints(structure, calc_type, kdens):
     """
     from pymatgen.io.vasp.sets import BadInputSetWarning
 
-    from triboworkflow.vendored.highput.utils.vasp_tools import VaspInputSet
+    from xinterface.vendored.highput.utils.vasp_tools import VaspInputSet
 
     # The vendored code prints, and pymatgen warns about the POTCAR functional
     # of the VASP input set, which pw.x does not use.
@@ -773,7 +773,7 @@ class CheckStep(Step):
         return steps[self.name]
 
     def calculations(self, run_dir, system):
-        from triboworkflow.cli.run import load_run
+        from xinterface.cli.run import load_run
 
         settings = load_run(run_dir)
         if settings.k_points.mode != 'kdens':
@@ -823,7 +823,7 @@ STEP_CLASSES = {name: type(f'Check_{name}', (CheckStep,), {'name': name})
 
 def install():
     """Put the test steps in the registry of the steps of this process."""
-    from triboworkflow.workflows.interface import registry
+    from xinterface.workflows.interface import registry
 
     registry.STEPS.update(STEP_CLASSES)
 
@@ -831,30 +831,30 @@ def install():
 def daemon_factory(run_dir, groups=None):
     """Factory of the orchestrator in the background, with the test steps.
 
-    As ``triboworkflow.cli.run.daemon_factory``, once the test steps are in
+    As ``xinterface.cli.run.daemon_factory``, once the test steps are in
     the registry of the background process.
     """
-    from triboworkflow.cli import run as cli_run
+    from xinterface.cli import run as cli_run
 
     install()
     return cli_run.daemon_factory(run_dir, groups)
 
 
 def cli(argv):
-    """Command ``cli``: ``triboworkflow argv`` with the test steps.
+    """Command ``cli``: ``xinterface argv`` with the test steps.
 
     The directory of this script goes first in ``PYTHONPATH``, so that the
     orchestrator started in the background by ``start`` imports this module
     for its factory (``FACTORY``).
     """
-    from triboworkflow.cli import start
-    from triboworkflow.cli.main import main as triboworkflow
+    from xinterface.cli import start
+    from xinterface.cli.main import main as xinterface
 
     install()
     path = os.environ.get('PYTHONPATH')
     os.environ['PYTHONPATH'] = os.pathsep.join([str(HERE), path]) if path else str(HERE)
     start.FACTORY = FACTORY
-    return triboworkflow(argv)
+    return xinterface(argv)
 
 
 # --- snapshot ------------------------------------------------------------------------------
@@ -866,9 +866,9 @@ SACCT_FIELDS = ('JobID', 'State', 'ExitCode', 'Submit', 'Start', 'End', 'Elapsed
 
 def run_job_ids(run_dir):
     """Ids of the jobs submitted for the groups of a run (``submitted.json``), in order."""
-    from triboworkflow.core.store import read_json
-    from triboworkflow.execution.jobs import SUBMITTED_FILE
-    from triboworkflow.execution.layout import JOBS_DIR
+    from xinterface.core.store import read_json
+    from xinterface.execution.jobs import SUBMITTED_FILE
+    from xinterface.execution.layout import JOBS_DIR
 
     ids = []
     for path in sorted((Path(run_dir) / JOBS_DIR).glob(f'*/{SUBMITTED_FILE}')):
@@ -878,7 +878,7 @@ def run_job_ids(run_dir):
 
 def current_claims(run_dir):
     """``{calculation directory, relative: claim}`` of the claims on disk; None for an empty one."""
-    from triboworkflow.execution.layout import SYSTEMS_DIR
+    from xinterface.execution.layout import SYSTEMS_DIR
 
     found = {}
     for path in sorted((Path(run_dir) / SYSTEMS_DIR).glob(f'*/*/*/{CLAIM_FILE}')):
@@ -1005,7 +1005,7 @@ def worker_logs(run_dir):
         worker, in the files of each ``jobs/<group>/`` other than those of
         the package (e.g. ``job.<id>.err``).
     """
-    from triboworkflow.execution.layout import JOBS_DIR
+    from xinterface.execution.layout import JOBS_DIR
 
     lines = []
     for path in sorted((Path(run_dir) / JOBS_DIR).glob('*/*')):
@@ -1097,7 +1097,7 @@ class RunReport:
     """What the report reads of a run of the check, and its verdicts."""
 
     def __init__(self, run_dir):
-        from triboworkflow.cli.run import load_run, system_name
+        from xinterface.cli.run import load_run, system_name
 
         self.run_dir = Path(run_dir).resolve()
         self.plan = read_plan(self.run_dir)
@@ -1147,8 +1147,8 @@ def _launch(remedies):
 
 def report_attempt(rep, path, record, attempt, previous):
     """Print one attempt; consistency problems go to the findings."""
-    from triboworkflow.core.store import file_digest
-    from triboworkflow.engines.qe.status import PwOutputError, read_parallelization, read_pw_status
+    from xinterface.core.store import file_digest
+    from xinterface.engines.qe.status import PwOutputError, read_parallelization, read_pw_status
 
     subject = f'{record.calc_id} attempt {attempt.n}'
     row = rep.job_row(attempt) if attempt.job_id else None
@@ -1204,7 +1204,7 @@ def report_attempt(rep, path, record, attempt, previous):
 
 def report_calc(rep, step, item):
     """Print one calculation and check what the plan expects of it."""
-    from triboworkflow.core.store import read_record as read
+    from xinterface.core.store import read_record as read
 
     calc_id = f'{step}/{item["label"]}'
     path = calc_dir(rep.run_dir, rep.system, calc_id)
@@ -1237,7 +1237,7 @@ def report_calc(rep, step, item):
 # --- expectations of a calculation ------------------------------------------------------------
 
 def _completed(rep, path, record, item, arg):
-    from triboworkflow.core.store import identity_differences, unknown_parts
+    from xinterface.core.store import identity_differences, unknown_parts
 
     subject = f'{record.calc_id} completed'
     if record.status.summary != 'completed':
@@ -1286,7 +1286,7 @@ def _z_only(rep, path, record, item, arg):
 
 
 def _symmetry(rep, path, record, item, arg):
-    from triboworkflow.core.structures import read_structure as read
+    from xinterface.core.structures import read_structure as read
 
     subject = f'{record.calc_id} symmetry (Q17)'
     # The first output that prints the symmetries is the one of the structure the calculation
@@ -1327,7 +1327,7 @@ def _attempt_after(record, reason):
 
 
 def _restart_after(rep, path, record, item, reason):
-    from triboworkflow.core.store.record import PER_PROCESS_STOPS
+    from xinterface.core.store.record import PER_PROCESS_STOPS
 
     subject = f'{record.calc_id} restart after {reason}'
     stopped, after = _attempt_after(record, reason)
@@ -1459,9 +1459,9 @@ def _empty_claim_released(rep, path, record, item, arg):
 def _density(rep, path, record, item, arg):
     import time
 
-    from triboworkflow.core.store import file_digest
-    from triboworkflow.core.structures import read_structure as read
-    from triboworkflow.engines.qe import density
+    from xinterface.core.store import file_digest
+    from xinterface.core.structures import read_structure as read
+    from xinterface.engines.qe import density
 
     subject = f'{record.calc_id} charge density'
     last = record.attempts[-1] if record.attempts else None
@@ -1500,7 +1500,7 @@ def qe_analyzer_electrons(filplot):
     """Electrons of a filplot according to the vendored ``QEChargeAnalyzer`` (cell average)."""
     import tempfile
 
-    from triboworkflow.vendored.physics.electronics.charge.analyzer import QEChargeAnalyzer
+    from xinterface.vendored.physics.electronics.charge.analyzer import QEChargeAnalyzer
 
     with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(tmp), \
             contextlib.redirect_stdout(io.StringIO()):
@@ -1529,7 +1529,7 @@ EXPECTATIONS = {'completed': _completed, 'stress': _stress, 'z_only': _z_only,
 # --- expectations of a run -----------------------------------------------------------------
 
 def _steps_completed(rep):
-    from triboworkflow.core.store import read_json
+    from xinterface.core.store import read_json
 
     path = rep.run_dir / 'orchestrator.json'
     if not path.is_file():
@@ -1605,7 +1605,7 @@ def _requeued(rep):
 
 
 def _comparable(rep):
-    from triboworkflow.engines.qe import density
+    from xinterface.engines.qe import density
 
     names = [f'charge/{label}' for label in ('interface', 'bottom', 'top')]
     if not all(name in rep.filplots for name in names):
@@ -1627,11 +1627,11 @@ RUN_EXPECTATIONS = {'steps_completed': _steps_completed, 'other_command': _other
 
 def report_single(rep):
     """The case single: the output of the input of ``gen`` run by hand."""
-    from triboworkflow.core.settings import load_settings
-    from triboworkflow.core.structures import read_structure as read
-    from triboworkflow.engines.qe.model import energy_model
-    from triboworkflow.engines.qe.results import read_pw_values
-    from triboworkflow.engines.qe.status import PwOutputError, read_pw_status
+    from xinterface.core.settings import load_settings
+    from xinterface.core.structures import read_structure as read
+    from xinterface.engines.qe.model import energy_model
+    from xinterface.engines.qe.results import read_pw_values
+    from xinterface.engines.qe.status import PwOutputError, read_pw_status
 
     output = rep.run_dir / 'output.pwo'
     if not output.is_file():
@@ -1699,8 +1699,8 @@ def main(argv=None):
         return cli(argv[1:])
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sub = parser.add_subparsers(dest='command', required=True)
-    sub.add_parser('cli', help='triboworkflow ARGS... with the test steps (all the arguments '
-                   'after cli go to triboworkflow)')
+    sub.add_parser('cli', help='xinterface ARGS... with the test steps (all the arguments '
+                   'after cli go to xinterface)')
     p = sub.add_parser('write', help='write the folder of a new run of one case')
     p.add_argument('machine', help='TOML file of the machine (tests/hpc/machine_example.toml)')
     p.add_argument('dir', help='new directory of the run, on the filesystem of the runs')

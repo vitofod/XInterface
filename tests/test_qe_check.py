@@ -22,12 +22,12 @@ import pytest
 
 from cli_helpers import fake_scheduler_bin  # noqa: F401
 from run_helpers import Slurm
-from triboworkflow.cli import run as cli_run
-from triboworkflow.core.settings import load_settings
-from triboworkflow.core.settings.schema import WALLTIME_STEPS
-from triboworkflow.core.store import read_record
-from triboworkflow.execution import layout
-from triboworkflow.workflows.interface import registry
+from xinterface.cli import run as cli_run
+from xinterface.core.settings import load_settings
+from xinterface.core.settings.schema import WALLTIME_STEPS
+from xinterface.core.store import read_record
+from xinterface.execution import layout
+from xinterface.workflows.interface import registry
 
 HPC = Path(__file__).resolve().parent / 'hpc'
 SCRIPT = HPC / 'qe_check.py'
@@ -136,7 +136,7 @@ class Cluster:
         for job_id, manifest in sorted(self.jobs().items()):
             if self.slurm.states.get(job_id) != 'PENDING':
                 continue
-            done = subprocess.run([sys.executable, '-m', 'triboworkflow.execution.worker',
+            done = subprocess.run([sys.executable, '-m', 'xinterface.execution.worker',
                                    str(manifest)], env={**self.env, 'SLURM_JOB_ID': job_id},
                                   capture_output=True, text=True, timeout=300)
             (manifest.parent / f'job.{job_id}.err').write_text(done.stderr)

@@ -91,7 +91,7 @@ def test_claims_and_exit_codes(tmp_path):
     assert 'Not submitted (no --submit)' in done.stdout
     assert done.stdout.count('sbatch ') == 3
     manifest = run / 'jobs' / 'check' / 'manifest.json'
-    workers = [subprocess.Popen([sys.executable, '-m', 'triboworkflow.execution.worker',
+    workers = [subprocess.Popen([sys.executable, '-m', 'xinterface.execution.worker',
                                  str(manifest)], env={**os.environ, 'SLURM_JOB_ID': str(i)},
                                 stderr=subprocess.DEVNULL)
                for i in range(3)]
@@ -111,7 +111,7 @@ def test_report_finds_a_calculation_run_twice(tmp_path):
     assert check('prepare', run, '--jobscript', jobscript, '--calcs', 2, '--groups', 1,
                  '--sleep', 0).returncode == 0
     manifest = run / 'jobs' / 'check' / 'manifest.json'
-    subprocess.run([sys.executable, '-m', 'triboworkflow.execution.worker', str(manifest)],
+    subprocess.run([sys.executable, '-m', 'xinterface.execution.worker', str(manifest)],
                    check=True, stderr=subprocess.DEVNULL)
     log = next((run / 'fake_log').glob('c000.*.json'))
     (log.parent / 'c000.copy.json').write_text(log.read_text())
@@ -123,7 +123,7 @@ def test_report_finds_a_calculation_run_twice(tmp_path):
 def test_report_names_a_log_that_cannot_be_read(tmp_path):
     run = fake_run(tmp_path, 2)
     manifest = run / 'jobs' / 'check' / 'manifest.json'
-    subprocess.run([sys.executable, '-m', 'triboworkflow.execution.worker', str(manifest)],
+    subprocess.run([sys.executable, '-m', 'xinterface.execution.worker', str(manifest)],
                    check=True, stderr=subprocess.DEVNULL)
     (run / 'fake_log' / 'c001.999.json').write_text('')
     done = check('report', run)

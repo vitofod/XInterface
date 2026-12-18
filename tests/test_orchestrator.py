@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-10-29
 
-"""Tests of the orchestrator of the steps (``triboworkflow.execution.orchestrator``).
+"""Tests of the orchestrator of the steps (``xinterface.execution.orchestrator``).
 
 No scheduler is called and pw.x never runs: the run is the one of
 ``run_helpers``. The steps are fictitious: each one prepares a few
@@ -21,23 +21,23 @@ import pytest
 
 from run_helpers import (FP, JOB_DONE, MAX_SECONDS, NOT_CONVERGED, PARALLEL, PWI, SCF_DONE,
                          SCF_TRUNCATED, SYSTEM, Run, header, text)
-from triboworkflow.core import store
-from triboworkflow.core.settings.schema import WALLTIME_STEPS, ExecutionParams, StepJobsParams
-from triboworkflow.core.store import Provenance, SystemWriter, is_done, read_system
-from triboworkflow.core.store.record import RESTART_PARTS
-from triboworkflow.execution import archive as archive_module
-from triboworkflow.execution import layout
-from triboworkflow.execution import orchestrator as orchestrator_module
-from triboworkflow.execution.archive import released_claim
-from triboworkflow.execution.jobs import (ANALYSIS_FILE, JOBSCRIPT_FILE, MANIFEST_FILE,
+from xinterface.core import store
+from xinterface.core.settings.schema import WALLTIME_STEPS, ExecutionParams, StepJobsParams
+from xinterface.core.store import Provenance, SystemWriter, is_done, read_system
+from xinterface.core.store.record import RESTART_PARTS
+from xinterface.execution import archive as archive_module
+from xinterface.execution import layout
+from xinterface.execution import orchestrator as orchestrator_module
+from xinterface.execution.archive import released_claim
+from xinterface.execution.jobs import (ANALYSIS_FILE, JOBSCRIPT_FILE, MANIFEST_FILE,
                                           OUTCOME_FILE, SUBMITTED_FILE, WITHDRAWN_FILE,
                                           Launch, Manifest, is_analysis, read_analysis,
                                           read_manifest, write_job)
-from triboworkflow.execution.manager import JobManager
-from triboworkflow.execution.orchestrator import (INTERFACE_GRAPH, Orchestrator,
+from xinterface.execution.manager import JobManager
+from xinterface.execution.orchestrator import (INTERFACE_GRAPH, Orchestrator,
                                                   OrchestratorError, Step, interface_graph,
                                                   order_steps)
-from triboworkflow.execution.policy import PolicyError
+from xinterface.execution.policy import PolicyError
 
 EXECUTION = ExecutionParams(scheduler='slurm', jobscript='job.sh', run_command='pw.x', groups=2,
                             polling_interval=300, max_seconds_margin=60,
@@ -502,7 +502,7 @@ def test_a_step_analysed_by_hand_is_left_to_the_user(run, caplog):
                                 'shear': 'blocked'}
     assert orch.steps['plotpes'].calls == [] and prepared(orch)['shear'] == 0
     assert orch.entry(SYSTEM, 'plotpes')['reason'] == MANUAL
-    assert MANUAL.startswith('to analyse by hand: run "triboworkflow analyse plotpes"')
+    assert MANUAL.startswith('to analyse by hand: run "xinterface analyse plotpes"')
     assert orch.entry(SYSTEM, 'shear')['reason'] == 'depends on plotpes manual'
     assert report.finished and not report.success
     assert orch.summary(report).startswith('steps 2 completed, 1 blocked, 1 manual;')
@@ -665,7 +665,7 @@ def test_a_step_analysed_in_a_job_of_its_own(run):
     assert not (path / MANIFEST_FILE).exists()
     jobscript = (path / JOBSCRIPT_FILE).read_text()
     assert jobscript.startswith('#!/bin/bash\n#SBATCH --mem=200G\n')
-    assert ' -m triboworkflow.cli.analysis_job ' in jobscript
+    assert ' -m xinterface.cli.analysis_job ' in jobscript
     job_id = job_of(run)
     report = orch.run_pass()  # the job is in the queue
     assert orch.entry(SYSTEM, 'plotpes')['reason'] == f'job {job_id} PENDING'
@@ -707,7 +707,7 @@ def test_a_job_over_without_the_step_done_fails_it(run, state):
     assert statuses(report)['plotpes'] == 'failed' and statuses(report)['shear'] == 'blocked'
     assert entry['reason'].startswith(f'job {job_id} {state} without completing the step: '
                                       f'{NO_OUTCOME}; output of the job in jobs/{GROUP}; ')
-    assert entry['reason'].endswith('then "triboworkflow retry plotpes"')
+    assert entry['reason'].endswith('then "xinterface retry plotpes"')
     assert entry['error'] == f'AnalysisJobFailed: job {job_id} {state}: {NO_OUTCOME}'
     assert report.finished and not report.success
     submitted = run.slurm.submitted
@@ -864,7 +864,7 @@ def test_analysis_by_hand_of_a_job_never_submitted(run):
     orch.run_pass()
     reason = orch.entry(SYSTEM, 'plotpes')['reason']
     assert reason.startswith('submission of the job refused: ')
-    assert reason.endswith(f'then "triboworkflow clear-refusal {GROUP}"')
+    assert reason.endswith(f'then "xinterface clear-refusal {GROUP}"')
     submitted = run.slurm.submitted
     by_hand = job_restarted(run)
     assert by_hand.analyse_step(SYSTEM, 'plotpes').status == 'completed'

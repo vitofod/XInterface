@@ -2,7 +2,7 @@
 # Created: 2026-11-17
 
 """Tests of the files that the steps write next to their entries
-(``triboworkflow.workflows.interface.outputs``).
+(``xinterface.workflows.interface.outputs``).
 """
 
 import dataclasses
@@ -14,11 +14,11 @@ from pymatgen.core.lattice import Lattice
 from pymatgen.core.structure import Structure
 from pymatgen.io.vasp.outputs import Chgcar
 
-from triboworkflow.core.store import Provenance
-from triboworkflow.workflows.interface import figures, outputs
+from xinterface.core.store import Provenance
+from xinterface.workflows.interface import figures, outputs
 
-STAMP = 'triboworkflow analysis sha256:' + '0' * 64
-OTHER = 'triboworkflow analysis sha256:' + '1' * 64
+STAMP = 'xinterface analysis sha256:' + '0' * 64
+OTHER = 'xinterface analysis sha256:' + '1' * 64
 
 
 def restamp(path):

@@ -3,14 +3,14 @@
 A calculation with a machine-learned interatomic potential (MLIP) through LAMMPS
 is a single point or a relaxation of one structure. LAMMPS is a program that the
 workflow starts, as it starts `pw.x`, so there is no executor script: a single
-module, `triboworkflow/engines/mlip/lammps_job.py`, writes what LAMMPS reads and
+module, `xinterface/engines/mlip/lammps_job.py`, writes what LAMMPS reads and
 reads what it wrote. It imports no MLIP library and runs wherever the workflow
 does. The command that starts LAMMPS (the executable with the plugin of the
 model, `-in input.lammps -log log.lammps`, and the options of its build) belongs
 to the configuration of the machine and is not interpreted here.
 
 ```python
-from triboworkflow.engines.mlip import lammps_job
+from xinterface.engines.mlip import lammps_job
 
 lammps_job.remove_outputs(calc_dir)                    # files of an earlier attempt
 lammps_job.write_input(calc_dir, 'relax', settings.mlip, structure, max_seconds=3600)

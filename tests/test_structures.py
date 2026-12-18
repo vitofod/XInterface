@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-10-23
 
-"""Tests of ``triboworkflow.core.structures``.
+"""Tests of ``xinterface.core.structures``.
 
 Readers, ASE <-> pymatgen conversion, writers, constraints and the slabs of
 the workflows, with their checks and records.
@@ -34,10 +34,10 @@ from pymatgen.core.surface import Slab
 from pymatgen.io.ase import AseAtomsAdaptor
 
 import golden_cases
-from triboworkflow.core import structures as st
-from triboworkflow.core.settings import settings_from_dict
-from triboworkflow.core.settings.schema import ConstraintsParams, Override
-from triboworkflow.core.structures import slab as slab_module
+from xinterface.core import structures as st
+from xinterface.core.settings import settings_from_dict
+from xinterface.core.settings.schema import ConstraintsParams, Override
+from xinterface.core.structures import slab as slab_module
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -629,7 +629,7 @@ def test_both_frames_rejected():
 def test_constraints_of_the_calc_type(calc_type, expected):
     """In the workflows the constraints are those that the vendored
     VaspInputSet sets for the calc_type, with the H exception."""
-    from triboworkflow.vendored.highput.utils.vasp_tools import VaspInputSet
+    from xinterface.vendored.highput.utils.vasp_tools import VaspInputSet
     s = Structure(Lattice.hexagonal(2.556, 25), ['Cu', 'Cu', 'H'],
                   [[0, 0, 0.1], [1 / 3, 2 / 3, 0.18], [2 / 3, 1 / 3, 0.25]])
     with contextlib.redirect_stdout(io.StringIO()):

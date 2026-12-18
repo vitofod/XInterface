@@ -31,12 +31,12 @@ import pytest
 
 from run_helpers import Slurm
 from test_pes import edit_config, pes_run
-from triboworkflow.cli import run as cli_run
-from triboworkflow.cli.run import build_orchestrator
-from triboworkflow.core.store import read_system
-from triboworkflow.execution import layout
-from triboworkflow.execution.jobs import ANALYSIS_FILE
-from triboworkflow.execution.scheduler import JobScheduler
+from xinterface.cli import run as cli_run
+from xinterface.cli.run import build_orchestrator
+from xinterface.core.store import read_system
+from xinterface.execution import layout
+from xinterface.execution.jobs import ANALYSIS_FILE
+from xinterface.execution.scheduler import JobScheduler
 
 CUCU = 'Cu111_Cu111'
 FAKE = Path(__file__).resolve().parent / 'qe_check_fake.py'
@@ -88,10 +88,10 @@ def run_the_jobs(run_dir, slurm):
             if slurm.states.get(job_id) != 'PENDING':
                 continue
             if (folder / ANALYSIS_FILE).is_file():
-                command = [sys.executable, '-m', 'triboworkflow.cli.analysis_job',
+                command = [sys.executable, '-m', 'xinterface.cli.analysis_job',
                            str(folder / ANALYSIS_FILE)]
             else:
-                command = [sys.executable, '-m', 'triboworkflow.execution.worker',
+                command = [sys.executable, '-m', 'xinterface.execution.worker',
                            str(folder / 'manifest.json')]
             done = subprocess.run(command, env={**os.environ, 'SLURM_JOB_ID': job_id},
                                   capture_output=True, text=True, timeout=1800)

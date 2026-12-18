@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-11-08
 
-"""Tests of the step adhesion (``triboworkflow.workflows.interface.adhesion``).
+"""Tests of the step adhesion (``xinterface.workflows.interface.adhesion``).
 
 The example run is matched once and its two PES are analysed on synthetic
 energies (the static one in the opposite order to the relaxed one, so that the
@@ -35,18 +35,18 @@ from cli_helpers import SYSTEM, complete, fake_slurm  # noqa: F401 (fixture)
 from test_outputs import restamp
 from test_pes import (document, edit_config, finish, layers, pes_run, position_flags, status_of,
                       stored)
-from triboworkflow.cli.main import main
-from triboworkflow.cli.run import build_orchestrator, load_run
-from triboworkflow.core import store
-from triboworkflow.core.settings import SettingsError
-from triboworkflow.core.settings.schema import AdhesionParams
-from triboworkflow.core.store import PrerequisiteError, StoreError, SystemDocument, SystemWriter
-from triboworkflow.core.store.legacy import LegacyStore
-from triboworkflow.execution.layout import system_dir
-from triboworkflow.vendored.highput.utils.manipulate_struct import apply_interface_shifts
-from triboworkflow.vendored.highput.utils.tasktools import select_struct_func
-from triboworkflow.workflows.interface import adhesion, pes
-from triboworkflow.workflows.interface.match import COLLECTION, MatchStep, match_provenance
+from xinterface.cli.main import main
+from xinterface.cli.run import build_orchestrator, load_run
+from xinterface.core import store
+from xinterface.core.settings import SettingsError
+from xinterface.core.settings.schema import AdhesionParams
+from xinterface.core.store import PrerequisiteError, StoreError, SystemDocument, SystemWriter
+from xinterface.core.store.legacy import LegacyStore
+from xinterface.execution.layout import system_dir
+from xinterface.vendored.highput.utils.manipulate_struct import apply_interface_shifts
+from xinterface.vendored.highput.utils.tasktools import select_struct_func
+from xinterface.workflows.interface import adhesion, pes
+from xinterface.workflows.interface.match import COLLECTION, MatchStep, match_provenance
 
 PES_STEPS = {'pes': pes.RelaxedPesStep, 'pes_scf': pes.StaticPesStep}
 VARIANTS = [('pes', 'regular'), ('pes_scf', 'regular'), ('pes_scf', 'short')]

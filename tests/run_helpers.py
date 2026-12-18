@@ -16,12 +16,12 @@ import datetime
 import json
 import subprocess
 
-from triboworkflow.core import store
-from triboworkflow.execution import layout
-from triboworkflow.execution.jobs import Launch, Manifest, write_job
-from triboworkflow.execution.manager import JobManager
-from triboworkflow.execution.reconcile import Reconciler
-from triboworkflow.execution.scheduler import JobScheduler, JobSchedulerError
+from xinterface.core import store
+from xinterface.execution import layout
+from xinterface.execution.jobs import Launch, Manifest, write_job
+from xinterface.execution.manager import JobManager
+from xinterface.execution.reconcile import Reconciler
+from xinterface.execution.scheduler import JobScheduler, JobSchedulerError
 
 SYSTEM = 'Cu111_Al111'
 FP = 'sha256:' + 'a' * 64

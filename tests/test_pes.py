@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-11-07
 
-"""Tests of the steps pes and pes_scf (``triboworkflow.workflows.interface.pes``).
+"""Tests of the steps pes and pes_scf (``xinterface.workflows.interface.pes``).
 
 The example run is matched once (step ``match``); the tests check what the
 two PES steps read from its document and the calculations they make: one per
@@ -28,16 +28,16 @@ from monty.json import jsanitize
 
 import golden_cases
 from cli_helpers import SYSTEM, complete, write_run
-from triboworkflow.cli.main import main
-from triboworkflow.cli.run import load_run
-from triboworkflow.core import store
-from triboworkflow.core.settings import SettingsError
-from triboworkflow.core.store import PrerequisiteError, StoreError, SystemWriter, read_system
-from triboworkflow.execution import layout
-from triboworkflow.vendored.physics.base.shaper import Shaper
-from triboworkflow.vendored.physics.base.units import Converter
-from triboworkflow.workflows.interface import pes
-from triboworkflow.workflows.interface.match import MatchStep, match_provenance
+from xinterface.cli.main import main
+from xinterface.cli.run import load_run
+from xinterface.core import store
+from xinterface.core.settings import SettingsError
+from xinterface.core.store import PrerequisiteError, StoreError, SystemWriter, read_system
+from xinterface.execution import layout
+from xinterface.vendored.physics.base.shaper import Shaper
+from xinterface.vendored.physics.base.units import Converter
+from xinterface.workflows.interface import pes
+from xinterface.workflows.interface.match import MatchStep, match_provenance
 
 SLABS = {'Cu111': 'cu111', 'Al111': 'al111'}
 READ = [('structure', 'init', 'interface'), ('structure', 'init', 'bot_slab'),

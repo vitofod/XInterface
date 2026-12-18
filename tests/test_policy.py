@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-10-29
 
-"""Tests of the policy of the relaunches (``triboworkflow.execution.policy``).
+"""Tests of the policy of the relaunches (``xinterface.execution.policy``).
 
 No scheduler is called and pw.x never runs: the run is the one of
 ``run_helpers``. Histories of attempts are written in the records by hand,
@@ -15,15 +15,15 @@ import pytest
 
 from run_helpers import (CONVERGED, JOB_DONE, JOBSCRIPT_DIGEST, MAX_SECONDS, MAX_STEPS,
                          NOT_CONVERGED, PARALLEL, SCF_MAX_SECONDS, SYSTEM, Run, header, pwi, text)
-from triboworkflow.core import store
-from triboworkflow.execution import layout
-from triboworkflow.execution.archive import archive_attempt
-from triboworkflow.execution.jobs import Launch
-from triboworkflow.execution.manager import JobManager
-from triboworkflow.execution.policy import (Decision, LaunchSetup, PolicyError, decide,
+from xinterface.core import store
+from xinterface.execution import layout
+from xinterface.execution.archive import archive_attempt
+from xinterface.execution.jobs import Launch
+from xinterface.execution.manager import JobManager
+from xinterface.execution.policy import (Decision, LaunchSetup, PolicyError, decide,
                                             level_values, manual_launch, time_limit_stops,
                                             unchanged_relaunches)
-from triboworkflow.execution.reconcile import CalcState, Reconciler
+from xinterface.execution.reconcile import CalcState, Reconciler
 
 LEVEL_2 = {'mixing_beta': 0.2, 'nstep': 200}
 INITIAL = {'mixing_beta': 0.4, 'nstep': 150}

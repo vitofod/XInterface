@@ -35,7 +35,7 @@ def chain(tmp_path_factory):
 @pytest.fixture
 def mlip_types_restored():
     """The registry of MLIP model types as it was, whatever the test registers."""
-    from triboworkflow.engines.mlip.registry import MODEL_TYPES
+    from xinterface.engines.mlip.registry import MODEL_TYPES
 
     saved = dict(MODEL_TYPES)
     yield
@@ -46,7 +46,7 @@ def mlip_types_restored():
 @pytest.fixture
 def write_magnetizations():
     """Set QE output moments in completed synthetic records, leaving other results intact."""
-    from triboworkflow.core.store import read_record, write_record
+    from xinterface.core.store import read_record, write_record
 
     def write(sdir, pairs):
         for calc_id, (total, absolute) in pairs.items():

@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-10-28
 
-"""Tests of the job manager (``triboworkflow.execution.manager``).
+"""Tests of the job manager (``xinterface.execution.manager``).
 
 No scheduler is called: Slurm and HTCondor are simulated at the level of
 their commands. ``sbatch`` numbers the jobs, ``sacct`` prints the state set by
@@ -16,13 +16,13 @@ import subprocess
 
 import pytest
 
-from triboworkflow.core.guard import NotOnHPCError
-from triboworkflow.execution import layout
-from triboworkflow.execution.jobs import (PENDING_KEY, SUBMITTED_FILE, WITHDRAWN_FILE, Analysis,
+from xinterface.core.guard import NotOnHPCError
+from xinterface.execution import layout
+from xinterface.execution.jobs import (PENDING_KEY, SUBMITTED_FILE, WITHDRAWN_FILE, Analysis,
                                           JobError, Launch, Manifest, submit_jobs,
                                           write_analysis, write_job)
-from triboworkflow.execution.manager import INTERRUPTED, JobManager, JobManagerError
-from triboworkflow.execution.scheduler import SGE_HOLD_TYPES, JobScheduler, JobSchedulerError
+from xinterface.execution.manager import INTERRUPTED, JobManager, JobManagerError
+from xinterface.execution.scheduler import SGE_HOLD_TYPES, JobScheduler, JobSchedulerError
 
 CALCS = (('Cu111_Al111', 'pes_scf/aa'), ('Cu111_Al111', 'pes_scf/ab'), ('Cu111_Al111', 'pes_scf/ac'))
 WAIT = 3600

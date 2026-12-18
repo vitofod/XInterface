@@ -66,7 +66,7 @@ steps that are ready at the same time they run together.
 
 Three kinds of process take part:
 
-- the **orchestrator**, started by `triboworkflow start`: a light process on the
+- the **orchestrator**, started by `xinterface start`: a light process on the
   login node that decides what is ready, writes inputs, submits jobs, follows
   them, relaunches the ones that crashed, and analyses the results. It runs no
   calculation;
@@ -95,8 +95,8 @@ You need:
 The repository is public:
 
 ```bash
-git clone https://github.com/vitofod/TriboWorkFlow.git
-cd TriboWorkFlow
+git clone https://github.com/vitofod/TriboWorkFlow.git xinterface
+cd xinterface
 ```
 
 If the cluster cannot reach GitHub, clone on your computer and copy the folder
@@ -106,16 +106,16 @@ with `rsync -a`.
 
 `envs/dev/requirements.lock` fixes the version of every package; the script
 builds a virtual environment from it and installs the package in editable
-mode (the `triboworkflow` command appears in the environment). It needs
+mode (the `xinterface` command appears in the environment). It needs
 [uv](https://docs.astral.sh/uv/) and a Python 3.12 interpreter:
 
 ```bash
 python3 -m venv ~/uv-env && ~/uv-env/bin/pip install uv    # any Python 3 will do; uv 0.12.23 was used
 export UV=~/uv-env/bin/uv
-PYTHON=$(python3.12 -c 'import sys; print(sys.executable)') VENV=$HOME/venvs/triboworkflow \
+PYTHON=$(python3.12 -c 'import sys; print(sys.executable)') VENV=$HOME/venvs/xinterface \
     bash envs/dev/create_env.sh
-source $HOME/venvs/triboworkflow/bin/activate
-triboworkflow -v          # triboworkflow-0.1.0.dev0
+source $HOME/venvs/xinterface/bin/activate
+xinterface -v          # xinterface-0.1.0.dev0
 ```
 
 If there is no Python 3.12 on the machine, `$UV python install 3.12` downloads
@@ -128,10 +128,10 @@ us (section 11).
 ### Route B: plain pip
 
 ```bash
-python3.12 -m venv $HOME/venvs/triboworkflow
-source $HOME/venvs/triboworkflow/bin/activate
+python3.12 -m venv $HOME/venvs/xinterface
+source $HOME/venvs/xinterface/bin/activate
 pip install -e .
-triboworkflow -v
+xinterface -v
 ```
 
 `pyproject.toml` pins only what must be pinned (`numpy<2`, `scipy<1.14`,
@@ -141,11 +141,11 @@ compatible version, which can differ from the locked one.
 ### Afterwards
 
 - **Activate the environment inside the jobscripts** (section 6): the jobs run
-  `triboworkflow` code. The environment must be on a filesystem that the
+  `xinterface` code. The environment must be on a filesystem that the
   compute nodes see; if its Python comes from a module, load the same module
   in the jobscripts before the `source …/activate` line.
-- In every new shell where you run `triboworkflow`, activate the environment
-  first (`source $HOME/venvs/triboworkflow/bin/activate`).
+- In every new shell where you run `xinterface`, activate the environment
+  first (`source $HOME/venvs/xinterface/bin/activate`).
 - Keep the runs on the parallel filesystem of the jobs, not in your home.
 - The test suite is not needed to use the software (about 40 minutes in full:
   `pip install -e ".[dev]"` and `python -m pytest`).
@@ -174,17 +174,17 @@ cp <slab-1-file> <slab-2-file> .
 #    (sections 5 and 6): the example holds the values of another system and machine
 
 # 3. validate: reads everything, lists what is still to fill in
-triboworkflow check
+xinterface check
 
 # 4. a limited rehearsal of the first pass: nothing is submitted
-triboworkflow start --dry-run
+xinterface start --dry-run
 
 # 5. start the orchestrator in the background on the login node
 #    (for a first run, limit `steps` first: section 8)
-triboworkflow start
+xinterface start
 
 # 6. follow it, from any terminal (in the run folder, or with -r <run folder>)
-triboworkflow status
+xinterface status
 tail -f orchestrator.log
 ```
 
@@ -263,7 +263,7 @@ each table is for and which values you can choose. Rules that hold everywhere:
   defaults, and pw.x judges the values.
 - In every other table a misspelt or unknown key is an error that lists the
   keys allowed. Errors name the file and the TOML path of the field.
-- `triboworkflow check` reads and validates the file without writing anything.
+- `xinterface check` reads and validates the file without writing anything.
 
 ### 5.1 `[interface]`
 
@@ -481,7 +481,7 @@ starting_magnetization = 0.4          # optional
 
 `"auto"` reads the mass or the UPF name from the `ATOMIC_SPECIES` of the slab
 files, when those are pw.x inputs or outputs; it is an error otherwise, when
-the label is in no file, or when the files disagree. `triboworkflow check`
+the label is in no file, or when the files disagree. `xinterface check`
 lists what was read. A pseudopotential is identified by its file name only:
 replacing the file under the same name goes unnoticed.
 
@@ -489,7 +489,7 @@ replacing the file under the same name goes unnoticed.
 
 Three ways to give the k points. They are not all available everywhere:
 
-| `mode` | Keys | Interface workflow (`pes`, `pes_scf`, `adhesion`, `ppes`, `charge`) | `triboworkflow gen` |
+| `mode` | Keys | Interface workflow (`pes`, `pes_scf`, `adhesion`, `ppes`, `charge`) | `xinterface gen` |
 |---|---|---|---|
 | `kdens` | `kdens` | **yes, the only one** | yes |
 | `automatic` | `grid` (`nk1 nk2 nk3`), `offset` (`sk1 sk2 sk3`, each 0 or 1) | **refused** | yes |
@@ -502,7 +502,7 @@ kdens = 3                  # k points per 1/Å of each reciprocal vector
 ```
 
 ```toml
-[k_points]                 # one calculation with `triboworkflow gen` only
+[k_points]                 # one calculation with `xinterface gen` only
 mode = "automatic"
 grid = [4, 4, 1]
 offset = [0, 0, 0]
@@ -522,7 +522,7 @@ ask for about that grid:
   (`2π/5 · 3 = 3.8`); a cubic cell of 3.6 Å with `kdens = 6` gives
   `10 10 10`;
 - to see the grid before submitting, finish `match` (stage 1 of section 8) and
-  run `triboworkflow prepare pes_scf`: it works also when `pes_scf` is not in
+  run `xinterface prepare pes_scf`: it works also when `pes_scf` is not in
   `steps`, writes the inputs and submits nothing. `status --calcs` lists the
   calculations by `<label>` (the name of the folder of each one; in the PES
   steps it is the lateral position, such as `hollow_1-bridge_1`). Read the
@@ -694,7 +694,7 @@ Line by line, for `jobscript.sh` of the example:
 | `--output`, `--error` with `%j` | one log per job, in the job folder |
 | `export OMP_NUM_THREADS=8`, `OMP_PLACES`, `OMP_PROC_BIND` | OpenMP threads of the MPI tasks |
 | `module purge`, `module load …` | the environment that gives `pw.x` and `pp.x` |
-| `source …/bin/activate` | the environment of `triboworkflow`: required. If its Python comes from a module, load that module before it (after `module purge`). `analysis.sh` has `path/to/your/virtualenv/…`, without the leading `/`: write the absolute path |
+| `source …/bin/activate` | the environment of `xinterface`: required. If its Python comes from a module, load that module before it (after `module purge`). `analysis.sh` has `path/to/your/virtualenv/…`, without the leading `/`: write the absolute path |
 
 `analysis.sh` asks for less where it matters: one GPU instead of four (the
 partition of the example asks for a GPU on every job), no `--exclusive`,
@@ -709,7 +709,7 @@ The example files carry the values of the machine where they were written:
 account, partition, QoS (also in the `submit_options` of some
 `[execution.<step>]` tables of `config.toml`), modules, the `pseudo_dir` and
 the path of the virtual environment are specific to it. **Replace them with
-yours.** `triboworkflow check` lists the `<…>` placeholders left in the
+yours.** `xinterface check` lists the `<…>` placeholders left in the
 settings and in the jobscripts, with the line of each, but it cannot tell the
 values of the other machine from yours: the partition, the QoS, the modules,
 `pseudo_dir` and the `source` path are not placeholders, so go through them by
@@ -723,7 +723,7 @@ jobscript without a second file, e.g. `--gres=gpu:1` over `--gres=gpu:4`.
 ## 7. Commands
 
 ```
-triboworkflow [-v] [-T] <command> [-r DIR] ...
+xinterface [-v] [-T] <command> [-r DIR] ...
 ```
 
 `-v` prints the version, `-T` the traceback of an error. `<command> --help`
@@ -750,11 +750,11 @@ done, 1 error (`Error: …`), 2 error of use.
 time, with the orchestrator not running:
 
 ```bash
-triboworkflow submit match        # the analysis jobs are submitted ...
-triboworkflow submit match        # ... and, run again, followed until their entries are written
-triboworkflow prepare pes
-triboworkflow submit pes          # run again after the jobs end: it relaunches what crashed
-triboworkflow analyse pes
+xinterface submit match        # the analysis jobs are submitted ...
+xinterface submit match        # ... and, run again, followed until their entries are written
+xinterface prepare pes
+xinterface submit pes          # run again after the jobs end: it relaunches what crashed
+xinterface analyse pes
 ```
 
 Only one command that changes the run can run at a time (`run.lock`), and the
@@ -766,7 +766,7 @@ orchestrator in the background holds it for its whole life: while it runs,
 
 ## 8. Running the complete cycle
 
-1. **Fill in the files** (sections 4 to 6). Run `triboworkflow check` until it
+1. **Fill in the files** (sections 4 to 6). Run `xinterface check` until it
    prints no placeholder, and go through by hand what it cannot judge (section
    6). Expected warnings: the `--time` of the jobscripts (overridden by the
    walltimes of the steps).
@@ -788,16 +788,16 @@ orchestrator in the background holds it for its whole life: while it runs,
    Walltimes and `groups` can differ, since they do not change the
    calculations. There is no setting to run only some of the lateral
    positions: `pes_scf` computes every one that `match` finds, and
-   `triboworkflow prepare pes_scf` after the first stage prints how many
+   `xinterface prepare pes_scf` after the first stage prints how many
    (`N calculations prepared`) without submitting anything. To end a trial
    early, `stop` and `scancel` the jobs (`squeue -u $USER`); their
    calculations then show as needing you (section 10).
-3. **Rehearsal.** `triboworkflow start --dry-run` copies the run to a
+3. **Rehearsal.** `xinterface start --dry-run` copies the run to a
    temporary folder, runs the first pass there without a scheduler, and prints
    what would be submitted; it is allowed only while the run has no `jobs/`
    folder yet. In a new run the first step is `match`, which runs in a job of
    its own, so only its job is printed.
-4. **Start.** `triboworkflow start` prints the walltime and the jobs of
+4. **Start.** `xinterface start` prints the walltime and the jobs of
    each step, then the pid of the orchestrator, and returns: you can close the
    terminal. The orchestrator then, every `polling_interval`: asks the
    scheduler for the jobs; checks that the steps already done are still current;
@@ -811,8 +811,8 @@ orchestrator in the background holds it for its whole life: while it runs,
 6. **Follow it.**
 
    ```bash
-   triboworkflow status              # steps, states, calculations that need you
-   triboworkflow status --calcs      # every calculation with its state, group and job
+   xinterface status              # steps, states, calculations that need you
+   xinterface status --calcs      # every calculation with its state, group and job
    tail -f orchestrator.log          # one line per pass
    squeue -u $USER                   # the scheduler's own view
    ```
@@ -823,7 +823,7 @@ orchestrator in the background holds it for its whole life: while it runs,
    `jobs/<group>/` folder that `status --calcs` names holds the logs of the
    job of each calculation.
 
-7. **Stop and resume.** `triboworkflow stop` ends the automation; `start`
+7. **Stop and resume.** `xinterface stop` ends the automation; `start`
    goes on, recovers the jobs and the attempts, and never duplicates a
    submission. Closing the terminal or losing the SSH connection stops neither
    the orchestrator nor the jobs (but see point 8): log in again, go to `$RUN`,
@@ -866,7 +866,7 @@ of the slabs (`Cu111-Al111`), or of the `name` of the two slabs if you gave them
 | `charge` | `charge/charge_<type>_<site>.output`, `…_<name>.png/.pdf` (planar average of the charge displacement along z) and `…_<name>.cube` (three dimensions, for VESTA or OVITO) |
 
 `<type>` is `regular` or `short`, `<site>` `min_site` or `max_site`. Each file carries the stamp of the
-analysis that wrote it (`triboworkflow analysis sha256:…`); a step is done only
+analysis that wrote it (`xinterface analysis sha256:…`); a step is done only
 when its files have the stamp of the saved results. Per-step detail:
 [interface.md](interface.md).
 
@@ -917,7 +917,7 @@ of the physics do (end of this section). The usual cases:
 | a calculation stopped at its time limit (`max_seconds`, or the job `TIMEOUT`) | automatic: it runs again, continuing where pw.x can, with the walltime of its step doubled for each such stop in a row (at most `max_walltime`) and, if your `mixing_beta` is 0.3 or less, with 0.5; after two such relaunches it needs you. A queue that does not allow the longer walltime refuses the job: `status` names the group |
 | a calculation did not converge | automatic: it runs again at the next level of the remedies (more `nstep`, lower `mixing_beta`), up to level 3; after that it needs you: read its output, `stop --wait 60`, then either `relaunch --step <step> --calc <label> --level N` (N from 1 to 3) or change the settings and `prepare <step> --replace`, and `start` |
 | `charge`: «charge density failed: pp.x stopped…» | fix `pp_command`, then `relaunch --step charge` |
-| `match`, `plotpes`, `plotpes_scf` or `shear` failed (job out of memory or out of time) | never resubmitted automatically: give the jobscript more memory, or the step more time, then `triboworkflow retry <step>` |
+| `match`, `plotpes`, `plotpes_scf` or `shear` failed (job out of memory or out of time) | never resubmitted automatically: give the jobscript more memory, or the step more time, then `xinterface retry <step>` |
 | `settings changed since the preparation: …` | you changed `config.toml` after `prepare`: restore it and `retry <step>`, or `prepare <step> --replace` |
 | a calculation `manual: no progress` | its job was cancelled before it started: `relaunch --step <step> --calc <label>`. Never delete the folder of a calculation |
 | an empty claim (a worker stopped right after taking a calculation) | once its job is over: `release-claim <step>/<label> --worker-over`, then `relaunch --step <step> --calc <label>` |
@@ -939,12 +939,12 @@ When something does not work, or when the run is over:
 - the commit you cloned (`git rev-parse HEAD`), the route of section 2 you used
   and anything you had to change to install;
 - the QE module and version, and the `module list` of the jobscript;
-- the output of `triboworkflow check`;
+- the output of `xinterface check`;
 - `cli.log` and `orchestrator.log` of the run, and the logs of the jobs (the
   files named by `--output` and `--error` in the jobscript, in `jobs/<group>/`);
 - for each calculation that failed: `record.json` and `output.pwo` of its folder
   (`systems/<system>/<step>/<label>/`);
-- the report of section 9, or at least `triboworkflow status --calcs`;
+- the report of section 9, or at least `xinterface status --calcs`;
 - your `config.toml` and jobscripts, and what you changed from the example
   files.
 
@@ -954,9 +954,9 @@ When something does not work, or when the run is over:
 
 | Path | Content |
 |---|---|
-| `triboworkflow/` | the package (`cli/`, `engines/qe/`, `execution/`, `workflows/interface/`) |
+| `xinterface/` | the package (`cli/`, `engines/qe/`, `execution/`, `workflows/interface/`) |
 | `examples/fe3c_ni/` | `config.toml`, `jobscript.sh`, `analysis.sh` of a complete run (this guide) |
-| `examples/single_input.toml` | settings of one calculation, for `triboworkflow gen` |
+| `examples/single_input.toml` | settings of one calculation, for `xinterface gen` |
 | `docs/` | reference: [cli.md](cli.md), [configuration.md](configuration.md), [execution.md](execution.md), [interface.md](interface.md), [structures.md](structures.md), [qe_status.md](qe_status.md), [qe_results.md](qe_results.md), [qe_charge.md](qe_charge.md), [store.md](store.md) |
 | `envs/` | the locked environments and how they are built |
 | `tests/`, `tests/hpc/` | unit tests; checks to run on a new machine ([hpc_check.md](hpc_check.md)) |

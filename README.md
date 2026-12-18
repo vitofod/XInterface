@@ -1,4 +1,4 @@
-# TriboWorkFlow
+# Xinterface
 
 Workflows for the properties of solid interfaces with Quantum ESPRESSO and MLIPs.
 
@@ -14,12 +14,12 @@ instructions, with a plain `pip` alternative, are in section 2 of the
 [user guide](docs/user_guide.md#2-requirements-and-installation).
 
 ```bash
-git clone https://github.com/vitofod/TriboWorkFlow.git
-cd TriboWorkFlow
-PYTHON=$(python3.12 -c 'import sys; print(sys.executable)') VENV=$HOME/venvs/triboworkflow \
+git clone https://github.com/vitofod/TriboWorkFlow.git xinterface
+cd xinterface
+PYTHON=$(python3.12 -c 'import sys; print(sys.executable)') VENV=$HOME/venvs/xinterface \
     UV=<path-to-uv> bash envs/dev/create_env.sh
-source $HOME/venvs/triboworkflow/bin/activate
-triboworkflow --help
+source $HOME/venvs/xinterface/bin/activate
+xinterface --help
 ```
 
 ## Use
@@ -33,8 +33,8 @@ triboworkflow --help
    environment of the calculation jobs) and `analysis.sh` (resources of the
    analysis jobs). Their values are those of the machine where they were
    written: replace them with yours.
-3. Check the settings with `triboworkflow check`, rehearse with
-   `triboworkflow start --dry-run`, and run with `triboworkflow start`.
+3. Check the settings with `xinterface check`, rehearse with
+   `xinterface start --dry-run`, and run with `xinterface start`.
 
 ## Documentation
 

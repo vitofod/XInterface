@@ -16,9 +16,9 @@ import pytest
 from cli_helpers import SYSTEM
 from test_adhesion import matched, surfaces  # noqa: F401 (fixtures)
 from test_pes import edit_config
-from triboworkflow.core.store import PrerequisiteError
-from triboworkflow.workflows.interface import adhesion, chain, pes, plotpes
-from triboworkflow.workflows.interface.match import MatchStep
+from xinterface.core.store import PrerequisiteError
+from xinterface.workflows.interface import adhesion, chain, pes, plotpes
+from xinterface.workflows.interface.match import MatchStep
 
 
 @pytest.fixture

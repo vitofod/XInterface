@@ -18,7 +18,7 @@
 # run when listed, also both. plotpes interpolates pes and plotpes_scf
 # interpolates pes_scf; shear reads the interpolation of plotpes. The three are
 # analysed in a job of their own (see [execution.analysis]) or by hand
-# ("triboworkflow analyse plotpes"), where there is enough memory.
+# ("xinterface analyse plotpes"), where there is enough memory.
 steps = ["match", "pes", "pes_scf", "plotpes", "plotpes_scf", "shear", "adhesion", "ppes", "charge"]
 engine = "qe"                      # Engine of the steps that run calculations.
 # engines = { pes = "qe" }         # Per-step engine: pes, pes_scf, adhesion, ppes, charge.
@@ -97,7 +97,7 @@ site = "min_site"                  # Default: min_site or max_site, the interfac
 # the cell. The values of both tables are the recommended ones, which are also the defaults;
 # the step tells which parameters of a run differ. Changing any of them computes the shear
 # strength again. It is analysed in a job of its own (see [execution.analysis]) or by hand
-# ("triboworkflow analyse shear").
+# ("xinterface analyse shear").
 [interface.shear]
 delta = 0.01                       # Default: step (angstrom) of the derivative along each path,
                                    # which gives the force and the shear strength.
@@ -118,7 +118,7 @@ delta = 1.0e-4                     # Default: step (angstrom) of the derivative 
 nstep = 150                        # Relax; recommended 150, at most 250. Raised by the relaunches.
 tstress = false
 tprnfor = false
-pseudo_dir = "/leonardo_work/AIFAC_S07_172/TriboWorkFlow/Test_HPC/runs/Fe3C-Ni-new/PSEUDO"
+pseudo_dir = "/leonardo_work/AIFAC_S07_172/Xinterface/Test_HPC/runs/Fe3C-Ni-new/PSEUDO"
 disk_io = "low"
 etot_conv_thr = 1.0e-4             # Ry
 forc_conv_thr = 1.0e-3             # Ry/bohr
