@@ -13,12 +13,17 @@ the number 7.1. ``read_yaml`` reads instead:
 - as text, times (``12:00:00``) and dates;
 - as text, the value of every key ``version``: ``7.10`` is not ``7.1``.
 
-Two mistakes that PyYAML does not report are errors: a key written twice in a
-section, of which it keeps the last, and a directive of a scheduler (``#SBATCH
-...``) outside the text of a jobscript. In YAML a line that starts with ``#``
-and is less indented than the text it should belong to is a comment: the
-directive would be lost without a word. An entry left empty (``masses:`` with
-nothing after it) counts as not given.
+Three mistakes that PyYAML does not report are errors:
+
+- a key written twice in a section, of which it keeps the last;
+- an entry without a blank after its colon, ``{Fe:0.5}``, or with a comma in
+  its number, ``{Fe: 0,5}``: it reads the key ``Fe:0.5``, or ``5``, without a
+  value;
+- a directive of a scheduler (``#SBATCH ...``) outside the text of a jobscript.
+  In YAML a line that starts with ``#`` and is less indented than the text it
+  should belong to is a comment: the directive would be lost without a word.
+
+An entry left empty (``masses:`` with nothing after it) counts as not given.
 
 Notes
 -----
@@ -46,7 +51,7 @@ class _SettingsLoader(yaml.SafeLoader):
     """Safe loader of PyYAML with the values described in this module.
 
     ``text_lines`` holds the numbers, counted from 0, of the lines of the
-    texts after ``|`` or ``>``.
+    texts after ``|`` or ``>``, or in quotes, as programs write them.
     """
 
     # The resolvers of YAML 1.1 are replaced by those added below.
@@ -57,15 +62,15 @@ class _SettingsLoader(yaml.SafeLoader):
         self.text_lines = set()
 
     def compose_scalar_node(self, anchor):
-        """A value; the lines of a text after ``|`` or ``>`` are noted."""
+        """A value; the lines of a text of several lines are noted."""
         node = super().compose_scalar_node(anchor)
-        if node.style in ('|', '>'):
+        if node.style:
             end = node.end_mark
             self.text_lines.update(range(node.start_mark.line + 1, end.line + (end.column > 0)))
         return node
 
     def compose_mapping_node(self, anchor):
-        """A section: no key twice, and the text of ``version`` as written."""
+        """A section: no key twice or without its colon, and the text of ``version`` as written."""
         node = super().compose_mapping_node(anchor)
         seen = set()
         for key, value in node.value:
@@ -75,6 +80,11 @@ class _SettingsLoader(yaml.SafeLoader):
                 raise yaml.MarkedYAMLError(problem=f'{key.value!r} is given twice in the same '
                                            'section', problem_mark=key.start_mark)
             seen.add(key.value if isinstance(key, yaml.ScalarNode) else id(key))
+            if value.value == '' and ':' not in key.end_mark.buffer[key.end_mark.pointer:
+                                                                    value.start_mark.pointer]:
+                raise yaml.MarkedYAMLError(problem=f'{key.value!r} has no value: write "key: '
+                                           'value", with a blank after the colon and a point in '
+                                           'the decimals', problem_mark=key.start_mark)
             if (key.value == 'version' and isinstance(value, yaml.ScalarNode)
                     and value.tag != f'{_TAG}null'):
                 value.tag = f'{_TAG}str'

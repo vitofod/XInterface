@@ -382,9 +382,9 @@ def ppes_inputs(run_dir, system, settings):
     is repeated here with the indices of the slab on top (DEV-44). The
     document is found with ``mid`` and ``miller``, as there; ``comp_params``
     comes from the settings instead of the document (DEV-35), except with
-    ``kpoints: auto``. The vendored code changes in place the structures that it is given, and prints: the
-    entry read is copied first, so that ``read`` (the provenance) is what the
-    document holds.
+    ``kpoints: auto``. The vendored code changes in place the structures that
+    it is given, and prints: the entry read is copied first, so that ``read``
+    (the provenance) is what the document holds.
     """
     ppes = settings.interface.ppes
     kind, site = settings.interface.adhesion.type, ppes.site

@@ -724,12 +724,19 @@ class MlipParams:
 # --- execution on HPC -----------------------------------------------------------
 
 def _check_jobscript(path, text):
-    """The text of a jobscript, one line per directive, and not e.g. the name of a file."""
+    """The text of a jobscript, with its directives where the scheduler reads them: each at the
+    start of a line."""
     first = text.split('\n', 1)[0]
     if text and (not first.startswith('#!') or ' #' in first):
         raise SettingsError(path, 'the text of a jobscript is required: "|" after the colon, then '
                             'its lines, all indented and starting with e.g. #!/bin/bash; the first '
                             f'line read is {first[:60]!r}')
+    for line in text.splitlines():
+        comment = line.startswith('#') and not line.startswith(DIRECTIVES)
+        if not comment and re.search(r'\s#(SBATCH|PBS|BSUB)\b', line):
+            raise SettingsError(path, f'{line[:60]!r}: the scheduler reads a directive only at the '
+                                'start of a line: indent it exactly like the first line, after "|" '
+                                '(">" joins the lines)')
 
 
 def _check_submit_options(path, options):

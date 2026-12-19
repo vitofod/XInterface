@@ -319,9 +319,8 @@ def charge_inputs(run_dir, system, settings):
     of the three structures, without wrapping the atoms, and their input sets. The
     document is found with ``mid`` and ``miller``, as there; ``comp_params`` comes from the
     settings instead of the document (DEV-35), except with ``kpoints: auto``. The vendored
-    code changes in place the
-    structures that it is given, and prints: the entry read is copied first, so that
-    ``read`` (the provenance) is what the document holds.
+    code changes in place the structures that it is given, and prints: the entry read is
+    copied first, so that ``read`` (the provenance) is what the document holds.
     """
     options = settings.interface.charge
     kind, site = settings.interface.adhesion.type, options.site

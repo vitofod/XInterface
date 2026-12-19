@@ -4,11 +4,13 @@
 """Tests of the reading of a YAML file of settings (``xinterface.core.settings.yaml_file``).
 
 The values that YAML 1.1 reads as something else (``1e-8``, ``12:00:00``, a
-version), and the mistakes that PyYAML does not report: a key given twice, and
-a directive of the scheduler left outside the text of its jobscript.
+version), and the mistakes that PyYAML does not report: a key given twice, an
+entry without a blank after its colon, and a directive of the scheduler left
+outside the text of its jobscript.
 """
 
 import pytest
+import yaml
 
 from xinterface.core.settings.yaml_file import YamlFileError, read_yaml
 
@@ -81,6 +83,13 @@ def test_directive_outside_the_text_of_a_jobscript(tmp_path, old, new, number):
         read(tmp_path, text)
 
 
+def test_jobscript_written_by_a_program(tmp_path):
+    text = '#!/bin/bash\n#SBATCH --nodes=1\n\nmodule load qe  # comment\n'
+    data = {'cluster': {'calculations': text, 'groups': 2}}
+    assert '|' not in yaml.safe_dump(data)  # in quotes, over several lines
+    assert read(tmp_path, yaml.safe_dump(data)) == data
+
+
 def test_directive_in_a_comment_of_the_file(tmp_path):
     # "# #SBATCH" is a comment for the scheduler too.
     assert read(tmp_path, f'# #SBATCH --mem=8G is for the analyses\n{JOBSCRIPT}')['cluster']['groups'] == 2
@@ -91,6 +100,20 @@ def test_key_given_twice(tmp_path):
         read(tmp_path, 'steps:\n  pes: {groups: 1}\n  pes: {groups: 2}\n')
     # The same key in two sections.
     assert read(tmp_path, 'a: {x: 1}\nb: {x: 2}\n') == {'a': {'x': 1}, 'b': {'x': 2}}
+
+
+@pytest.mark.parametrize('entries, key, column', [
+    ('{Fe:0.5}', 'Fe:0.5', 7), ('{Fe 0.5}', 'Fe 0.5', 7), ('{Ni: 0.3, Fe:0.5}', 'Fe:0.5', 16),
+    ('{Fe: 0,5}', '5', 13), ('{Fe}', 'Fe', 7),
+])
+def test_entry_without_its_colon(tmp_path, entries, key, column):
+    with pytest.raises(YamlFileError, match=rf"^line 2, column {column}: '{key}' has no value: write "
+                                            '"key: value", with a blank after the colon'):
+        read(tmp_path, f'a: 1\nkey: {entries}\n')
+
+
+def test_entry_empty_after_its_colon(tmp_path):
+    assert read(tmp_path, 'a: {Fe: , Ni: null, "Cu":0.5, Al: }\nb:   # later\n') == {'a': {'Cu': 0.5}}
 
 
 def test_sections_merged(tmp_path):

@@ -266,8 +266,8 @@ everywhere:
 
 - YAML reads the structure from the indentation: the keys of a section are
   indented, by the same number of spaces (never tabs). `{a: 1, b: 2}` on one
-  line and two indented lines are the same thing. A text that holds `: ` or
-  ` #` goes in quotes.
+  line and two indented lines are the same thing. A blank goes after every
+  colon: `{Fe:0.5}` is an error. A text that holds `: ` or ` #` goes in quotes.
 - The namelists are written to pw.x as given; keys left out take the pw.x
   defaults, and pw.x judges the values.
 - In every other section a misspelt or unknown key is an error that lists the
@@ -735,7 +735,8 @@ elsewhere) and no module of QE. The memory for `plotpes` goes here (e.g.
   `submit_options` replace any other line for one step, e.g. `--gres=gpu:1` over
   `--gres=gpu:4`.
 - **The indentation.** A `#SBATCH` line less indented than the text would be a
-  comment of YAML, and lost: it is an error that names the line.
+  comment of YAML, and lost; one more indented would not be read by the
+  scheduler. Both are errors that name the line.
 - **Changes.** A text can change during the run: the new one holds for the
   groups of jobs written from then on.
 

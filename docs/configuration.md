@@ -56,17 +56,18 @@ settings.require_complete()                # SettingsError if placeholders are l
   and `1.0d-10` are numbers, `.true.` is a boolean, `12:00:00` is a text (a
   walltime needs no quotes) and so is a version (`7.10` is not `7.1`). A text
   that holds `: ` or ` #`, or that is only a sign (`"-"`), goes in quotes.
-- **Two mistakes that YAML does not report are errors:** a key written twice
-  in a section, and a directive of a scheduler (`#SBATCH …`) outside the text
-  of a jobscript, where YAML would drop it as a comment.
+- **Three mistakes that YAML does not report are errors:** a key written twice
+  in a section; an entry without the blank after its colon (`{Fe:0.5}`) or with
+  a comma in its number (`{Fe: 0,5}`), where YAML would read a key without a
+  value; and a directive of a scheduler (`#SBATCH …`) outside the text of a
+  jobscript, where YAML would drop it as a comment.
 - **An entry left empty** (`masses:` with nothing after it) counts as not given.
 - **Placeholders.** Empty texts (`""`) and `ecutwfc`/`ecutrho` equal to 0 are
   accepted when the file is loaded; `require_complete()` lists them all and
   refuses to go on. Generators call it before writing an input.
 - **Errors** name the file and the path of the field:
-  `config.yaml: qe.system.ibrav: not allowed: ibrav = 0 always: …`.
-  Type errors inside a list give the path without the index
-  (`interface.slabs.miller`).
+  `config.yaml: qe.system.ibrav: not allowed: ibrav = 0 always: …`. The entries
+  of a list are counted from 0: `interface.slabs[1].miller` is of the second slab.
 
 `R` = required, `—` = optional.
 
@@ -662,10 +663,10 @@ cluster:
 - **Job name.** The jobs are named `<step>_<name>`, `<name>` being the
   `--job-name` of their jobscript with Slurm, else the system.
 - **Checks.** The text must start with `#!`; a name of a file in its place is
-  an error, and so is a directive (`#SBATCH …`, `#PBS …`) that is less
-  indented than the text, which YAML would drop. `check` lists the
-  placeholders like `<account>` left in the two texts, and warns about a
-  `--time` or `--time-min` in them.
+  an error, and so is a directive (`#SBATCH …`, `#PBS …`) less indented than
+  the text, which YAML would drop, or more indented, which the scheduler would
+  not read. `check` lists the placeholders like `<account>` left in the two
+  texts, and warns about a `--time` or `--time-min` in them.
 
 A job of an analysis that ends without completing its step is never submitted
 again automatically: the step fails with the state of the job, and after the
