@@ -25,14 +25,14 @@ run when listed in ``interface.steps``, also both, neither by default:
 The inputs (``pes_inputs``) come from the entries of ``match`` in the
 document of the system (``structure.init.interface``, ``.bot_slab``,
 ``.top_slab``, ``highsym``): ``check_prerequisites`` stops the step when they
-are missing or not current. The structure, the constraints and the k-point
-grid of each point are those of the vendored workflow code
+are missing or not current. The structure and the constraints of each point
+are those of the vendored workflow code
 (``generate_pes_inputs``, which stacks the slabs with ``apply_interface_shifts``
-and sets up the calculation with ``VaspInputSet``), with the grid from
-``kpoints.kdens``; the input of the engine is written from them
-(``preparation.workflow_calculation``). An MLIP takes the structure and the
-constraints; it has no k-points, and the grid, made with the default density
-of the vendored code, is not used.
+and sets up the calculation with ``VaspInputSet``), and so is the k-point grid
+with ``kpoints: {kdens: ...}``; the other forms of ``kpoints`` give one grid for
+all the points (``kpoints.calculation_kpoints``). The input of the engine is
+written from them (``preparation.workflow_calculation``). An MLIP takes the
+structure and the constraints and has no k-points.
 
 The analysis (``PesStep.analyse``) uses the records of the calculations only
 when each one is complete with the fingerprint of the settings and all share
@@ -72,7 +72,7 @@ and of ``InterfaceWF.calculate_pes`` (``highput/workflows/interface.py``
 :125-217). The two steps are the two values of ``-pt`` of TribChem's command
 line (``set_pes``, ``core/cli/calc_interface_cli.py:172-199``), which ran one
 PES per invocation, ``pes`` by default (DEV-37). Differences: ``comp_params``
-is ``{'kdens': kpoints.kdens}`` (DEV-35); the layers of the reduced slabs
+comes from ``kpoints`` (DEV-35, DEV-67); the layers of the reduced slabs
 are those of the bottom and of the top slab, and the default rule takes the
 Miller indices of the slab below and of the one above, where TribChem's
 command line took them in the order of the slabs given (DEV-38, A81); the
@@ -101,7 +101,6 @@ from operator import itemgetter
 
 from pymatgen.io.vasp.sets import BadInputSetWarning
 
-from xinterface.core.settings import SettingsError
 from xinterface.core.settings.schema import SHORT_LAYERS_111, SHORT_LAYERS_OTHER
 from xinterface.core.store import (PrerequisiteError, Provenance, StoreError, SystemWriter,
                                    check_energy_model, check_prerequisites, is_done,
@@ -119,9 +118,10 @@ from xinterface.vendored.physics.base.solidstate import get_cell_info
 from xinterface.vendored.physics.base.units import Converter
 
 from .chain import upstream_done
+from .kpoints import calculation_kpoints
 from .magnetization import by_label, spread_problems, warning
-from .match import (COLLECTION, DEFAULTS, FILTER_KEYS, clear_entries, match_parameters,
-                    match_provenance, set_filter)
+from .match import (COLLECTION, DEFAULTS, FILTER_KEYS, clear_entries, kpoints_expected,
+                    match_parameters, match_provenance, set_filter)
 
 logger = logging.getLogger(__name__)
 
@@ -158,6 +158,7 @@ class PesInputs:
         first part of the ``calc_id`` of its calculations.
     calc_type : str
     settings : xinterface.core.settings.Settings
+        Those of the calculations (``calculation_kpoints``).
     ids : dict
         ``mid``, ``formula``, ``name`` and ``miller`` of the document, which
         select it in the writes.
@@ -281,10 +282,6 @@ def pes_inputs(run_dir, system, settings, name):
 
     Raises
     ------
-    SettingsError
-        With pw.x, if the k-points are not given by their density
-        (``kpoints mode = "kdens"``): the cell of the interface is known
-        only after the matching.
     PrerequisiteError
         If the document of the system or an entry of ``match`` is missing.
     StoreError
@@ -297,13 +294,9 @@ def pes_inputs(run_dir, system, settings, name):
     ``InterfaceWF.calculate_pes`` up to ``generate_pes_inputs``
     (``interface.py:165-177``). The document is found with ``mid`` and
     ``miller``, as there (``core.py:500-503``); ``comp_params`` comes from
-    the settings instead of the document (DEV-35).
+    the settings instead of the document (DEV-35), except with ``kpoints: auto``.
     """
     calc_type = CALC_TYPES[name]
-    if settings.engine == 'qe' and settings.kpoints.mode != 'kdens':
-        raise SettingsError('kpoints.mode', f'the step {name} takes the k-point grid from its '
-                            'density (mode = "kdens"): the cell of the interface is known only '
-                            'after the matching', settings.source)
     params, inter_params, _ = match_parameters(settings)
     start = start_defaults()
     sdir = system_dir(run_dir, system)
@@ -326,8 +319,7 @@ def pes_inputs(run_dir, system, settings, name):
     layers = None
     if name == 'pes_scf' and settings.interface.pes_scf.short:
         layers = short_layers(bot_slab, top_slab, settings.interface.pes_scf.layers)
-    # An MLIP has no k-points: the grid of the default density is made and not used.
-    comp_params = {'kdens': settings.kpoints.kdens} if settings.engine == 'qe' else {}
+    settings, comp_params = calculation_kpoints(settings, field_, system)
     interface_distance = inter_params['interface_distance']
 
     # The vendored code prints, and pymatgen warns about the POTCAR functional
@@ -733,8 +725,9 @@ class PesStep(Step):
 
     def expected(self, run_dir, system):
         """The entries of ``match`` read, with the provenance ``match`` gives them now."""
-        provenance = match_provenance(_load_run(run_dir))
-        return {entry: provenance for entry in match_entries_read()}
+        settings = _load_run(run_dir)
+        provenance = match_provenance(settings)
+        return {entry: provenance for entry in match_entries_read()} | kpoints_expected(settings)
 
     def provenance(self, run_dir, system):
         """Provenance expected now for the entries that the step writes."""

@@ -34,11 +34,11 @@ which stays in the record ``adhesion/interface_min`` or
 disagree, ``StoreError``; nothing is prepared in either case (D58). The inputs
 (``ppes_inputs``) come from the document of the system, which
 ``check_prerequisites`` requires current together with the whole chain of steps
-behind it (``chain.check_upstream``). The k-point grid of each calculation is
-that of the vendored workflow code (``VaspInputSet``), with the grid from
-``kpoints.kdens`` (``mode = "kdens"``); the input of the engine is written
-from it (``preparation.workflow_calculation``). An MLIP has no k-points: the
-grid, made with the default density of the vendored code, is not used.
+behind it (``chain.check_upstream``). With ``kpoints: {kdens: ...}`` the k-point
+grid of each calculation is that of the vendored workflow code
+(``VaspInputSet``); the other forms of ``kpoints`` give one grid for every shift
+(``kpoints.calculation_kpoints``). The input of the engine is written from it
+(``preparation.workflow_calculation``). An MLIP has no k-points.
 
 The analysis (``PpesStep.analyse``) uses the records of the calculations only
 when each one is complete with the fingerprint of the settings and they share
@@ -86,8 +86,8 @@ and of ``generate_ppes_inputs`` (``highput/utils/manipulate_struct.py:609-670``,
 vendored and no longer called: its loop over the shifts is repeated in
 ``ppes_inputs`` with the atoms of the slab on top, DEV-44). TribChem's
 ``set_ppes`` (``core/cli/calc_interface_cli.py:232-248``) fixes ``calc_type`` to
-``slab_from_scratch`` and ``ppes_type`` to ``energy``. ``comp_params`` is
-``{'kdens': kpoints.kdens}`` (DEV-35); the ids are those of the document
+``slab_from_scratch`` and ``ppes_type`` to ``energy``. ``comp_params`` comes
+from ``kpoints`` (DEV-35, DEV-67); the ids are those of the document
 written by ``match`` (A80). Not ported: ``override``, ``run_vasp``,
 ``get_main_folder`` (A47), ``FT_SaveVASPOutputs``, ``bot_slab_entry``,
 ``top_slab_entry``, ``database`` and ``db_file``. The analysis ports
@@ -126,7 +126,6 @@ import numpy as np
 from pymatgen.core.structure import Structure
 from pymatgen.io.vasp.sets import BadInputSetWarning
 
-from xinterface.core.settings import SettingsError
 from xinterface.core.store import (PrerequisiteError, Provenance, StoreError, SystemWriter,
                                    check_energy_model, check_prerequisites, is_done,
                                    read_record, read_system, upstream_item)
@@ -147,6 +146,7 @@ from .adhesion import AdhesionStep
 from .adhesion import data_entry as adhesion_data
 from .chain import check_upstream, upstream_done, upstream_entries_done
 from .figures import figure_paths, ppes_figure
+from .kpoints import calculation_kpoints
 from .magnetization import by_label, table_lines
 from .match import COLLECTION, DEFAULTS, FILTER_KEYS, clear_entries, match_parameters, set_filter
 from .outputs import analysis_stamp, header, place, slab_distance, staged, written_by
@@ -184,6 +184,7 @@ class PpesInputs:
     fit : str
         ``none`` or ``uber``, from ``interface.ppes``.
     settings : xinterface.core.settings.Settings
+        Those of the calculations (``calculation_kpoints``).
     ids : dict
         ``mid``, ``formula``, ``name`` and ``miller`` of the document, which
         select it in the writes.
@@ -364,10 +365,6 @@ def ppes_inputs(run_dir, system, settings):
 
     Raises
     ------
-    SettingsError
-        With pw.x, if the k-points are not given by their density
-        (``kpoints mode = "kdens"``): the cell of the interface is known
-        only after the matching.
     PrerequisiteError
         If the document of the system or the interface of the adhesion at the
         site is missing, or the slab of its atoms cannot be told: the
@@ -384,17 +381,13 @@ def ppes_inputs(run_dir, system, settings):
     :429-431``), whose loop over the shifts (``manipulate_struct.py:655-675``)
     is repeated here with the indices of the slab on top (DEV-44). The
     document is found with ``mid`` and ``miller``, as there; ``comp_params``
-    comes from the settings instead of the document (DEV-35). The vendored
-    code changes in place the structures that it is given, and prints: the
+    comes from the settings instead of the document (DEV-35), except with
+    ``kpoints: auto``. The vendored code changes in place the structures that it is given, and prints: the
     entry read is copied first, so that ``read`` (the provenance) is what the
     document holds.
     """
     ppes = settings.interface.ppes
     kind, site = settings.interface.adhesion.type, ppes.site
-    if settings.engine == 'qe' and settings.kpoints.mode != 'kdens':
-        raise SettingsError('kpoints.mode', f'the step {STEP} takes the k-point grid from its '
-                            'density (mode = "kdens"): the cell of the interface is known only '
-                            'after the matching', settings.source)
     params, _, _ = match_parameters(settings)
     sdir = system_dir(run_dir, system)
     store = LegacyStore(sdir, read_system(sdir), COLLECTION)
@@ -414,8 +407,7 @@ def ppes_inputs(run_dir, system, settings):
     # The vendored code prints, and warns about the POTCAR functional of the VASP input
     # set, which pw.x does not use.
     printed = io.StringIO()
-    # An MLIP has no k-points: the grid of the default density is made and not used.
-    comp_params = {'kdens': settings.kpoints.kdens} if settings.engine == 'qe' else {}
+    settings, comp_params = calculation_kpoints(settings, field_, system)
     shifts = list(ppes.shifts)
     with contextlib.redirect_stdout(printed), warnings.catch_warnings():
         warnings.filterwarnings('ignore', 'Overriding the POTCAR functional', BadInputSetWarning)

@@ -33,13 +33,13 @@ from pymatgen.core.structure import Structure
 
 from cli_helpers import SYSTEM, complete, fake_slurm  # noqa: F401 (fixture)
 from test_outputs import restamp
-from test_pes import (document, edit_config, finish, layers, pes_run, position_flags, status_of,
-                      stored)
+from test_pes import (GIVEN_KPOINTS, document, edit_config, finish, layers, pes_run,
+                      position_flags, status_of, stored)
 from xinterface.cli.main import main
 from xinterface.cli.run import build_orchestrator, load_run
 from xinterface.core import store
 from xinterface.core.settings import SettingsError
-from xinterface.core.settings.schema import AdhesionParams, KPoints
+from xinterface.core.settings.schema import AdhesionParams
 from xinterface.core.store import PrerequisiteError, StoreError, SystemDocument, SystemWriter
 from xinterface.core.store.legacy import LegacyStore
 from xinterface.execution.layout import system_dir
@@ -378,11 +378,13 @@ def test_short_needs_the_static_surface(surfaces):
         inputs_of(surfaces, 'pes', 'short')
 
 
-def test_k_points_from_their_density_only(surfaces):
+@pytest.mark.parametrize('kpoints, card, comp_params', GIVEN_KPOINTS, ids=['grid', 'gamma'])
+def test_k_points_given(surfaces, kpoints, card, comp_params):
     settings = load_run(surfaces)
-    settings.kpoints = KPoints('automatic', [4, 4, 1], [0, 0, 0])
-    with pytest.raises(SettingsError, match=r'kpoints\.mode.*kdens'):
-        adhesion.adhesion_inputs(surfaces, SYSTEM, settings)
+    settings.kpoints = kpoints
+    inputs = adhesion.adhesion_inputs(surfaces, SYSTEM, settings)
+    assert inputs.parameters['comp_params'] == comp_params
+    assert all(card in c.input_text for c in adhesion.adhesion_calculations(SYSTEM, inputs))
 
 
 def test_not_done_before_the_analysis(surfaces_copy, matched):

@@ -41,11 +41,11 @@ from test_adhesion import (JOULE, NO_RESULT, RELAX_DONE, RESULT_KEYS,  # noqa: F
                            adhesion_run, analysed, analysed_copy, change_model, configure,
                            finish_adhesion, matched, short_surface, structure_of, surface_step,
                            surfaces, surfaces_copy)
-from test_pes import document, edit_config, finish, pes_run, position_flags, status_of
+from test_pes import (GIVEN_KPOINTS, document, edit_config, finish, pes_run, position_flags,
+                      status_of)
 from xinterface.cli.main import main
 from xinterface.cli.run import build_orchestrator, load_run
-from xinterface.core.settings import SettingsError
-from xinterface.core.settings.schema import PPES_SHIFTS, KPoints
+from xinterface.core.settings.schema import PPES_SHIFTS
 from xinterface.core.store import (Engine, PrerequisiteError, Record, Status, StoreError,
                                    SystemDocument, SystemWriter, check_prerequisites,
                                    read_record, read_system, record_path, write_record)
@@ -211,11 +211,14 @@ def test_k_points_from_the_density(analysed):
     assert 'K_POINTS' in ppes.ppes_calculations(SYSTEM, inputs_of(run_dir))[0].input_text
 
 
-def test_k_points_from_their_density_only(surfaces):
-    settings = load_run(surfaces)
-    settings.kpoints = KPoints('automatic', [4, 4, 1], [0, 0, 0])
-    with pytest.raises(SettingsError, match=r'kpoints\.mode.*kdens'):
-        ppes.ppes_inputs(surfaces, SYSTEM, settings)
+@pytest.mark.parametrize('kpoints, card, comp_params', GIVEN_KPOINTS, ids=['grid', 'gamma'])
+def test_k_points_given(analysed, kpoints, card, comp_params):
+    run_dir, _, _, _ = analysed
+    settings = load_run(run_dir)
+    settings.kpoints = kpoints
+    inputs = ppes.ppes_inputs(run_dir, SYSTEM, settings)
+    assert inputs.parameters['comp_params'] == comp_params
+    assert all(card in c.input_text for c in ppes.ppes_calculations(SYSTEM, inputs))
 
 
 def test_fingerprints_follow_the_structures_and_not_the_fit(analysed_copy):

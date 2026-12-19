@@ -31,7 +31,6 @@ from cli_helpers import SYSTEM, complete, write_run
 from xinterface.cli.main import main
 from xinterface.cli.run import load_run
 from xinterface.core import store
-from xinterface.core.settings import SettingsError
 from xinterface.core.settings.schema import KPoints
 from xinterface.core.store import PrerequisiteError, StoreError, SystemWriter, read_system
 from xinterface.execution import layout
@@ -298,11 +297,22 @@ def test_without_match_the_step_stops(tmp_path):
         pes.RelaxedPesStep().calculations(run_dir, SYSTEM)
 
 
-def test_k_points_from_their_density_only(matched):
+# Forms of ``kpoints`` that give one grid for every calculation: the card of the input and the
+# ``comp_params`` of the provenance of the step. The tests of the other steps use them too.
+GIVEN_KPOINTS = [
+    (KPoints('automatic', [4, 4, 1], [1, 1, 0]), 'K_POINTS automatic\n4 4 1  1 1 0\n',
+     {'grid': [4, 4, 1], 'offset': [1, 1, 0]}),
+    (KPoints('gamma'), 'K_POINTS gamma\n', {'grid': [1, 1, 1], 'offset': [0, 0, 0]}),
+]
+
+
+@pytest.mark.parametrize('kpoints, card, comp_params', GIVEN_KPOINTS, ids=['grid', 'gamma'])
+def test_k_points_given(matched, kpoints, card, comp_params):
     settings = load_run(matched)
-    settings.kpoints = KPoints('automatic', [4, 4, 1], [0, 0, 0])
-    with pytest.raises(SettingsError, match=r'kpoints\.mode.*kdens'):
-        pes.pes_inputs(matched, SYSTEM, settings, 'pes_scf')
+    settings.kpoints = kpoints
+    inputs = pes.pes_inputs(matched, SYSTEM, settings, 'pes_scf')
+    assert inputs.parameters['comp_params'] == comp_params
+    assert all(card in c.input_text for c in pes.pes_calculations(SYSTEM, inputs))
 
 
 # --- analysis ---------------------------------------------------------------------------

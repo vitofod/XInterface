@@ -13,7 +13,9 @@ and writes them in the document of the system:
 - ``inter_params``: the matching parameters used, after the enlargements;
 - ``highsym``: the high-symmetry points of each surface (``bot_unique``,
   ``bot_all``, ``top_unique``, ``top_all``) and the lateral shifts of the
-  interface (``inter_unique``, ``inter_all``), which the PES step uses.
+  interface (``inter_unique``, ``inter_all``), which the PES step uses;
+- ``comp_params``, only with ``kpoints: auto``: the grid of k-points of the
+  interface, which every calculation uses (``kpoints.interface_kpoints``).
 
 The work goes in this order:
 
@@ -29,7 +31,7 @@ The work goes in this order:
 2. the document of the system is created when missing, with the ids and an
    empty ``structure``; an existing document is kept, and must have the same
    ids;
-3. the five entries of the step already in the document are emptied, so that
+3. the entries of the step already in the document are emptied, so that
    nothing of an earlier interface is left among the new data;
 4. matching (``generate_interface``): the slab whose formula and Miller
    indices come first alphabetically goes on top. When no match is found,
@@ -44,13 +46,16 @@ The work goes in this order:
    equivalent to it (``interface_shifts``): a position equivalent to two
    shifts is an error, positions equivalent to none are listed in a warning;
    they are written;
-6. ``MatchStep.analyse`` writes ``match/interface.extxyz`` and
+6. with ``kpoints: auto``, the grid of the interface from those of the two
+   slabs and the supercells of step 4;
+7. ``MatchStep.analyse`` writes ``match/interface.extxyz`` and
    ``match/interface.json`` in the folder of the system, records the
-   provenance of the five entries, saves the document and writes
+   provenance of the entries, saves the document and writes
    ``match/match.output`` (``match_output``): the slabs, the parameters
    requested and used, the cell of each slab, the supercell that the
    matching paired with the other slab and the strain that the interface
-   gives it (a, b, gamma and area), the interface, the high-symmetry points
+   gives it (a, b, gamma and area), the interface, its grid of k-points with
+   ``kpoints: auto``, the high-symmetry points
    and the calculations of the PES. Nothing is saved when a part fails. The
    step is done only when ``match.output`` carries the stamp of the entries
    saved (``outputs.written_by``). The message of the step gives the slab on
@@ -82,13 +87,14 @@ with the arguments of the original calls. Deviations: DEV-01
 DEV-33 (the recursion of ``FT_GenerateInterface`` works: its debug prints
 raised ``UnboundLocalError`` at the first failed attempt, A73), DEV-34
 (``best_match`` only ``'area'``, checked in the settings), DEV-35 (no
-``comp_params`` in the document), DEV-36 (entries emptied before being
+``comp_params`` in the document, except with ``kpoints: auto``, where they come
+from the files of the slabs, DEV-67), DEV-36 (entries emptied before being
 written again), DEV-63 (every position of the cell goes to its lateral
 shift, ``interface_shifts``). Not ported: ``override`` and ``override_inter_db`` (the
 provenance decides when the step runs again, the document is created only
 when missing as by default in TribChem, A45); the ``is_done`` check on
-``structure.init.interface`` alone (``MatchStep.done`` checks the five
-entries and ``match.output``); the prints. ``decompose_structure`` is called as in TribChem and its
+``structure.init.interface`` alone (``MatchStep.done`` checks every
+entry and ``match.output``); the prints. ``decompose_structure`` is called as in TribChem and its
 result is not used.
 """
 
@@ -125,6 +131,7 @@ from xinterface.vendored.physics.tribology.highsym import (assign_replicate_poin
 from xinterface.vendored.physics.tribology.interface_matcher import (InterfaceMatcher,
                                                                      flip_slab)
 
+from .kpoints import COMP_PARAMS, grid_of, grid_text, interface_kpoints, is_auto
 from .outputs import analysis_stamp, header, place, staged, written_by
 
 logger = logging.getLogger(__name__)
@@ -202,6 +209,8 @@ class MatchInputs:
         ``vacuum``, ``update_op``, ``to_mongodb``, ...
     ids : dict
         ``mid``, ``formula``, ``name`` and ``miller`` of the interface.
+    kpoints : list of KPoints or None
+        With ``kpoints: auto``, the grid of each slab.
     """
 
     slabs: list
@@ -211,10 +220,16 @@ class MatchInputs:
     set_bm: bool
     start: dict
     ids: dict = field(default_factory=dict)
+    kpoints: list | None = None
 
     def provenance(self):
         """Provenance of the entries of the step (``match_provenance``)."""
         return _provenance(self.params, self.inter_params, self.set_bm, self.start, self.files)
+
+    def kpoints_provenance(self):
+        """Provenance of the grid of the interface (``kpoints_provenance``)."""
+        return _provenance(self.params, self.inter_params, self.set_bm, self.start, self.files,
+                           self.kpoints)
 
 
 @dataclass
@@ -233,6 +248,9 @@ class MatchResult:
         The high-symmetry points, written in ``highsym``.
     unassigned : list
         Positions of the cell equivalent to no lateral shift (``interface_shifts``).
+    kpoints : dict or None
+        With ``kpoints: auto``, the grid of the interface, written in
+        ``comp_params`` (``kpoints.interface_kpoints``).
     """
 
     match: InterfaceMatch
@@ -240,6 +258,7 @@ class MatchResult:
     hs_match: InterfaceMatch
     hs: dict
     unassigned: list
+    kpoints: dict | None = None
 
 
 # --- inputs ---------------------------------------------------------------------------
@@ -255,7 +274,7 @@ def start_defaults():
 
 
 def match_entries(start=None):
-    """The five entries that the step writes.
+    """The five entries that the step always writes.
 
     Parameters
     ----------
@@ -334,12 +353,15 @@ def slab_files(settings):
             for i, slab in enumerate(settings.interface.slabs)]
 
 
-def _provenance(params, inter_params, set_bm, start, files):
-    return Provenance.build(STEP, parameters={
+def _provenance(params, inter_params, set_bm, start, files, kpoints=None):
+    parameters = {
         'mid': params['mid'], 'miller': params['miller'], 'formula': params['formula'],
         'name': params['name'], 'inter_params': inter_params, 'set_bm': set_bm,
-        'vacuum': start['vacuum'], 'highsym_positions': HIGHSYM_POSITIONS},
-        files={f'slab_{i + 1}': path for i, path in enumerate(files)})
+        'vacuum': start['vacuum'], 'highsym_positions': HIGHSYM_POSITIONS}
+    if kpoints is not None:
+        parameters['slab_kpoints'] = [grid_text(*grid_of(k)) for k in kpoints]
+    return Provenance.build(STEP, parameters=parameters,
+                            files={f'slab_{i + 1}': path for i, path in enumerate(files)})
 
 
 def match_provenance(settings):
@@ -361,6 +383,28 @@ def match_provenance(settings):
     params, inter_params, start = match_parameters(settings)
     return _provenance(params, inter_params, settings.interface.set_bm, start,
                        slab_files(settings))
+
+
+def kpoints_expected(settings):
+    """The entry with the grid of ``kpoints: auto`` and the provenance it has when computed now.
+
+    Returns
+    -------
+    dict
+        ``{COMP_PARAMS: Provenance}``: that of ``match_provenance``, with the
+        grids of the two slabs. Empty when ``match`` does not give the grid
+        (``kpoints.is_auto``).
+    """
+    if not is_auto(settings):
+        return {}
+    params, inter_params, start = match_parameters(settings)
+    return {COMP_PARAMS: _provenance(params, inter_params, settings.interface.set_bm, start,
+                                     slab_files(settings), slab_kpoints(settings))}
+
+
+def slab_kpoints(settings):
+    """The grids of the two slabs with ``kpoints: auto``, else None."""
+    return [slab.kpoints for slab in settings.interface.slabs] if is_auto(settings) else None
 
 
 def match_inputs(settings):
@@ -395,7 +439,8 @@ def match_inputs(settings):
     return MatchInputs(slabs=slabs, files=slab_files(settings), params=params,
                        inter_params=inter_params, set_bm=settings.interface.set_bm,
                        start=start,
-                       ids={'mid': mid, 'formula': formula, 'name': name, 'miller': miller})
+                       ids={'mid': mid, 'formula': formula, 'name': name, 'miller': miller},
+                       kpoints=slab_kpoints(settings))
 
 
 # --- matching ---------------------------------------------------------------------------
@@ -735,7 +780,7 @@ def run_match(inputs, store):
         If the document of the system has other ids.
     """
     set_interface_document(store, inputs.ids)
-    clear_entries(store.document, match_entries(inputs.start))
+    clear_entries(store.document, match_entries(inputs.start) + [COMP_PARAMS])
 
     # The interface: each part starts from its own copy of the parameters.
     slabs = [workflow_slab.slab for workflow_slab in inputs.slabs]
@@ -748,7 +793,17 @@ def run_match(inputs, store):
     hs_match = generate_interface(copy.deepcopy(slabs), copy.deepcopy(inputs.inter_params))
     hs, unassigned = get_hspts(hs_match.bot_slab, hs_match.top_slab)
     write_highsym(store, inputs.ids, hs, inputs.start)
-    return MatchResult(match, inter_params, hs_match, hs, unassigned)
+
+    kpoints = None
+    if inputs.kpoints is not None:
+        top = top_index(match.matcher, slabs)
+        cells, _ = match_cells(match)
+        kpoints = interface_kpoints([
+            {'id': inputs.params['mid'][i], 'kpoints': inputs.kpoints[i],
+             'swapped': inputs.slabs[i].swapped, 'cell': values['cell'],
+             'supercell': values['supercell']} for i, values in zip((top, 1 - top), cells)])
+        store.update_db(kpoints, COLLECTION, entry=list(COMP_PARAMS), fltr=set_filter(inputs.ids))
+    return MatchResult(match, inter_params, hs_match, hs, unassigned, kpoints)
 
 
 # --- message ------------------------------------------------------------------------------
@@ -850,6 +905,21 @@ def output_path(sdir):
     return Path(sdir) / OUTPUT_DIR / OUTPUT_FILE
 
 
+def kpoints_lines(kpoints):
+    """Lines of ``match.output`` on the grid of ``kpoints: auto`` (``MatchResult.kpoints``)."""
+    lines = ['#', '# K-points (auto): the grid of each slab in its own calculations, its density (the '
+                  'highest',
+             '# of N/|b| along a and b, in angstrom, as kdens) and the divisions that its supercell '
+             'needs',
+             f'#   {"slab":<20} {"grid":>14} {"density":>9} {"along_a":>9} {"along_b":>9}']
+    for slab in kpoints['slabs']:
+        along_a, along_b = slab['needed']
+        lines.append(f'#   {slab["id"]:<20} {grid_text(slab["grid"], slab["offset"]):>14} '
+                     f'{slab["kdens"]:>9.4f} {along_a:>9.3f} {along_b:>9.3f}')
+    return lines + [f'# Grid of the interface and of its slabs, in every calculation: '
+                    f'{grid_text(kpoints["grid"], kpoints["offset"])}']
+
+
 def _number(value):
     # Parameters as the user writes them: integers without decimals, the others to 6 digits.
     return f'{value:.6g}' if isinstance(value, float) else str(value)
@@ -922,6 +992,8 @@ def match_output(system, inputs, result, now=None, stamp=None):
         s = values['strain']
         lines.append(f'  {values["position"]:<17} {s["a"]:>+11.4f} {s["b"]:>+11.4f} '
                      f'{s["gamma"]:>+11.4f} {s["area"]:>+12.4f}')
+    if result.kpoints is not None:
+        lines += kpoints_lines(result.kpoints)
 
     positions = _positions(result)
     lines += ['#', f'# Interface: {len(interface)} atoms ({elements}); vacuum around it '
@@ -981,6 +1053,12 @@ def describe(inputs, result):
                  f'atoms')
     lines.append(f'high-symmetry points: {len(result.hs["inter_unique"])} lateral shifts '
                  f'(inter_unique), at {len(_positions(result))} positions of the cell (inter_all)')
+    if result.kpoints is not None:
+        grids = ', '.join(f'{slab["id"]} {grid_text(slab["grid"], slab["offset"])}'
+                          for slab in result.kpoints['slabs'])
+        lines.append(f'k-points of the interface: '
+                     f'{grid_text(result.kpoints["grid"], result.kpoints["offset"])}, from the '
+                     f'grids of the slabs ({grids})')
     return lines
 
 
@@ -1029,18 +1107,20 @@ class MatchStep(Step):
     manual_analysis = True
 
     def done(self, run_dir, system):
-        """Whether the five entries are done (``entries_done``) and ``match.output`` was
+        """Whether the entries are done (``entries_done``) and ``match.output`` was
         written by the matching saved (``outputs.written_by``)."""
         return self.entries_done(run_dir, system) and \
             written_by(*self.exports(run_dir, system))
 
     def entries_done(self, run_dir, system):
-        """Whether the five entries are written and current (``match_provenance``), whatever
-        ``match.output``."""
+        """Whether the entries are written and current (``match_provenance``, and
+        ``kpoints_expected`` with ``kpoints: auto``), whatever ``match.output``."""
         sdir = system_dir(run_dir, system)
         document = read_system(sdir)
-        expected = match_provenance(_load_run(run_dir))
-        return all(is_done(document, entry, expected, sdir) for entry in match_entries())
+        settings = _load_run(run_dir)
+        expected = dict.fromkeys(match_entries(), match_provenance(settings))
+        return all(is_done(document, entry, provenance, sdir)
+                   for entry, provenance in (expected | kpoints_expected(settings)).items())
 
     def exports(self, run_dir, system):
         """Files of the matching saved and the stamp each carries: ``(paths, stamp)``."""
@@ -1077,6 +1157,8 @@ class MatchStep(Step):
             provenance = inputs.provenance()
             for entry in match_entries(inputs.start):
                 writer.document.set_provenance(entry, provenance)
+            if result.kpoints is not None:
+                writer.document.set_provenance(COMP_PARAMS, inputs.kpoints_provenance())
             output = output_path(sdir)
             with staged([output]) as partials:
                 partials[output].write_text(

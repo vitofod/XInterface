@@ -10,7 +10,8 @@ of the field, e.g. ``cluster.steps.pes.walltime``.
 
 ``load_settings`` also reads the values that the settings take from other
 files: the pseudopotentials written ``auto`` and the masses not given, from
-the structure files, and the bulk moduli, from the results of XBulk.
+the structure files; with ``kpoints: auto`` the grids of the two slabs, from
+their files; the bulk moduli, from the results of XBulk.
 
 Notes
 -----
@@ -73,7 +74,8 @@ def load_settings(path):
         With ``source`` set to ``path``, ``pseudo_dir`` absolute, the bulk
         moduli given as a file replaced by their values and, unless an MLIP
         engine runs the calculations, the mass and the pseudopotential of every
-        species (``xinterface.core.structures.resolve_species``).
+        species (``xinterface.core.structures.resolve_species``) and, with
+        ``kpoints: auto``, the grid of each slab (``resolve_slab_kpoints``).
         ``files_read`` tells where each value was read; each sentence is
         logged once per process.
 
@@ -86,7 +88,8 @@ def load_settings(path):
     """
     # Imported here: the structures do not depend on the settings, and the settings
     # need them only for this.
-    from xinterface.core.structures import StructureError, resolve_species
+    from xinterface.core.structures import (StructureError, resolve_slab_kpoints,
+                                            resolve_species)
 
     path = Path(path)
     if path.suffix == '.toml':
@@ -104,9 +107,9 @@ def load_settings(path):
         if settings.pseudo_dir:
             settings.pseudo_dir = _from_folder(settings.pseudo_dir, path.parent)
         settings.files_read = _read_bulk_moduli(settings)
-        # The species of an MLIP calculation are those of its structure.
-        if 'pseudos' not in settings.unread_sections():
-            settings.files_read += resolve_species(settings)
+        # An MLIP takes the species from the structure, and has no k-points.
+        if settings.engine == 'qe':
+            settings.files_read += resolve_species(settings) + resolve_slab_kpoints(settings)
     except SettingsError as error:
         raise SettingsError(error.path, error.message, path) from None
     except (StructureError, OSError) as error:

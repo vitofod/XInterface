@@ -19,6 +19,8 @@ that ``plotpes`` and ``shear`` work on vary from point to point; the pp.x writes
 density, so the charge displacement is zero. What the run proves is that the steps hand each
 other the right data, not that the numbers are those of pw.x. The slabs are two Cu(111): EMT
 covers Cu, and the interface of the example (Cu(111)/Al(111)) has an interpolation of 88 GiB.
+The k-points are those of the slabs (``kpoints: auto``): the grid that ``match`` makes of them
+goes to every step.
 """
 
 import json
@@ -54,6 +56,8 @@ def chain_run(tmp_path):
     run_dir = pes_run(tmp_path, name='run', steps=STEPS)
     edit_config(run_dir, 'file: slabs/Al111.json\n      id: Al111',
                 'file: slabs/Cu111.json\n      id: Cu111')
+    edit_config(run_dir, 'id: Cu111\n', 'id: Cu111\n      kpoints: 5 5 1 1 1 0\n')
+    edit_config(run_dir, 'kpoints: {kdens: 7.5}', 'kpoints: auto')
     pseudo = tmp_path / 'pseudo'
     pseudo.mkdir()
     for name in ('Cu.UPF', 'Al.UPF'):

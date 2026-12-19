@@ -58,6 +58,16 @@ def test_every_calculation_is_complete_and_of_one_energy_model_per_step(chain):
 
 
 @posix_only
+def test_every_calculation_has_the_grid_of_match(chain):
+    # The interface of two equal slabs is as large as they are: their grid, without its shift.
+    assert chain.document['comp_params']['grid'] == [5, 5, 1]
+    inputs = list(layout.system_dir(chain.run_dir, CUCU).glob(f'*/*/{layout.INPUT_FILE}'))
+    assert inputs
+    for path in inputs:
+        assert 'K_POINTS automatic\n5 5 1  0 0 0\n' in path.read_text(), path
+
+
+@posix_only
 def test_the_surfaces_vary_from_point_to_point(chain):
     doc = chain.document
     for name in ('pes', 'pes_scf'):

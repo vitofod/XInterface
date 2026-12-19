@@ -20,8 +20,8 @@ card and the constraints of the atoms. The file holds, in this order:
   ``london_c6(i)`` names the same species in every calculation;
 - ``K_POINTS``: ``automatic`` with grid and offsets, or ``gamma``
   (``kpoints_card``: from ``kpoints``, with ``kdens`` the grid of the
-  workflows, ``mesh_from_density``; ``vasp_grid``: from the k-points of the
-  workflow code);
+  workflows, ``mesh_from_density``; ``vasp_grid``: from the k-points that the
+  workflow code makes of ``kdens``);
 - ``CELL_PARAMETERS angstrom``: the cell of the structure;
 - ``ATOMIC_POSITIONS angstrom``: QE label and cartesian position of every
   atom, in the order of the structure, with the three ``if_pos`` flags only
@@ -512,8 +512,8 @@ def workflow_input(structure, kpoints, calc_type, settings, prefix, outdir):
     calc_type : str
         One of ``CALC_TYPES``.
     settings : xinterface.core.settings.Settings
-        Species, namelists, ``pseudo_dir`` and
-        ``kpoints.gamma_for_unshifted_1x1x1``.
+        Species, namelists, ``pseudo_dir`` and ``kpoints``: the grid to
+        write, or with ``kdens`` that of the ``VaspInputSet``.
     prefix, outdir : str
         ``prefix`` and ``outdir`` of the calculation.
 
@@ -521,16 +521,19 @@ def workflow_input(structure, kpoints, calc_type, settings, prefix, outdir):
     -------
     PwInput
         With ``calculation`` from the calc_type, the constraints of the
-        calc_type (``calc_type_if_pos``) and the grid of ``kpoints``.
+        calc_type (``calc_type_if_pos``) and the grid.
 
     Raises
     ------
     PwInputError
-        As ``calculation_for``, ``vasp_grid``, ``pseudo_dir_entry`` and
-        ``pw_input``.
+        As ``calculation_for``, ``vasp_grid``, ``kpoints_card``,
+        ``pseudo_dir_entry`` and ``pw_input``.
     """
     calculation = calculation_for(calc_type)
-    card = grid_card(*vasp_grid(kpoints), settings.kpoints.gamma_for_unshifted_1x1x1)
+    if settings.kpoints.mode == 'kdens':
+        card = grid_card(*vasp_grid(kpoints), settings.kpoints.gamma_for_unshifted_1x1x1)
+    else:
+        card = kpoints_card(settings.kpoints)
     control = {'calculation': calculation, 'prefix': prefix, 'outdir': outdir,
                **pseudo_dir_entry(settings)}
     return pw_input(structure, settings.atomic_species, settings.qe, card,

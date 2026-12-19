@@ -14,10 +14,11 @@ the two sites live side by side. The kind of interface, ``regular`` or ``short``
 one of ``interface.adhesion`` (D56); a run covers one site and one kind, and the
 results of the other site or kind stay in the document. Everything is moved by half a
 cell along z, so that the contact plane of the slabs, at z = 0 in the interface, is in
-the middle of the cell. The k-point grid of each calculation is that of the vendored
-workflow code (``VaspInputSet``), with the grid from ``kpoints.kdens``
-(``mode = "kdens"``); the pw.x and pp.x inputs are written from it
-(``preparation.workflow_calculation`` with ``density=True``).
+the middle of the cell. With ``kpoints: {kdens: ...}`` the k-point grid of each
+calculation is that of the vendored workflow code (``VaspInputSet``); the other forms of
+``kpoints`` give one grid for the three (``kpoints.calculation_kpoints``). The pw.x and
+pp.x inputs are written from it (``preparation.workflow_calculation`` with
+``density=True``).
 
 The two slabs are told by the slab each atom belongs to and not by the sign of z: the
 site property ``interface_region`` (``bot_slab`` or ``top_slab``) that ``match`` gives to
@@ -96,7 +97,7 @@ and here read the files of pp.x of the records. TribChem's command line fixes
 ``calc_type`` to ``slab_from_scratch`` (``calc_interface_cli.py``), the axis to 2 and
 ``inter_type`` to ``zero``, and ``rescale`` is 1000 in ``defaults.json`` (the signatures
 say 10000, A93); ``integrate_in`` is always estimated, as a value given makes the
-workflow fail (A32). ``comp_params`` is ``{'kdens': kpoints.kdens}`` (DEV-35). The
+workflow fail (A32). ``comp_params`` comes from ``kpoints`` (DEV-35, DEV-67). The
 original considers the step done when ``charge.<kind>`` has anything in it, whatever the
 site (A59). Not ported: ``to_plot``, ``override``, ``run_vasp``, ``get_main_folder``
 (A47), ``FT_SaveVASPOutputs``, the gunzip and ``rm`` of the CHGCAR files, ``database``
@@ -114,7 +115,6 @@ import numpy as np
 from monty.json import jsanitize
 from pymatgen.io.vasp.sets import BadInputSetWarning
 
-from xinterface.core.settings import SettingsError
 from xinterface.core.store import (PrerequisiteError, Provenance, StoreError, SystemWriter,
                                    check_energy_model, check_prerequisites, is_done,
                                    read_record, read_system, upstream_item)
@@ -135,6 +135,7 @@ from .adhesion import STEP as ADHESION
 from .adhesion import AdhesionStep
 from .chain import check_upstream, upstream_done, upstream_entries_done
 from .figures import charge_figure, figure_paths
+from .kpoints import calculation_kpoints
 from .magnetization import interface_problems, magnetizations, table_lines, warning
 from .match import COLLECTION, DEFAULTS, FILTER_KEYS, match_parameters, set_filter
 from .outputs import analysis_stamp, header, place, staged, write_cube, written_by
@@ -174,6 +175,7 @@ class ChargeInputs:
     operations : list of str
         ``+`` or ``-`` twice, from ``interface.charge``.
     settings : xinterface.core.settings.Settings
+        Those of the calculations (``calculation_kpoints``).
     ids : dict
         ``mid``, ``formula``, ``name`` and ``miller`` of the document, which
         select it in the writes.
@@ -296,10 +298,6 @@ def charge_inputs(run_dir, system, settings):
 
     Raises
     ------
-    SettingsError
-        If the k-points are not given by their density (``kpoints
-        mode = "kdens"``): the cell of the interface is known only after the
-        matching.
     PrerequisiteError
         If the document of the system or the interface of the adhesion at the
         site is missing, or the slab of its atoms cannot be told: the
@@ -320,16 +318,13 @@ def charge_inputs(run_dir, system, settings):
     is repeated here with the atoms of each slab (DEV-45): the translation by half a cell
     of the three structures, without wrapping the atoms, and their input sets. The
     document is found with ``mid`` and ``miller``, as there; ``comp_params`` comes from the
-    settings instead of the document (DEV-35). The vendored code changes in place the
+    settings instead of the document (DEV-35), except with ``kpoints: auto``. The vendored
+    code changes in place the
     structures that it is given, and prints: the entry read is copied first, so that
     ``read`` (the provenance) is what the document holds.
     """
     options = settings.interface.charge
     kind, site = settings.interface.adhesion.type, options.site
-    if settings.kpoints.mode != 'kdens':
-        raise SettingsError('kpoints.mode', f'the step {STEP} takes the k-point grid from its '
-                            'density (mode = "kdens"): the cell of the interface is known only '
-                            'after the matching', settings.source)
     params, _, _ = match_parameters(settings)
     sdir = system_dir(run_dir, system)
     store = LegacyStore(sdir, read_system(sdir), COLLECTION)
@@ -350,7 +345,7 @@ def charge_inputs(run_dir, system, settings):
     # which pw.x does not use, and about the interface it brings around z = 0 without the
     # interface it started from.
     printed = io.StringIO()
-    comp_params = {'kdens': settings.kpoints.kdens}
+    settings, comp_params = calculation_kpoints(settings, field_, system)
     with contextlib.redirect_stdout(printed), warnings.catch_warnings():
         warnings.filterwarnings('ignore', 'Overriding the POTCAR functional', BadInputSetWarning)
         warnings.filterwarnings('ignore', 'Interface_init not provided', UserWarning)

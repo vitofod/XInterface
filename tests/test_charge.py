@@ -52,13 +52,13 @@ from test_adhesion import (NO_RESULT, RELAX_DONE, RESULT_KEYS, adhesion_run,  # 
                            analysed, analysed_copy, configure, finish_adhesion, matched,
                            short_surface, structure_of, surfaces, surfaces_copy)
 from test_outputs import restamp
-from test_pes import document, edit_config, finish, pes_run, position_flags, status_of
+from test_pes import (GIVEN_KPOINTS, document, edit_config, finish, pes_run, position_flags,
+                      status_of)
 from test_ppes import (adapter_pair, different_species, in_reverse_order,  # noqa: F401 (fixture)
                        put_interface, slabs_of, thicker_slab, with_slabs,
                        with_the_slab_of_two_atoms_swapped, without_slabs, without_the_last_atom)
 from xinterface.cli.run import build_orchestrator, load_run
 from xinterface.core.settings import SettingsError
-from xinterface.core.settings.schema import KPoints
 from xinterface.core.store import (Attempt, AttemptFile, DensityRun, PrerequisiteError, Status,
                                    StoreError, SystemWriter, check_prerequisites, file_digest,
                                    fingerprint, read_record, read_system, record_path,
@@ -278,11 +278,14 @@ def test_the_slabs_keep_the_slab_of_each_atom(analysed):
         assert slabs == {'bot_slab', 'top_slab'} if part == 'interface' else slabs == {part}
 
 
-def test_k_points_from_their_density_only(surfaces):
-    settings = load_run(surfaces)
-    settings.kpoints = KPoints('automatic', [4, 4, 1], [0, 0, 0])
-    with pytest.raises(SettingsError, match=r'kpoints\.mode.*kdens'):
-        charge.charge_inputs(surfaces, SYSTEM, settings)
+@pytest.mark.parametrize('kpoints, card, comp_params', GIVEN_KPOINTS, ids=['grid', 'gamma'])
+def test_k_points_given(analysed_copy, kpoints, card, comp_params):
+    run_dir = with_pp_command(analysed_copy[0])
+    settings = load_run(run_dir)
+    settings.kpoints = kpoints
+    inputs = charge.charge_inputs(run_dir, SYSTEM, settings)
+    assert inputs.parameters['comp_params'] == comp_params
+    assert all(card in c.input_text for c in charge.charge_calculations(SYSTEM, inputs))
 
 
 # --- the slabs are told by the atoms each one holds, not by the sign of z (A92) ---------------

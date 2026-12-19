@@ -14,7 +14,9 @@ file.
   the workflow applies those of each ``calc_type``
   (``constraints.calc_type_if_pos``);
 - ``resolve_species``: the pseudopotentials written ``auto`` in the settings and
-  the masses not given, read from the structure files.
+  the masses not given, read from the structure files;
+- ``resolve_slab_kpoints``: with ``kpoints: auto``, the grid of k-points of each
+  slab, read from its file.
 """
 
 from dataclasses import dataclass
@@ -24,7 +26,7 @@ from pymatgen.core.structure import Structure
 
 from .constraints import AppliedConstraints, resolve_if_pos
 from .model import QE_SPECIES, StructureError
-from .readers import read_structure
+from .readers import detect_format, read_structure
 from .slab import read_workflow_slab
 
 
@@ -107,20 +109,23 @@ def load_structure(settings):
                           path, params.format, params.frame)
 
 
-# Species of the structure files read by this process, by file (path, time of the last change,
-# size), format and frame: the settings are loaded again by every step at every pass of the
-# orchestrator, and an output of pw.x may be large.
-_SPECIES_READ = {}
+# What ``_read_once`` read from the structure files in this process: the settings are loaded
+# again by every step at every pass of the orchestrator, and an output of pw.x may be large.
+_READ = {}
 
 
-def _file_species(path, fmt=None, frame=None):
-    """``properties[QE_SPECIES]`` of a structure file, read once per process while it is unchanged."""
+def _read_once(read, path, *args):
+    """``read(path, *args)``, done once per process while the file does not change."""
     stat = Path(path).stat()
-    key = (str(Path(path).resolve()), stat.st_mtime_ns, stat.st_size, fmt, frame)
-    if key not in _SPECIES_READ:
-        args = () if fmt is None and frame is None else (fmt, frame)
-        _SPECIES_READ[key] = read_structure(path, *args).properties.get(QE_SPECIES)
-    return _SPECIES_READ[key]
+    key = (read, str(Path(path).resolve()), stat.st_mtime_ns, stat.st_size, *args)
+    if key not in _READ:
+        _READ[key] = read(path, *args)
+    return _READ[key]
+
+
+def _file_species(path, *how):
+    """``properties[QE_SPECIES]`` of a structure file."""
+    return read_structure(path, *how).properties.get(QE_SPECIES)
 
 
 def resolve_species(settings):
@@ -157,7 +162,7 @@ def resolve_species(settings):
     if not auto and all(s.mass is not None for s in settings.atomic_species):
         return []
     if settings.interface is not None:
-        given = [(f'interface.slabs[{i}].file', slab.file, None, None)
+        given = [(f'interface.slabs[{i}].file', slab.file)
                  for i, slab in enumerate(settings.interface.slabs)]
     else:
         params = settings.structure
@@ -167,7 +172,7 @@ def resolve_species(settings):
         if not file and not auto:
             continue  # a placeholder: the masses of the other file, or the standard ones
         path = structure_path(settings, file, where)
-        for entry in _file_species(path, *how) or ():
+        for entry in _read_once(_file_species, path, *how) or ():
             found.setdefault(entry['label'], []).append((path, entry))
     sentences = []
     for species in settings.atomic_species:
@@ -206,6 +211,54 @@ def _standard_mass(label):
     from ase.data import atomic_masses, atomic_numbers
     from ase.io.espresso import label_to_symbol
     return float(atomic_masses[atomic_numbers[label_to_symbol(label)]])
+
+
+def resolve_slab_kpoints(settings):
+    """Fill the grid of k-points of the slabs that the settings do not give, with ``kpoints: auto``.
+
+    The grid of a slab is the one of its file, an input or an output of pw.x
+    (``engines.qe.kgrid``). Nothing is read with the other forms of
+    ``kpoints``, or for a slab whose ``kpoints`` is in the settings.
+
+    Parameters
+    ----------
+    settings : xinterface.core.settings.Settings
+        With ``interface``; ``kpoints`` of its slabs is changed in place.
+
+    Returns
+    -------
+    list of str
+        One sentence for each grid read, with the file it comes from.
+
+    Raises
+    ------
+    StructureError
+        If a file does not give the grid: ``kpoints`` of the slab has to.
+    """
+    if settings.interface is None or settings.kpoints.mode != 'auto':
+        return []
+    # Imported here: the reading of the files of pw.x belongs to the engine.
+    from xinterface.core.settings.schema import KPoints
+    from xinterface.engines.qe.kgrid import KGridError, read_grid
+
+    sentences = []
+    for i, slab in enumerate(settings.interface.slabs):
+        if slab.kpoints is not None or not slab.file:
+            continue
+        path = structure_path(settings, slab.file, f'interface.slabs[{i}].file')
+        try:
+            fmt = detect_format(path)
+            if fmt not in ('pwi', 'pwo'):
+                raise KGridError('it is not an input or an output of pw.x')
+            grid, offset = _read_once(read_grid, path, fmt)
+        except KGridError as error:
+            raise StructureError(
+                f'interface.slabs[{i}].kpoints: kpoints: auto needs the grid used for the slab, and '
+                f'{path} does not give it: {error}; write it here, e.g. kpoints: 8 8 1 0 0 0') from None
+        slab.kpoints = KPoints('automatic', list(grid), list(offset))
+        sentences.append(f'interface.slabs[{i}].kpoints = {" ".join(map(str, [*grid, *offset]))}, '
+                         f'read from {path}')
+    return sentences
 
 
 def load_workflow_slabs(settings):

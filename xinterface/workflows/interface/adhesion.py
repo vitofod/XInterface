@@ -36,12 +36,12 @@ orchestrator makes the step wait for that PES (``interface_graph``):
 
 The inputs (``adhesion_inputs``) come from the document of the system, which
 ``check_prerequisites`` requires current: the slabs of ``match`` and the
-entries of the PES. The structures, the constraints and the k-point grid of
-each calculation are those of the vendored workflow code (``VaspInputSet``),
-with the grid from ``kpoints.kdens``; the input of the engine is written
-from them (``preparation.workflow_calculation``). An MLIP takes the
-structures and the constraints; it has no k-points, and the grid, made with
-the default density of the vendored code, is not used.
+entries of the PES. The structures and the constraints of each calculation are
+those of the vendored workflow code (``VaspInputSet``), and so is the k-point
+grid with ``kpoints: {kdens: ...}``; the other forms of ``kpoints`` give one grid
+for the four calculations (``kpoints.calculation_kpoints``). The input of the
+engine is written from them (``preparation.workflow_calculation``). An MLIP
+takes the structures and the constraints and has no k-points.
 
 The analysis (``AdhesionStep.analyse``) uses the records of the calculations
 only when each one is complete with the fingerprint of the settings and the
@@ -86,7 +86,7 @@ and of ``InterfaceWF.adhesion_energy`` (``highput/workflows/interface.py
 :201-230``) fixes the ``calc_type`` of the four calculations and reads the
 surface and the kind of adhesion as two options (D56, ``AdhesionParams``);
 the other ``calc_type`` that the workflow function allows at one's own risk
-are not ported. ``comp_params`` is ``{'kdens': kpoints.kdens}`` (DEV-35);
+are not ported. ``comp_params`` comes from ``kpoints`` (DEV-35, DEV-67);
 the ids are those of the document written by ``match`` (A80). The distance of
 the interface of ``pes_scf`` with ``regular`` is the default of
 ``apply_interface_shifts`` (A86). Not ported: ``override``, ``run_vasp``,
@@ -131,9 +131,10 @@ from xinterface.vendored.physics.base.solidstate import get_cell_info
 from xinterface.vendored.physics.base.units import Converter
 
 from .chain import upstream_done, upstream_entries_done
+from .kpoints import calculation_kpoints
 from .magnetization import by_label, interface_problems, table_lines, warning
-from .match import (COLLECTION, DEFAULTS, FILTER_KEYS, match_parameters, match_provenance,
-                    set_filter)
+from .match import (COLLECTION, DEFAULTS, FILTER_KEYS, kpoints_expected, match_parameters,
+                    match_provenance, set_filter)
 from .outputs import analysis_stamp, header, place, slab_distance, staged, written_by
 from .pes import ID_KEYS, TRANSFER_FROM, RelaxedPesStep, StaticPesStep
 
@@ -171,6 +172,7 @@ class AdhesionInputs:
         ``interface.adhesion``: the PES step that gives the sites, and the
         kind of adhesion, ``regular`` or ``short``.
     settings : xinterface.core.settings.Settings
+        Those of the calculations (``calculation_kpoints``).
     ids : dict
         ``mid``, ``formula``, ``name`` and ``miller`` of the document, which
         select it in the writes.
@@ -297,8 +299,9 @@ def adhesion_expected(run_dir, system, settings):
     -------
     dict
         ``{entry: Provenance}``: the slabs (and ``highsym``, with the static
-        PES and ``regular``) with the provenance of ``match``, and the
-        entries of the PES with that of its step.
+        PES and ``regular``; and the grid of ``kpoints: auto``) with the
+        provenance of ``match``, and the entries of the PES with that of its
+        step.
 
     Raises
     ------
@@ -316,7 +319,7 @@ def adhesion_expected(run_dir, system, settings):
         else:
             surface.append(('pes_scf', 'data'))
     provenance = match_provenance(settings)
-    expected = {entry: provenance for entry in from_match}
+    expected = {entry: provenance for entry in from_match} | kpoints_expected(settings)
     provenance = PES_STEPS[adhesion.pes]().provenance(run_dir, system)
     expected.update({entry: provenance for entry in surface})
     return expected
@@ -340,9 +343,7 @@ def adhesion_inputs(run_dir, system, settings):
     Raises
     ------
     SettingsError
-        With pw.x, if the k-points are not given by their density
-        (``kpoints mode = "kdens"``): the cell of the interface is known
-        only after the matching.
+        If ``type: short`` is given with the relaxed PES.
     PrerequisiteError
         If the document of the system, an entry of ``match`` or an entry of
         the PES is missing, or a site of the static PES has no shifts.
@@ -355,7 +356,8 @@ def adhesion_inputs(run_dir, system, settings):
     with ``FireTaskInterface.query_interface``, ``core.py:493-556``) up to the
     ``VaspInputSet`` of ``InterfaceWF.adhesion_energy`` (``interface.py
     :321-323``). The document is found with ``mid`` and ``miller``, as there;
-    ``comp_params`` comes from the settings instead of the document (DEV-35).
+    ``comp_params`` comes from the settings instead of the document (DEV-35),
+    except with ``kpoints: auto``.
     The vendored code changes in place the dictionaries and the structures
     that it is given: the entries read are copied first, so that ``read``
     (the provenance) is what the document holds.
@@ -365,10 +367,6 @@ def adhesion_inputs(run_dir, system, settings):
     if (pes, kind) == ('pes', 'short'):
         raise SettingsError('interface.adhesion.type', 'short needs pes: pes_scf',
                             settings.source)
-    if settings.engine == 'qe' and settings.kpoints.mode != 'kdens':
-        raise SettingsError('kpoints.mode', f'the step {STEP} takes the k-point grid from its '
-                            'density (mode = "kdens"): the cell of the interface is known only '
-                            'after the matching', settings.source)
     params, _, _ = match_parameters(settings)
     sdir = system_dir(run_dir, system)
     store = LegacyStore(sdir, read_system(sdir), COLLECTION)
@@ -397,8 +395,7 @@ def adhesion_inputs(run_dir, system, settings):
     # input set, which pw.x does not use, and about the interface that
     # fix_interface is given without a reference (the case it is used for).
     printed = io.StringIO()
-    # An MLIP has no k-points: the grid of the default density is made and not used.
-    comp_params = {'kdens': settings.kpoints.kdens} if settings.engine == 'qe' else {}
+    settings, comp_params = calculation_kpoints(settings, field_, system)
     with contextlib.redirect_stdout(printed), warnings.catch_warnings():
         warnings.filterwarnings('ignore', 'Overriding the POTCAR functional', BadInputSetWarning)
         warnings.filterwarnings('ignore', 'Interface_init not provided')
