@@ -499,6 +499,13 @@ One choice for every calculation of the run:
   slab, e.g. `kpoints: 8 8 1` in its entry of `interface.slabs`. `check` shows
   them, and `match` writes the grid that it computes in `match/match.output`.
 
+  The density of a slab is the higher of those along its two sides. If the sides
+  are different and the divisions are the same, the short side gets more
+  divisions than in the calculation of the slab: a slab of 9.0 Å × 13.5 Å with
+  `3 3 1` gives `5 3 1` on that same cell. More k points cost more time: read
+  the grid before you submit the calculations (below), and write one by hand if
+  you want another.
+
 None of them checks that the sampling is converged: that is your choice.
 `kdens: 3` in the example is a value for a quick test, not a converged one.
 
