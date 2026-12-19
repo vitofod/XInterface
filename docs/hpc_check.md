@@ -10,8 +10,8 @@ calculations are those of a case of the check (module
 docstring of the script). It complements `tests/hpc/hpc_check.py` (fake
 engine: claims, exit codes, locks; `execution.md`, "Checking a new
 machine"). The jobs of the analyses (the matching, the interpolation of the
-PES and the shear strength, with `[execution.analysis]` or the jobscript of
-`[execution]`) run no pw.x and are not part
+PES and the shear strength, with the jobscript `cluster.analysis`, else
+`cluster.calculations`) run no pw.x and are not part
 of this check, whose own steps match in the pass: they are checked with a run
 of the interface workflow that interpolates its PES and analyses the shear strength
 (`execution.md`, "Analyses in a job of their own"), which
@@ -29,7 +29,7 @@ In the commands below:
 ```bash
 REPO=<clone of the repository>
 QC="python $REPO/tests/hpc/qe_check.py"
-M=<folder of your machine file>/machine.toml
+M=<folder of your machine file>/machine.yaml
 R=<folder of the runs, on the parallel filesystem>
 ```
 
@@ -46,13 +46,13 @@ R=<folder of the runs, on the parallel filesystem>
 
 2. Load the module of QE and check `which pw.x pp.x`.
 3. Put the UPF files of Al and Si in a `pseudo_dir`.
-4. Copy `tests/hpc/machine_example.toml` and `tests/hpc/jobscript_example.sh`
-   to a folder of your own and fill them in: account, venv, partition, QoS,
-   module, `pseudo_dir`, the UPF file of each species; values of
+4. Copy `tests/hpc/machine_example.yaml` to a folder of your own and fill it
+   in: `pseudo_dir`, the UPF file of each species; in the jobscript
+   (`cluster.calculations`) account, partition, QoS, module, venv; values of
    the namelists other than the defaults of the script if needed. The
    jobscript keeps `{time}` in its `--time` line: each case writes its own
    walltime there, for the case `single` submitted by hand; the other cases
-   write it also in the sections `[execution.<step>]` of the steps, which the
+   write it also in the sections `cluster.steps.<step>` of the steps, which the
    package gives to the submission of the jobs (`check` and `start` warn
    about the `--time` of the jobscript, overridden by the same value); the
    jobs are named `<step>_<job-name>`, e.g. `pes_qe_check`. Use `%j` in the
@@ -103,7 +103,7 @@ The same locks on a second machine, if there is one (Q11).
 
 ```bash
 $QC write $M $R/single --case single --system Al
-cd $R/single && xinterface gen config.toml && sbatch jobscript.sh
+cd $R/single && xinterface gen config.yaml && sbatch jobscript.sh
 $QC report $R/single        # once the job is over
 ```
 
@@ -126,10 +126,10 @@ $QC snapshot $R/chain_Al                     # while jobs are queued
   then `$QC cli start -r $R/chain_Al` again; the orchestrator takes the
   jobs back.
 - In the run of Si, while the jobs of `adhesion` are queued or running:
-  `cli stop`, change `ecutwfc` in `config.toml`, `$QC cli prepare adhesion
+  `cli stop`, change `ecutwfc` in `config.yaml`, `$QC cli prepare adhesion
   --replace -r $R/chain_Si` (refused, nothing changed), restore `ecutwfc`,
   `cli start`.
-- Once the run of Al is over: change `ecutwfc` in `config.toml`, then
+- Once the run of Al is over: change `ecutwfc` in `config.yaml`, then
   `$QC cli status -r $R/chain_Al`, `$QC cli prepare pes --replace -r
   $R/chain_Al` (the calculations of `pes` move to `replaced/`); restore
   `ecutwfc` and leave the run as it is.
@@ -141,9 +141,9 @@ At the end: `$QC snapshot $R/chain_Al` and `$QC report $R/chain_Al`.
 The walltime of the case is the margin (600 s) plus about two minutes:
 `long_scf` and `long_relax` must run longer than that, so that pw.x stops at
 the `max_seconds` set by the walltime. If they end earlier, make them
-larger in `[structures]` (`big_size`, `big_layers`) of the machine file. On
+larger in `structures` (`big_size`, `big_layers`) of the machine file. On
 GPUs the default structure ends early: on A100 GPUs `long_scf` ran past
-`max_seconds` only with `big_layers = 48` (432 atoms), and then needed more
+`max_seconds` only with `big_layers: 48` (432 atoms), and then needed more
 than three attempts, which the verdicts do not require. Use a copy of the
 machine file for this run.
 
@@ -156,15 +156,15 @@ $QC report $R/restart
 
 Another `run_command`, a second run: `write` it to `$R/restart_b`, `cli
 start`; once its first jobs run, `cli stop`, change `run_command` in its
-`config.toml` (e.g. `-nk 2` into `-nk 1`), wait for those jobs to end, `cli
+`config.yaml` (e.g. `-nk 2` into `-nk 1`), wait for those jobs to end, `cli
 start`; at the end `snapshot` and `report`.
 
 ## 5. By hand: scancel, exit file, hold, requeue (case `manual`)
 
 Where Slurm does not requeue a job by default (`scontrol show config` gives
-`JobRequeue = 0`), add `#SBATCH --requeue` to `$R/manual/jobscript.sh` right
-after `write`, before the groups are written; otherwise `scontrol requeue`
-is refused.
+`JobRequeue = 0`), add the line `#SBATCH --requeue` to the jobscript in
+`$R/manual/config.yaml` (`cluster.calculations`) right after `write`, before
+the groups are written; otherwise `scontrol requeue` is refused.
 
 ```bash
 $QC write $M $R/manual --case manual --system Al
@@ -224,7 +224,7 @@ $QC snapshot $R/claim && $QC report $R/claim
 $QC write $M $R/density --case density --system Al
 ```
 
-First, in its `config.toml`, `disk_io = "nowf"` and `$QC cli prepare charge
+First, in its `config.yaml`, `disk_io: nowf` and `$QC cli prepare charge
 -r $R/density`: the step fails while checking, naming `disk_io`, and nothing
 is written. Restore `disk_io`, then:
 
@@ -265,13 +265,13 @@ Before:
 2. A jobscript that asks for one GPU (`--gres=gpu:1` with Slurm) and
    gives `torch` and Warp a suitable CUDA driver, as the jobscript of the
    calculations ([mlip_torchsim.md](mlip_torchsim.md), "CUDA driver").
-3. A run of the interface workflow with `[interface] engine =
-   "mlip-torchsim"` and `default_dtype = "float64"` in `[mlip].kwargs`
+3. A run of the interface workflow with `engine: mlip-torchsim` in
+   `interface` and `default_dtype: float64` in `mlip.kwargs`
    ([configuration.md](configuration.md)), whose steps `pes` and `pes_scf`
    are prepared: the run completed, or `xinterface prepare pes` and
    `xinterface prepare pes_scf` after the match.
 
-4. For the diagnostic, a run of the same interface with `engine = "qe"`
+4. For the diagnostic, a run of the same interface with `engine: qe`
    whose steps `pes` and `adhesion` ended, or a copy of it without `OUT/`.
 
 ```bash
@@ -291,7 +291,7 @@ nothing in the runs. Options:
 | `--sp-step`, `--relax-step` | `pes_scf`, `pes` | the steps the single points and the relaxations come from |
 | `--qe-run RUN` | none | adds the case `qe_geometries`: single points of the MLIP on the geometries relaxed by pw.x in `RUN` |
 
-**With D3.** For a run with `[mlip.dispersion]`, the cases of the
+**With D3.** For a run with `mlip.dispersion`, the cases of the
 protocol run the model without D3: the ASE calculator, the reference, has
 none. `prepare` adds two cases, `d3_batch` and `d3_sequence`: the single
 points of `sp_batch` with the model plus D3, every calculation at once and
@@ -341,7 +341,7 @@ $MC report <copy of the folder>
 | Topic | `ok` when |
 |---|---|
 | `<case>` | every calculation wrote a `result.json` that says it ended well; the calculations that failed with one error are counted together, with the last line of the error |
-| `environment` | the versions of the environment (those of `nvalchemi-toolkit-ops` and `warp-lang` are shown, not pinned: the runs of the check were made with 0.4.1 and 1.20.1, and the check accepts another version, so a different one is not a `PROBLEM` but not what was proven either; see [mlip_torchsim.md](mlip_torchsim.md)), one device of CUDA, `torch.float64` with TorchSim and `default_dtype = "float64"` for ASE (else `PROBLEM`: the tolerances hold in double precision), one file of the model; one SHA-256 of the model file in every calculation, and of the file of the tables of D3 in those with D3 (two are a `PROBLEM`); one head, the same with ASE and TorchSim, and the one written in `kwargs` of `[mlip]` when one is written (another is a `PROBLEM`) |
+| `environment` | the versions of the environment (those of `nvalchemi-toolkit-ops` and `warp-lang` are shown, not pinned: the runs of the check were made with 0.4.1 and 1.20.1, and the check accepts another version, so a different one is not a `PROBLEM` but not what was proven either; see [mlip_torchsim.md](mlip_torchsim.md)), one device of CUDA, `torch.float64` with TorchSim and `default_dtype: float64` for ASE (else `PROBLEM`: the tolerances hold in double precision), one file of the model; one SHA-256 of the model file in every calculation, and of the file of the tables of D3 in those with D3 (two are a `PROBLEM`); one head, the same with ASE and TorchSim, and the one written in `mlip.kwargs` when one is written (another is a `PROBLEM`) |
 | `gpu` | the GPU was used (utilization above zero); a `note` if the job sees more than one |
 | `sp TorchSim/ASE`, `sp batch/sequence` | energy within 1e-6 eV, forces within 1e-5 eV/Å, stress within 1e-6 eV/Å³; `not observed` when a stress is missing on one side |
 | `times` | always: the times of the batches against one at a time, and the calls of the model |
@@ -378,8 +378,8 @@ batches and checks that every calculation of the run used one model file,
 one file of the tables of D3 and one head (`model files`).
 
 **Against pw.x.** Two runs of one interface, with the same slabs and the same
-`[interface]` parameters, one with `engine = "qe"` and one with
-`engine = "mlip-torchsim"`, both analysed with the same version of the
+parameters in `interface`, one with `engine: qe` and one with
+`engine: mlip-torchsim`, both analysed with the same version of the
 package (on copies, without the machine):
 
 ```bash
@@ -419,14 +419,15 @@ difference and the tolerance:
 | shear strength along each path | 30 % |
 
 The two PPES values come from the fit `uber` of the entry. A run made with
-`fit = "none"` has no fit in its entry: the check fits the energies kept in it
+`fit: none` has no fit in its entry: the check fits the energies kept in it
 (`ppes_ev`) in the same way, so that both runs are read alike. A PPES without
 its energies, or with fewer than three at a shift of zero or more (the fit has
 three parameters), leaves the comparison incomplete.
 
 A shear strength along a path whose string stopped at `nstepmax` without
-reaching `tol` (the `tol` of the entry above the one of `[interface.shear.mep]`
-in the `config.toml` of its run, the default if not written; the check trusts
+reaching `tol` (the `tol` of the entry above the one of `interface.shear.mep`
+in the `config.yaml` of its run, or in the `config.toml` of a run made before
+the YAML settings, the default if not written; the check trusts
 that file, as it trusts it for the engine of each run, and does not know of a
 change made to it after the run) is shown with
 `string not converged in pw.x` or `in MLIP` in its name and has no tolerance
@@ -463,7 +464,7 @@ one state; the note is a diagnostic and does not decide the verdict.
 ### cuEquivariance benchmark
 
 Use a run with prepared `pes_scf` inputs, MACE-OMAT-0 and
-`default_dtype = "float64"`. A single real interface such as Fe/Fe is
+`default_dtype: float64`. A single real interface such as Fe/Fe is
 sufficient. Install the [GPU dependencies](mlip_torchsim.md#cuequivariance)
 first. Set `RUN` to the run directory and `OUT` to a new directory.
 

@@ -26,21 +26,21 @@ joins once it is implemented. In this version they are all implemented
 analysed in a job of their own or by hand, never by the orchestrator (*The
 interpolation of the PES*); a step that the registry lacked would make a
 command answer `step '<name>' not available in this version`, with nothing
-prepared or submitted. `check`, `status`, `stop` and the actions on jobs and
-groups work on any run.
+prepared or submitted. `check`, `status`, `stop`, `database`, `view` and the
+actions on jobs and groups work on any run.
 
 ## The run
 
-A run is a folder with its settings in `config.toml`. Every command works on
+A run is a folder with its settings in `config.yaml`. Every command works on
 the current folder, or on the one given with `-r/--run DIR` from anywhere.
 Everything the code writes stays inside the run:
 
 ```
 CuAl/                       the run
-├── config.toml             settings, written by the user (configuration.md)
-├── jobscript.sh            resources and environment of the jobs, written by the user
-├── slabs/...               the two slabs named in config.toml
+├── config.yaml             settings, with the jobscripts, written by the user (configuration.md)
+├── slabs/...               the two slabs named in config.yaml
 ├── systems/Cu111_Al111/    system.json and one directory per calculation
+├── database/               the results in one file, for the browser (database.md)
 ├── jobs/                   groups of jobs
 ├── jobs.json               registry of the jobs
 ├── orchestrator.json       state of the steps
@@ -50,25 +50,25 @@ CuAl/                       the run
 ```
 
 - The system is the interface `<id1>_<id2>` of the two slabs (their `id` in
-  `[[interface.slabs]]`, e.g. `Cu111_Al111`): one run, one interface.
-- Relative paths of the settings (jobscript, slabs) hold from the folder of
-  the run, so a run prepared on a laptop is copied to the cluster as it is
+  `interface.slabs`, e.g. `Cu111_Al111`): one run, one interface.
+- Relative paths of the settings (the slabs, `pseudo_dir`) hold from the folder
+  of the run, so a run prepared on a laptop is copied to the cluster as it is
   (e.g. with `rsync -a`).
-- `[interface].steps` lists the steps to run. The graph of the steps decides
+- `interface.steps` lists the steps to run. The graph of the steps decides
   what comes first (`match` → {`pes` → {`plotpes` → `shear`; `adhesion` →
   {`ppes`; `charge`}}; `pes_scf` → `plotpes_scf`}); `adhesion` follows the PES
-  chosen in `[interface.adhesion]`, `pes` or `pes_scf`; the order of the list decides only
+  chosen in `interface.adhesion`, `pes` or `pes_scf`; the order of the list decides only
   between steps ready at the same time. A step already done and current is not run again;
   an entry it reads that is valid is reused even if its step is not listed.
 - The jobs (workers) per group of a step come from `--groups M`, which holds
-  for every step, then from `groups` of its section `[execution.<step>]`,
-  then from `[execution].groups`; when a step that runs calculations has none,
+  for every step, then from `groups` of its section `cluster.steps.<step>`,
+  then from `cluster.groups`; when a step that runs calculations has none,
   the command asks once if it runs in a terminal (the answer takes the place
-  of `[execution].groups`), and stops with an error otherwise, so that a
+  of `cluster.groups`), and stops with an error otherwise, so that a
   command started by a script never waits.
 - The jobs are named `<step>_<name>`, `<name>` being the `--job-name` of the
   jobscript (Slurm), else the system: `ppes_testFe`, `charge_testFe`
-  ([configuration.md](configuration.md), `[execution.<step>]`).
+  ([configuration.md](configuration.md#clusterstepsstep)).
 
 ## Commands
 
@@ -76,15 +76,17 @@ CuAl/                       the run
 
 | Command | What it does |
 |---|---|
-| `check` | reads and validates `config.toml` and prints a summary: system, steps, scheduler, the default groups (`[execution].groups`, for the steps without their own), the walltime and the jobs per group of each step that submits jobs (`[execution.<step>]`, `24:00:00 (default)` when not given), placeholders to fill in, in the settings and in the jobscripts (e.g. `jobscript.sh line 9: <venv>`); a warning names the steps without a walltime and, with Slurm, the jobscripts with a `--time`, which the walltime of the step replaces, the jobscripts with an `#SBATCH --qos`, which holds for every step without a `--qos` in its `submit_options` (the steps are named; `start` gives the same warnings), a relative `pseudo_dir` (pw.x reads it from the directory of each calculation), and a `pseudo_dir` that exists on this machine and lacks a UPF file of `[[atomic_species]]`; code 1 if the settings are not valid, with the TOML path of the field (the first error found) |
-| `gen SETTINGS.toml` | one calculation, not a run: writes the pw.x input of `[structure]` and the extxyz of its structure next to the settings file (see *One calculation*); nothing is run |
+| `check` | reads and validates `config.yaml` and prints a summary: the values read from other files (pseudopotentials, masses, bulk moduli, grids of the slabs), system, steps, engine, scheduler, the default groups (`cluster.groups`, for the steps without their own), each jobscript with the jobs that use it, the command lines that the workers run, the walltime and the jobs per group of each step that submits jobs (`cluster.steps.<step>`, `24:00:00 (default)` when not given), the placeholders to fill in, also in the jobscripts (e.g. `cluster.calculations line 9: <venv>`). A warning names the steps without a walltime and, with Slurm, the jobscripts with a `--time`, which the walltime of the step replaces, and those with an `#SBATCH --qos`, which holds for every step without a `--qos` in its `submit_options` (the steps are named; `start` gives the same warnings); a jobscript with a line that runs pw.x, which the worker runs too; the sections that the engine does not use; a `pseudo_dir` with a variable not defined on this machine, or one that exists here and lacks a UPF file of `pseudos`. Code 1 if the settings are not valid, with the path of the field (e.g. `cluster.steps.pes.walltime`; the first error found) |
+| `gen SETTINGS.yaml` | one calculation, not a run: writes the pw.x input of `structure` and the extxyz of its structure next to the settings file (see *One calculation*); nothing is run |
 | `status [--calcs]` | the orchestrator (running, stopped, on another host), who holds the lock of the run, each step with its state, reason and time of its last update, the calculations that need the user and why, the jobs. **It reads only the files: it is the state last saved, not a query to the scheduler.** `--calcs` lists every calculation with its state: for one that has run, the state of its record (`running`, `completed`, `not_converged`, `crashed`, …), then the group, the job and its last known state of its last attempt (`group <system>.pes.2, job <id> TIMEOUT`, as the scheduler printed the state: the logs of the job are in `jobs/<group>/`), and the group that lists its next attempt when one does (`next attempt in group …`); for one not started yet, the state the reconciliation gives it from the files: `ready for the first run` (prepared, in no group of jobs), `pending` (in a group whose job is not over, named), `not_taken` or `manual` (every job of its group is over and no worker took it) |
 | `prepare <step> [--replace]` | phase 1: checks the entries the step reads and writes its calculations (directories, inputs, extxyz of the structures, records). A missing or stale entry blocks the step with what is missing; nothing is computed in its place. A calculation already prepared is never overwritten: one that differs from the settings stops the preparation with the list, one that differs only in keys of the attempts (e.g. `mixing_beta`, `max_seconds`) is kept with the values logged. `--replace` moves every calculation that differs, with its attempts, to `replaced/` and prepares it again (`execution.md`, *Preparation and replacement*) |
 | `analyse <step>` | phase 3, from the files only: every calculation of the step must be done according to its claim, its record and the groups of jobs, with the fingerprint the settings give now; otherwise nothing is written and the error says what is missing for each calculation. For `match`, `plotpes`, `plotpes_scf` and `shear` it is the whole step, analysed by this command where there is enough memory and CPU time (e.g. in an interactive job), or in a job of their own by `submit` and `start`, and the command is refused while that job may run (*The interpolation of the PES*) |
 | `retry <step>` | a step failed for an error of its own (while it was prepared or analysed, because the settings changed after its preparation, or because the job of its analysis ended without completing it) starts again; for a job of an analysis, the next `submit` or pass submits a new one |
-| `clear-refusal <group>` | a group whose submission the scheduler refused is submitted again by the next `submit` or pass, once its copy of the jobscript (`jobs/<group>/jobscript.sh`) or the walltime of its step in `[execution.<step>]` is fixed; a group none of whose jobs was submitted takes that walltime as it is now |
+| `clear-refusal <group>` | a group whose submission the scheduler refused is submitted again by the next `submit` or pass, once its copy of the jobscript (`jobs/<group>/jobscript.sh`) or the walltime of its step in `cluster.steps.<step>` is fixed; a group none of whose jobs was submitted takes that walltime as it is now |
 | `resolve-submission <group> --job-id ID` or `--no-job` | a submission whose answer was lost (e.g. `sbatch` timed out) created that job, or none |
 | `release-claim <calc_id> --worker-over [--from-group G]` | releases an empty claim once the user has checked that its worker no longer runs |
+| `view [PATH ...] [--port PORT]` | shows the interfaces of a run in the browser, at `http://localhost:5000` until Ctrl+C: the results with their figures, the structures in three dimensions, the chain of the calculations ([database.md](database.md)). `PATH` is the folder `database` of a run, e.g. copied from the cluster, one of its files or a run; several are shown together. Nothing is calculated and nothing is written |
+| `database` | writes or updates `database/<system>.json`, which `view` reads. The orchestrator, `submit` and `analyse` do it by themselves: the command is for a run made before the databases. It only reads the rest of the run |
 
 **On the HPC machine only** (the submission command of the scheduler must be
 found; elsewhere the command stops before writing anything):
@@ -92,7 +94,7 @@ found; elsewhere the command stops before writing anything):
 | Command | What it does |
 |---|---|
 | `submit <step> [--groups M]` | phase 2: asks the scheduler for the jobs, reconciles the calculations of the step, writes a group with what has to run and submits it, then exits. **Running it again is how a step is followed by hand, and it may start relaunches** (a crash, `max_seconds`), never the same attempt twice. For `match`, `plotpes`, `plotpes_scf` and `shear` it submits the job of the analysis (one job, no `--groups`) and, run again, follows it |
-| `start [--groups M] [--dry-run]` | starts the orchestrator of the steps of `[interface].steps` in the background, on the login node, and returns; `--dry-run` runs the first pass on a temporary copy of the run, without the scheduler, and works anywhere (*Dry run*) |
+| `start [--groups M] [--dry-run]` | starts the orchestrator of the steps of `interface.steps` in the background, on the login node, and returns; `--dry-run` runs the first pass on a temporary copy of the run, without the scheduler, and works anywhere (*Dry run*) |
 | `relaunch --step STEP [--calc LABEL ...] [--groups M] [--from-group G] [--level L] [--from-scratch] [--redo]` | relaunches by hand, in one new group, the calculations of a step that can be (all of them), or those given with `--calc` (all must be relaunchable), at the level of their last attempt or at level `L` (1–3), once their workers are surely over; it continues the last attempt from `OUT/` when the workflow would, or after a stop by request of the user, unless `--from-scratch`; a completed calculation whose results cannot be used (e.g. pp.x failed) runs again from scratch, one whose results can be used only with `--redo`; the commands, walltime, options of the submission and `pseudo_dir` are those of the settings as they are now |
 
 **Where the orchestrator runs:**
@@ -110,8 +112,8 @@ life, creates `run.lock` before reading the state of the run. A second one,
 in another terminal or while the orchestrator runs, stops at once and names
 the holder, e.g. `the run is in use by xinterface submit pes (pid 5120 on
 login03 since …): wait for it to end; the orchestrator in the background
-ends with "xinterface stop"`. `check`, `status` and `stop` are always
-allowed. A lock left by a process gone from the same host is replaced, with
+ends with "xinterface stop"`. `check`, `status`, `stop`, `database` and
+`view` are always allowed. A lock left by a process gone from the same host is replaced, with
 a warning, by one process only: the one that creates `run.lock.takeover`
 for the time of the replacement. A lock written on another host is never
 touched, and the message says to remove it by hand after checking that no
@@ -124,19 +126,19 @@ lock writes nothing in the run, not even `cli.log`.
 
 ### One calculation
 
-A settings file with `[structure]` (template: `examples/single_input.toml`,
+A settings file with `structure` (template: `examples/single_input.yaml`,
 fields in `configuration.md`) gives one pw.x input, generated on any machine:
 
 ```bash
 cd ~/calcs/graphene
-xinterface gen single_input.toml
+xinterface gen single_input.yaml
 # Input: /home/.../graphene/input.pwi
 # Structure: /home/.../graphene/input.extxyz
 # calculation = relax; 6 atoms, 1 species; K_POINTS automatic 8 8 1  0 0 0
 # Structure read from /home/.../graphene/C6.pwi (pwi); constraints: 5 default, 1 file
 ```
 
-- The input is named by `[generation].file_prefix` and written in the folder
+- The input is named by `generation.file_prefix` and written in the folder
   of the settings file; the extxyz has the same name with the suffix
   `.extxyz`. It holds the cell, positions and labels of the input and its
   `if_pos` as `move_mask`, to check the input in OVITO before running it.
@@ -144,9 +146,9 @@ xinterface gen single_input.toml
   included; the keys left out take the pw.x defaults. An scf makes one step
   and has no `&IONS`: when the settings say otherwise the input is changed
   and a warning names the key and its value.
-- With `overwrite = false` an existing input or extxyz stops the command and
+- With `overwrite: false` an existing input or extxyz stops the command and
   nothing is written. A placeholder left in the settings, or a file with
-  `[interface]`, stops it too.
+  `interface`, stops it too.
 - No run, lock or record is made: the input is run by hand, or in a run of
   the workflow.
 
@@ -162,7 +164,7 @@ xinterface status
 ```
 
 `analyse match` checks the entries it reads, matches the two slabs with the
-parameters of `[interface.inter_params]` and writes its entries in
+parameters of `interface.inter_params` and writes its entries in
 `systems/Cu111_Al111/system.json`. Run again with the same inputs it does
 nothing more. When a parameter of the match (or a slab) changes, its entries
 are no longer current: the match is done again, by hand or by `start`, also
@@ -170,11 +172,15 @@ if `orchestrator.json` had it completed. The steps after it are then no
 longer current either, and are done again when requested; a step that reads
 an entry not done again is blocked with what is missing.
 
+The interface can be looked at before any calculation is spent on it: in
+`match/match.output` (cells, strain, number of calculations) and in the
+browser, with `xinterface view`.
+
 ### The two PES
 
-```toml
-[interface]
-steps = ["match", "pes", "pes_scf"]
+```yaml
+interface:
+  steps: [match, pes, pes_scf]
 ```
 
 `pes` (relaxed along z) and `pes_scf` (static) are two steps with their own
@@ -187,13 +193,12 @@ prepared, submitted and analysed first, by hand as below or by `start`.
 
 ### The adhesion
 
-```toml
-[interface]
-steps = ["match", "pes_scf", "adhesion"]
-
-[interface.adhesion]
-pes = "pes_scf"       # the PES whose minimum and maximum it is computed at: "pes" or "pes_scf"
-type = "regular"      # "regular" or "short" (short: with short = true in [interface.pes_scf])
+```yaml
+interface:
+  steps: [match, pes_scf, adhesion]
+  adhesion:
+    pes: pes_scf          # the PES whose minimum and maximum it is computed at: pes or pes_scf
+    type: regular         # regular or short (short: with short: true in interface.pes_scf)
 ```
 
 `adhesion` has four calculations, `adhesion/bot_slab`, `top_slab`,
@@ -216,15 +221,15 @@ the charge displacement along z and its cube file in three dimensions, for
 VESTA or OVITO.
 
 `prepare adhesion` is blocked with what is missing while the PES is not done
-and current. When the PES, `match` or `[interface.adhesion]` change after the
+and current. When the PES, `match` or `interface.adhesion` change after the
 calculations were prepared, those that differ are not overwritten:
 `prepare adhesion --replace` prepares them again ([interface.md](interface.md)).
 
 ### The interpolation of the PES
 
-```toml
-[interface]
-steps = ["match", "pes", "pes_scf", "plotpes", "plotpes_scf"]
+```yaml
+interface:
+  steps: [match, pes, pes_scf, plotpes, plotpes_scf]
 ```
 
 `plotpes` interpolates `pes` and `plotpes_scf` interpolates `pes_scf`: no
@@ -234,15 +239,20 @@ large one ([interface.md](interface.md#cost)). It is never run by the
 orchestrator on the login node.
 
 **In a job of its own.** With the walltime of its job in the settings, and
-optionally a lighter jobscript for the analyses (else the one of
-`[execution]` is used):
+optionally a jobscript of its own for the analyses (else the one of the
+calculations is used):
 
-```toml
-[execution.plotpes]
-walltime = "00:30:00"         # given to the submission of the job (sbatch --time)
-
-[execution.analysis]
-jobscript = "analysis.sh"     # e.g. #SBATCH --gres=gpu:1, --mem=200G, the partition
+```yaml
+cluster:
+  steps:
+    plotpes: {walltime: 00:30:00}     # given to the submission of the job (sbatch --time)
+  analysis: |                         # match, plotpes, plotpes_scf and shear
+    #!/bin/bash
+    #SBATCH --nodes=1
+    #SBATCH --ntasks-per-node=1
+    #SBATCH --mem=200G
+    #SBATCH --partition=<partition>
+    source <venv>/bin/activate
 ```
 
 once `pes` is completed the orchestrator writes the group
@@ -269,7 +279,7 @@ Cu111_Al111/plotpes: running (job 4171882 RUNNING)
   makes the step **failed**, with the state of the job, the outcome it wrote
   in `jobs/<group>/outcome.json` and the folder of its log; the steps after
   it are blocked. **It is never submitted again automatically**: give the
-  jobscript more memory, or the step more time in `[execution.plotpes]`,
+  jobscript more memory, or the step more time in `cluster.steps.plotpes`,
   then `xinterface retry plotpes`, and the next `submit` or pass submits a
   new job (group `.2`).
 - `analyse plotpes` by hand is refused while the job may still run according
@@ -318,7 +328,7 @@ xinterface start                   # goes on with what depends on them
 
 **The shear strength.** `shear` is analysed in the same two ways, with the
 same commands (`analyse shear`, `submit shear`) and the same jobscript, its
-walltime in `[execution.shear]`, once `plotpes` is completed: it reads the
+walltime in `cluster.steps.shear`, once `plotpes` is completed: it reads the
 interpolation of `plotpes` and never the one of `plotpes_scf`. It interpolates
 the PES again and then runs the string method, which takes long even on a
 small interface: a job for it needs time more than memory
@@ -359,12 +369,12 @@ xinterface analyse ppes
 - `prepare ppes` stops with what is missing when the entries of `adhesion`
   are not done and current; it can be run on a laptop before copying the
   run.
-- `submit ppes`, with `groups = 10` and 9 calculations, writes the group
+- `submit ppes`, with `groups: 10` and 9 calculations, writes the group
   `Cu111_Al111.ppes.1` and submits 9 jobs, not 10, each with a worker that
   takes the free calculations one at a time. Away from the HPC machine it
   exits with code 1 and writes nothing:
   `Command 'sbatch' not found: calculations run only on an HPC machine with
-  the scheduler 'slurm' of [execution]; inputs can be prepared and outputs
+  the scheduler 'slurm' of the settings; inputs can be prepared and outputs
   analysed here`.
 - Running `submit ppes` again reconciles first: calculations queued or
   running are left alone; one that crashed or stopped at `max_seconds` goes
@@ -413,15 +423,15 @@ xinterface analyse ppes
   yet`. The end of a job is read from the scheduler only by `submit`,
   `relaunch` and the orchestrator, on the HPC machine.
 
-A step not listed in `[interface].steps` can be run by hand all the same.
-In the background, write `steps = ["ppes"]` and run `start`: the valid
+A step not listed in `interface.steps` can be run by hand all the same.
+In the background, write `steps: [ppes]` and run `start`: the valid
 entries of `adhesion` are reused, and only `ppes` runs.
 
 ### The whole chain
 
-```toml
-[interface]
-steps = ["match", "pes", "pes_scf", "plotpes", "plotpes_scf", "shear", "adhesion", "ppes", "charge"]
+```yaml
+interface:
+  steps: [match, pes, pes_scf, plotpes, plotpes_scf, shear, adhesion, ppes, charge]
 ```
 
 ```bash
@@ -453,7 +463,9 @@ login node, holds `run.lock` while it lives and, every `polling_interval`:
    other (e.g. `ppes` and `charge`, or the jobs of `plotpes` and
    `plotpes_scf` while `adhesion` runs) run at the same time, the order of
    `steps` deciding only the order of their groups in the pass;
-6. it ends when no step waits or runs.
+6. at the end of each pass the database of the run is updated with what
+   changed ([database.md](database.md));
+7. it ends when no step waits or runs.
 
 A job that ends is registered at the next check, so up to `polling_interval`
 after it ended (a step is `completed` a pass later than its last job). A run
@@ -468,7 +480,7 @@ recovers the jobs and goes on without duplicates. Look at the end of
 `orchestrator.log` for the cause.
 
 Each pass runs in a process of its own, so that the limit of CPU time of a
-login node (on Leonardo 600 s per process, `ulimit -t`) holds for each pass
+login node (`ulimit -t`, e.g. 600 s per process) holds for each pass
 and not for the whole life of the orchestrator. A pass stopped by that limit
 leaves `Pass <n>: its process was stopped by the signal SIGKILL …` in the log,
 and the next pass completes it; so does a pass whose process ends with an
@@ -543,7 +555,7 @@ attempts are lost, and when the group that ran it held no other calculation the
 reconciliation finds `manual: no progress` and nothing is submitted.
 
 ```bash
-# pp.x failed in the three calculations of charge; pp_command fixed in config.toml
+# pp.x failed in the three calculations of charge; pp_command fixed in config.yaml
 xinterface relaunch --step charge
 # Cu111_Al111/charge/min_site_interface: relaunched by hand, attempt 2 at level 1, from scratch
 ```
@@ -567,8 +579,8 @@ that changes the fingerprint (e.g. `ecutwfc`) needs `prepare <step> --replace`.
   123456` or `--no-job`;
 - a submission refused (e.g. a wrong partition in the jobscript): each group
   submits its own copy of the jobscript, so fix `jobs/<group>/jobscript.sh`,
-  keeping its last line (the worker), and the jobscript of the run for the
-  next groups; then `clear-refusal <group>`. `submit` and `relaunch` exit
+  keeping its last line (the worker), and the text in `config.yaml`
+  (`cluster.calculations` or `cluster.analysis`) for the next groups; then `clear-refusal <group>`. `submit` and `relaunch` exit
   with code 1 when a submission is refused or its outcome is not known;
 - an empty claim (a worker that stopped right after taking a calculation):
   once its job no longer runs, `release-claim <calc_id> --worker-over`, then

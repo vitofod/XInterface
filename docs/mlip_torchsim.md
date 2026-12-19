@@ -16,7 +16,7 @@ Two modules of `xinterface/engines/mlip/` divide the work, as for ASE:
   batch with `run_job` of `ase_run.py`. It imports neither
   `xinterface` nor `pymatgen`.
 - `torchsim_job.py`, the **workflow's half**: it writes `job.json` of
-  each calculation and `batch.json` of the batch from the `[mlip]`
+  each calculation and `batch.json` of the batch from the `mlip`
   settings. It imports no MLIP library. The states and the results of
   each calculation are read with `ase_job.ase_status` and
   `ase_job.parse_result`, as for ASE.
@@ -121,7 +121,7 @@ torch_sim.models.mace.MaceModel(model=<path>, device=cuda, dtype=<default_dtype>
 ```
 
 - The loader receives the [model options](configuration.md) supplied in
-  `[mlip].kwargs` in addition to the fixed settings shown above.
+  `mlip.kwargs` in addition to the fixed settings shown above.
 - `default_dtype` is required, as with ASE, because it changes the
   energies. It reaches the model as `dtype` (`"float64"` →
   `torch.float64`).
@@ -134,7 +134,7 @@ torch_sim.models.mace.MaceModel(model=<path>, device=cuda, dtype=<default_dtype>
   calculation, if the model has more than one head and `head` is not
   written, or if `head` is not one of them. Otherwise TorchSim would
   take the head called `default` or the first, with a warning only.
-- [cuEquivariance](#cuequivariance) is always active. No TOML option is needed.
+- [cuEquivariance](#cuequivariance) is always active. No setting is needed.
   The executor checks the converted network before adding D3. If MACE
   falls back to OpenEquivariance or a convolution lacks the required
   kernel, the whole batch fails before the first evaluation.
@@ -156,7 +156,7 @@ must not be combined.
 
 ### Models
 
-Any model file of MACE is written in `[mlip].path`; changing the model
+Any model file of MACE is written in `mlip.path`; changing the model
 is changing the file (and `head`, for a model with several heads). The
 energy model holds the path, so the results of two models are never
 combined. Each model adopted is checked on the GPU like MACE-OMAT-0
@@ -192,7 +192,7 @@ their model cards. The files are in the releases of
 
 ### D3
 
-`[mlip.dispersion]` ([configuration.md](configuration.md)) adds DFT-D3 to
+`mlip.dispersion` ([configuration.md](configuration.md#mlipdispersion)) adds DFT-D3 to
 the model: D3(BJ), two-body terms only, the parameters of PBE and a
 cutoff of 95 bohr, the standard values set by the workflow
 (`registry.D3_BJ_PBE`). The executor creates the D3 model of TorchSim
@@ -208,8 +208,8 @@ and the constraints are those of ASE, as without D3.
   the model.
 - The reference tables are not shipped by TorchSim nor by its kernel.
   `xinterface/engines/mlip/d3_tables.py` makes them once from the
-  Fortran code of DFT-D3 of the Grimme group ([configuration.md](configuration.md),
-  "`[mlip.dispersion]`").
+  Fortran code of DFT-D3 of the Grimme group
+  ([configuration.md](configuration.md#mlipdispersion)).
 - D3 enters the energy model: results with and without it are never
   combined.
 
@@ -278,7 +278,7 @@ its `structure_last.extxyz`, with new optimizers, as with ASE.
 
 ## In the workflow
 
-With `[interface] engine = "mlip-torchsim"` every step that runs
+With `interface.engine: mlip-torchsim` every step that runs
 calculations (`pes`, `pes_scf`, `adhesion`, `ppes`; not `charge`) runs
 them with this engine ([configuration.md](configuration.md)). The steps,
 the groups of jobs, the orchestrator and the analyses are those of pw.x

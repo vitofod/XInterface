@@ -11,7 +11,7 @@ machine with a fake engine.
 
 ```
 <run>/
-├── config.toml                  settings of the run (configuration.md, cli.md)
+├── config.yaml                  settings of the run, with its jobscripts (configuration.md, cli.md)
 ├── systems/<system>/
 │   ├── system.json
 │   └── <step>/<label>/          one directory per calculation
@@ -36,6 +36,7 @@ machine with a fake engine.
 │   ├── jobscript.sh
 │   ├── submitted.json
 │   └── withdrawn.json           only for a group withdrawn before any submission
+├── database/<system>.json       copy of the results, for the browser (database.md)
 ├── replaced/<system>/<step>/<k>/  one replacement of calculations
 │   ├── replacement.json         journal: what, why, groups withdrawn or retired
 │   └── <step>/<label>/          a calculation replaced, as it was
@@ -55,7 +56,7 @@ of each calculation is its own; the `prefix` is `<step>_<label>`
 
 A **group** is what the orchestrator writes when it submits calculations: a
 folder `jobs/<system>.<step>.<k>` (e.g. `jobs/Cu111_Al111.pes.1`) that lists
-the calculations to run. It is not the number in `groups` of `[execution]`:
+the calculations to run. It is not the number in `groups` of the settings:
 that is how many **jobs** (workers) each group is submitted as, over which its
 calculations are spread. A calculation run again goes in a new group.
 
@@ -65,9 +66,9 @@ jobscript (`execution/jobs.py`):
 - `manifest.json`: the calculations, in the order the workers take them, and
   how to run them: scheduler, `run_command`, `pp_command` (null when not
   given), `walltime` (in seconds, the one of the step in
-  `[execution.<step>]`, `24:00:00` when not given), `max_seconds_margin`
-  (from `[execution]`, see `configuration.md`) and the digest of the jobscript of the user
-  (`jobscript_digest`). A group with a calculation that gives the charge
+  `cluster.steps.<step>`, `24:00:00` when not given), `max_seconds_margin`
+  (from `cluster`, see `configuration.md`) and the digest of the text of the
+  jobscript in the settings (`jobscript_digest`). A group with a calculation that gives the charge
   density is not written without `pp_command`, nor if that calculation has
   no `input.ppi`. Each calculation names the
   attempt the group runs (`Launch`): its number `n`, its kind (`initial`,
@@ -76,20 +77,19 @@ jobscript (`execution/jobs.py`):
   whether it continues the previous attempt from `OUT/` (`restart`). A new
   attempt of a calculation always goes in a new group. The manifest also
   carries the `engine` of the run (`qe` or `mlip-torchsim`) and its
-  `resources` (`max_active`, `max_atoms` of `[execution.engines.mlip-torchsim]`,
+  `resources` (`max_active`, `max_atoms` of `cluster.engines.mlip-torchsim`,
   empty with `qe`): a worker refuses a calculation whose record has another
   engine, and leaves it free. `schema_version` is 5; a manifest of schema 4,
   written before the engines, is read as `qe`.
-- `jobscript.sh`: the jobscript of `[execution]`, copied byte for byte, with
-  one line added at the end:
+- `jobscript.sh`: the text of `cluster.calculations`, as written, with one
+  line added at the end:
 
   ```
   <python> -m xinterface.execution.worker <run>/jobs/<name>/manifest.json
   ```
 
-  The jobscript of the user is never changed. It sets the resources and the
-  environment (modules, virtual environment) and must not launch pw.x
-  itself. With `mlip-torchsim` the worker runs the calculations it takes in
+  The text sets the resources and the environment (modules, virtual
+  environment) and must not launch pw.x itself. With `mlip-torchsim` the worker runs the calculations it takes in
   one batch, with one command ([mlip_torchsim.md](mlip_torchsim.md),
   *In the workflow*).
 - `submitted.json`: the ids of the jobs, each added right after its
@@ -102,7 +102,7 @@ jobscript (`execution/jobs.py`):
   submitted (see *Preparation and replacement*).
 
 `submit_jobs` submits the jobscript once per worker, `groups` times (the
-jobs per group of the step, `ExecutionParams.groups_of`) but never
+jobs per group of the step, `ClusterParams.groups_of`) but never
 more than the calculations of the group (the reduction is logged), from the
 directory of the group, where the scheduler writes the logs. With 16
 calculations, `groups = 1` runs them one after the other, `groups = 4` up to
@@ -110,7 +110,7 @@ four at a time, `groups = 16` all at once, as the scheduler starts the jobs.
 
 `groups` is also the most jobs of the calculations of a step in the
 scheduler at the same time, waiting or running, over all its groups
-(`JobManager(step_jobs=)`, counted as `max_jobs` of `[execution]`): the group of a
+(`JobManager(step_jobs=)`, counted as `cluster.max_jobs`): the group of a
 relaunch, written while the jobs of the first group still run, waits until
 some of them end, then its jobs are submitted, a few at a time if needed
 (`Group <name>: <n> jobs wait to be submitted, <groups> jobs of
@@ -185,7 +185,7 @@ plans `min(count, calculations)` jobs; each `cycle`:
 A failed submission is never repeated automatically. A refused one (no job
 created) waits for `clear_refusal` (`xinterface clear-refusal`, which also
 gives a group none of whose jobs was submitted the walltime of its step in
-`[execution.<step>]` as it is then); one of outcome not known takes the place
+`cluster.steps.<step>` as it is then); one of outcome not known takes the place
 of a job, stops the group and survives a restart until `resolve_submission`
 registers the job found, or frees its place. When that job ran, its worker
 wrote its id in the claims and in the attempts of the calculations it took:
@@ -197,7 +197,7 @@ started by hand in another job would write that job.
 Each job is:
 
 - **waiting**: queued or running, also when the last query failed; or not
-  reported yet, during the first `job_report_wait` seconds of `[execution]`;
+  reported yet, during the first `cluster.job_report_wait` seconds;
 - **held**: held in the queue, with its state and the reason of the hold;
 - **ended**: ended at the last query;
 - **attention**: not reported after `job_report_wait`, no longer reported, or
@@ -303,22 +303,21 @@ scratch, then pp.x, with the `pp_command` of the settings as they are then.
 **Time limit.** `max_seconds` of each attempt is `walltime` minus the time
 since the worker started minus `max_seconds_margin`, capped by the
 `max_seconds` of `input.pwi` when given (the settings of a workflow do not
-give it: an error in `[namelists.CONTROL]`). pw.x then stops in time to write its
+give it: an error in `qe.control`). pw.x then stops in time to write its
 restart files. When nothing is left, the worker takes no more calculations.
 pp.x runs in the time `max_seconds_margin` keeps free, with no limit of its
 own: the margin must cover it too.
 The walltime is the one of the manifest, which every job of the group is
 submitted with (`sbatch --time=HH:MM:SS` and the like, `configuration.md`,
-`[execution.<step>]`): the scheduler and the worker use the same value, and
+`cluster.steps.<step>`): the scheduler and the worker use the same value, and
 a time limit in the jobscript is overridden by the command line. The jobs
 are named `<step>_<name>` by the same command (`jobs.job_name`: `<name>` is
 the `--job-name` of the jobscript with Slurm, else the system). The
-`submit_options` of the settings (`[execution.analysis]` and
-`[execution.<step>]`, `configuration.md`) are added to the same command after
-these two; they are those of the settings read by the process that submits
-the jobs (an orchestrator in the background reads them when it starts, so
-after a change of the options `stop` and `start` it again). With `max_jobs` in
-`[execution]` the manager submits no job while that many jobs of the run are
+`submit_options` of the step (`cluster.steps.<step>`, `configuration.md`) are
+added to the same command after these two; they are those of the settings read
+by the process that submits the jobs (an orchestrator in the background reads
+them when it starts, so after a change of the options `stop` and `start` it
+again). With `cluster.max_jobs` the manager submits no job while that many jobs of the run are
 waiting or running in the scheduler, and the others at later checks, the
 groups in the order they were written; a group submitted in part is not
 complete until all its jobs are. A submission whose answer was lost (outcome
@@ -463,8 +462,8 @@ mixing:
 
 - walltime: the one of the step doubled once for each attempt that stopped
   at its time limit in a row (`policy.time_limit_stops`), never above
-  `max_walltime` of `[execution]` (24 hours by default) and never below the
-  walltime of the step. With `walltime = "04:00:00"`: 4 h, then 8 h, then
+  `cluster.max_walltime` (24 hours by default) and never below the
+  walltime of the step. With `walltime: 04:00:00`: 4 h, then 8 h, then
   16 h; after the two unchanged relaunches of a level the user decides, also
   when each attempt advanced (a relaxation that made steps in each one):
   `relaunch` then starts the count again. The
@@ -534,8 +533,8 @@ check (`INPUT_PW`, `restart_mode`). That parallelization is known only once
 the new attempt runs: before, a restart from such files (after
 `max_seconds`, `user_request`, `scf_not_converged`) needs the new attempt to
 run with the same `run_command` and the same jobscript, which sets the
-resources of the job (`jobscript_digest` of the attempt and of the
-`[execution]` jobscript), and the output of the last attempt to print its
+resources of the job (`jobscript_digest` of the attempt and of
+`cluster.calculations`), and the output of the last attempt to print its
 parallelization; otherwise it starts from scratch, with the reason.
 
 The output of the attempt then tells what was read (`engines/qe/status.py`,
@@ -569,9 +568,9 @@ graph of the entries they read: `match` → {`pes` → {`plotpes` → `shear`;
 `plotpes_scf` reading also `match`, `shear` reading also `pes` and `match`.
 The two PES, `pes` and `pes_scf`, need only `match`; `plotpes` interpolates
 `pes` and `plotpes_scf` interpolates `pes_scf`. `adhesion` reads the PES
-chosen in `[interface.adhesion]` and `match`: the graph of a run is built
+chosen in `interface.adhesion` and `match`: the graph of a run is built
 from the settings (`interface_graph`, used by `build_orchestrator`), so with
-`pes = "pes_scf"` it depends on `pes_scf` and not on `pes`, and `ppes` and
+`pes: pes_scf` it depends on `pes_scf` and not on `pes`, and `ppes` and
 `charge` stay on `adhesion`. `shear` reads the interpolation of `plotpes`, so
 the relaxed PES, never the static one, and the cell of `match`; like
 `match` and `plotpes` it is never analysed by the orchestrator (*Analyses in
@@ -600,7 +599,7 @@ Each pass:
    way once ready, and never analysed by the orchestrator: it is analysed in
    a job of its own (below, *Analyses in a job of their own*). An
    orchestrator built without a jobscript for the analyses (none in a run,
-   which always has the one of `[execution]`) leaves it **manual** instead,
+   which always has the one of `cluster.calculations`) leaves it **manual** instead,
    with the command that analyses it, and a step that depends on it is
    **blocked** (`depends on plotpes manual`) until it is completed. Right after the preparation, and before a
    **running** step is followed, the calculations prepared are compared with
@@ -624,7 +623,10 @@ Each pass:
    reason, calculations prepared, error of its own, calculations by outcome,
    those that need the user, the group of the job of its analysis (`job`,
    null for the other steps) and the time of its update. `schema_version` is
-   2; this version reads no other.
+   2; this version reads no other;
+5. updates the database of the run ([database.md](database.md)) with what
+   changed. An error there is a warning in the log: no step reads the
+   database.
 
 A failure blocks only the descendants: the other branches go on, and the
 workflow succeeds only when every requested step is completed. A step failed
@@ -664,9 +666,8 @@ nothing: the step stays running with no calculations, and the next
 `analyse` starts it from the beginning, or the next pass gives it to a job
 of its own. The interpolation of the PES never runs in the orchestrator
 because its memory grows with the square of its points, and the matching of
-`match` because on large slabs it passes the CPU time that a login node gives
-a process (`ulimit -t`, e.g. 10 minutes on the login nodes of Leonardo), which
-would kill the pass
+`match` because on large slabs it passes the CPU time that many login nodes
+give a process (`ulimit -t`, e.g. 10 minutes), which would kill the pass
 ([interface.md](interface.md)).
 
 ### Analyses in a job of their own
@@ -675,24 +676,23 @@ A ready step with `Step.manual_analysis` gets a group of jobs
 `jobs/<system>.<step>.<k>/`, as the calculations do, holding:
 
 - `analysis.json`: system, step, scheduler, walltime (in seconds, the one of
-  the step in `[execution.<step>]`, given to the submission of the job)
+  the step in `cluster.steps.<step>`, given to the submission of the job)
   and digest of the jobscript, in place of `manifest.json`;
-- `jobscript.sh`: the jobscript of `[execution.analysis]`, else the one of
-  `[execution]` ([configuration.md](configuration.md)), copied unchanged,
+- `jobscript.sh`: the text of `cluster.analysis`, else the one of
+  `cluster.calculations` ([configuration.md](configuration.md)), as written,
   with one line added that runs the analysis: `<python> -m
   xinterface.cli.analysis_job <run>/jobs/<group>/analysis.json`;
 - `submitted.json`, as for every group, and `outcome.json`, written by the
   job at its end.
 
-The analyses use the CPU only, also in a run with an MLIP engine. The
-jobscript of `[execution]` is written for the calculations, and with an MLIP
-engine it asks for a GPU (and often a whole node): copied unchanged to an
-analysis, it would hold the GPUs of a node, which the analysis does not use, for
-as long as the analysis lasts. Give `[execution.analysis]` a jobscript of its
-own, with the processors and the memory the analysis needs and without a GPU
-or an exclusive node.
+The analyses use the CPU only, also in a run with an MLIP engine.
+`cluster.calculations` is written for the calculations, and with an MLIP
+engine it asks for a GPU (and often a whole node): used for an analysis, it
+would hold the GPUs of a node, which the analysis does not use, for as long as
+the analysis lasts. Write `cluster.analysis` too, with the processors and the
+memory the analysis needs and without a GPU or an exclusive node.
 
-The group asks for one job, submitted with the scheduler of `[execution]`;
+The group asks for one job, submitted with `cluster.scheduler`;
 the logs of the job go in its folder. The step is then **running**, with the
 group in the key `job` of its state in `orchestrator.json`, and is followed
 at every pass:
@@ -759,7 +759,7 @@ What is on disk is compared first, and nothing is overwritten:
 | Found | What happens |
 |---|---|
 | same fingerprint, same input and extxyz | kept as it is |
-| same fingerprint, input different only in keys of the attempts or of the resources (`mixing_beta`, `max_seconds`, …), or extxyz different only in data the input does not take (e.g. `magmom`) | kept, and each difference logged with the value requested and the one kept, e.g. `namelists.CONTROL.max_seconds: requested 3600, kept 300` |
+| same fingerprint, input different only in keys of the attempts or of the resources (`mixing_beta`, `max_seconds`, …), or extxyz different only in data the input does not take (e.g. `magmom`) | kept, and each difference logged with the value requested and the one kept, e.g. `qe.control.max_seconds: requested 3600, kept 300` |
 | another fingerprint, an input different elsewhere (changed by hand), an extxyz whose cell, positions, labels or constraints differ from the input, a file missing, a record that cannot be read, a directory without record with other files | the preparation stops with the list of these calculations and why; nothing is written for the step |
 
 For a step already prepared, `prepare` only logs the calculations that
@@ -858,7 +858,7 @@ with each pass in a process of its own (below):
   run is removed when the process exits.
 
 **A process for each pass.** The login nodes of some machines stop a process
-once it has used a given CPU time (Leonardo: 600 s, `ulimit -t`), and an
+once it has used a given CPU time (`ulimit -t`, e.g. 600 s), and an
 orchestrator that lives for days, with a first pass that builds the
 interface, would reach it. So each pass runs in a process of its own
 (`daemon.pass_in_child`: `python -m xinterface.execution.daemon pass`),

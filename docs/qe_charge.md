@@ -50,12 +50,12 @@ calculations ([store.md](store.md)).
 
 Such a calculation requires:
 
-- `[execution] pp_command` ([configuration.md](configuration.md));
+- `cluster.pp_command` ([configuration.md](configuration.md));
 - a `disk_io` with which pw.x writes the charge density, otherwise the
   preparation stops with an error. The values that leave no charge density
-  depend on the expected release of pw.x (`[qe] version`):
+  depend on the expected release of pw.x (`qe.version`):
 
-  | `[qe] version` | refused `disk_io` |
+  | `qe.version` | refused `disk_io` |
   |---|---|
   | 7.1.x, 7.2.x | `'nowf'`, `'none'` |
   | 7.3.x | `'minimal'`, `'none'` (`'nowf'` writes the density there) |
@@ -182,7 +182,7 @@ last attempt of each (`density.filplot` of `density.density.path`, with the
 final structure `structure_out.extxyz` next to it), checks that the three can be
 combined (`check_comparable`, with the records) and turns each into a `Chgcar`
 (`to_chgcar`). It averages the density in the plane, combines the three by the
-operations of `[interface.charge]` (the interface minus the bottom slab minus
+operations of `interface.charge` (the interface minus the bottom slab minus
 the top slab by default), takes the absolute value of the planar average of the
 result and integrates it in the region between the slabs, divided by the width
 of the region, and over the whole cell (`chgcar_integrator`). The abscissa of

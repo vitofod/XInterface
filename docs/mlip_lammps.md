@@ -68,10 +68,10 @@ A single point is the `run 0` alone, on the structure as it is.
 
 | Type | `pair_style` |
 |---|---|
-| `DP` | `deepmd <path>`: the path of the model, as written in `[mlip]` |
+| `DP` | `deepmd <path>`: the path of the model, as written in `mlip.path` |
 | `MACE` | `mliap unified <path> 0`: `path` is the file already converted for LAMMPS (`create_lammps_model.py` of MACE; the name ends with `.model-mliap_lammps.pt`). A `.model` is an error. |
 
-`MACE_MP` is not available with LAMMPS. The `kwargs` of `[mlip]` are the
+`MACE_MP` is not available with LAMMPS. The `kwargs` of `mlip` are the
 arguments of the loaders of ASE and LAMMPS has none: a model with `kwargs` is an
 error rather than silently ignored. The precision and the head of the model are
 those of the file, which is why the name of a derived file carries them.

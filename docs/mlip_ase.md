@@ -9,7 +9,7 @@ modules of `xinterface/engines/mlip/` divide the work:
   only the standard library, `ase` and the calculator named in its job, never
   `xinterface` nor `pymatgen`, so the workflow does not have to be
   installed there.
-- `ase_job.py`, the **workflow's half**: it writes the job from the `[mlip]`
+- `ase_job.py`, the **workflow's half**: it writes the job from the `mlip`
   settings ([configuration.md](configuration.md)), tells from the result how
   the executor ended, and turns the result into the states and results of the
   record. It imports no MLIP library and runs wherever the workflow does.
@@ -17,7 +17,7 @@ modules of `xinterface/engines/mlip/` divide the work:
 ```python
 from xinterface.engines.mlip import ase_job
 
-job = ase_job.job_of('relax', settings.mlip, max_seconds=3600)   # settings.mlip: [mlip]
+job = ase_job.job_of('relax', settings.mlip, max_seconds=3600)   # settings.mlip: section mlip
 ase_job.write_job(calc_dir, job)        # job.json, next to structure_in.extxyz
 # in calc_dir, on a GPU node, in the environment of the MLIP:
 #   <python of the MLIP> <ase_job.EXECUTOR_PATH> job.json
@@ -58,7 +58,7 @@ trajectory is not used for this: one cut in the middle cannot be read at all.
 | `max_seconds` | time budget of the whole execution, model loading included, or `null` |
 
 `job_of` uses `registry.ase_calculator_call`. For `MACE` and `MACE_MP`, supply
-`default_dtype` in `[mlip].kwargs`. The registry adds `enable_cueq = true`
+`default_dtype` in `mlip.kwargs`. The registry adds `enable_cueq = true`
 automatically. Install the [cuEquivariance wheels](mlip_torchsim.md#cuequivariance)
 in the MLIP environment. Preparing jobs and reading results need no CUDA packages.
 

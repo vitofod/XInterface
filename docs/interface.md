@@ -1,6 +1,6 @@
 # Interface workflow: steps `match`, `pes`, `pes_scf`, `plotpes`, `plotpes_scf`, `shear`, `adhesion`, `ppes` and `charge`
 
-The interface workflow starts from two slabs, given in `[interface]` of the
+The interface workflow starts from two slabs, given in `interface.slabs` of the
 settings ([configuration.md](configuration.md)). Its first step, `match`,
 runs no calculation: it builds the interface cell of the two slabs and the
 high-symmetry points of the two facing surfaces, which the next steps use.
@@ -78,9 +78,9 @@ geometry in different steps ([run_report.md](run_report.md)).
 1. **Inputs.** The two slab files are read as the workflow uses them
    ([structures.md](structures.md)); a slab rotated to the frame of the
    workflow, or with data dropped, is reported with a warning. The matching
-   parameters are the keys of `[interface.inter_params]`, then the defaults
+   parameters are the keys of `interface.inter_params`, then the defaults
    (`max_area` 160.0, `interface_distance` 2.0, `max_angle_tol` 0.4, then the
-   defaults of the matching code); with `set_bm = true` the strain weights are the bulk moduli of the
+   defaults of the matching code); with `set_bm: true` the strain weights are the bulk moduli of the
    two slabs. The ids of the interface are `<id1>_<id2>` (from the `id` of
    the two slabs; the key `mid` of the document), `formula1_formula2`
    and `name1_name2`, or, without formula and name, made from the slabs
@@ -112,7 +112,12 @@ geometry in different steps ([run_report.md](run_report.md)).
    of them. A position equivalent to two shifts stops the step (its energy
    would be ambiguous); positions equivalent to none are listed in a warning,
    and the PES has no energy there.
-5. **Writing.** The entries below and the files are written together, at the
+5. **K-points**, only with `kpoints: auto`
+   ([configuration.md](configuration.md#kpoints)). The grid of the interface
+   is worked out from the grids of the two slabs and from the supercells that
+   the matching made of them, and written in `comp_params`: the calculations
+   of every later step use it.
+6. **Writing.** The entries below and the files are written together, at the
    end: when any part fails, nothing is written. `match.output` sums up the
    match: read it before the steps that run pw.x (*Checking the match*).
 
@@ -124,11 +129,13 @@ geometry in different steps ([run_report.md](run_report.md)).
 | `structure.init.bot_slab`, `structure.init.top_slab` | the two slabs strained to the common cell, placed as in the interface (pymatgen `Slab` dicts) |
 | `inter_params` | the matching parameters of the attempt that found the match |
 | `highsym` | `bot_unique`, `bot_all`, `top_unique`, `top_all`: the points of each surface, by label (`ontop_1`, `bridge_1`, `hollow_1`, …); `inter_unique`, `inter_all`: the lateral shifts of the interface, by the labels of the two points (e.g. `hollow_1-bridge_1`): in `inter_unique` the ones computed, in `inter_all` every position of the cell equivalent to each of them |
+| `comp_params` | only with `kpoints: auto`: `grid` and `offset`, the k-points of the interface; `kdens`, the density they come from; `slabs`, for each slab its `id`, `grid`, `offset`, its density `kdens` and `needed`, the divisions that its supercell needs along a and b, not rounded |
 
-Each of the five entries records its provenance: the ids and Miller indices
+Each entry records its provenance: the ids and Miller indices
 of the slabs, the complete matching parameters, `set_bm`, the vacuum, the
 rule that gives the lateral shifts their positions (`highsym_positions`) and
-the content of the two slab files. Before writing, the entries already in the
+the content of the two slab files; `comp_params` also the grids of the two
+slabs. Before writing, the entries already in the
 document are emptied, so that nothing of an earlier interface (e.g. points
 whose labels no longer exist) is left among the new data.
 
@@ -138,7 +145,7 @@ In `systems/<id1>_<id2>/match/`:
 |---|---|
 | `interface.extxyz` | the interface, with vacuum |
 | `interface.json` | the same, as a pymatgen `Structure` dict |
-| `match.output` | text: the slabs, the matching parameters requested and used, the cell of each slab, its supercell and the strain that the interface gives it, the interface, the high-symmetry points and the calculations of the PES |
+| `match.output` | text: the slabs, the matching parameters requested and used, the cell of each slab, its supercell and the strain that the interface gives it, the interface, with `kpoints: auto` its k-points, the high-symmetry points and the calculations of the PES |
 
 ### Checking the match
 
@@ -176,24 +183,42 @@ calculation is spent on it. For Fe3C(010) on Ni(111):
 - **Size.** `atoms` of the interface sets the cost of every calculation (and
   its memory); `Calculations of pw.x` gives how many there are in `pes` and in
   `pes_scf`.
+- **K-points.** With `kpoints: auto`, the table below gives the grid of each
+  slab, its density and the divisions that its supercell needs along a and b;
+  the grid of the interface takes the larger of the two numbers along each
+  vector, rounded up. For Al(111) on Cu(111):
+
+  ```text
+  # K-points (auto): the grid of each slab in its own calculations, its density (the highest
+  # of N/|b| along a and b, in angstrom, as kdens) and the divisions that its supercell needs
+  #   slab                           grid   density   along_a   along_b
+  #   Al111                 14 14 1 0 0 0    5.5191     5.292     5.292
+  #   Cu111                 12 12 1 0 0 0    4.2461     4.000     4.000
+  # Grid of the interface and of its slabs, in every calculation: 6 6 1 0 0 0
+  ```
+
+  With a grid of your own (`kpoints: 6 6 1`), choose it now, on the cell of
+  the interface: the match does not depend on it and is not done again.
 
 To check the match before the rest, run the workflow with
-`[interface] steps = ["match"]`, read `match.output`, then add the other
+`steps: [match]`, read `match.output` or look at the interface in the browser
+(`xinterface view`, [database.md](database.md)), then add the other
 steps ([user_guide.md](user_guide.md)). The message of the step gives the
 strain too.
+
 ### Where it runs
 
 Never in the orchestrator, on the login node. The matching of two large slabs
-(e.g. a Fe3C(010) 2×2 slab on Ni(111)) takes more CPU time than a login node
-may give a process (`ulimit -t`, e.g. 10 minutes on the login nodes of
-Leonardo), and the process is killed. Like `plotpes`, the step runs:
+(e.g. a Fe3C(010) 2×2 slab on Ni(111)) takes more CPU time than many login
+nodes give a process (`ulimit -t`, e.g. 10 minutes), and the process is
+killed. Like `plotpes`, the step runs:
 
 - **in a job of its own** on a compute node: once the run starts, the
   orchestrator writes the group `jobs/<system>.match.<k>/`, submits it with
-  the jobscript of `[execution.analysis]` (else of `[execution]`), the
-  walltime of `[execution.match]` and its `submit_options` (e.g. a debug
-  queue, `["--qos=boost_qos_dbg"]` with `walltime = "00:30:00"`), and
-  follows the job ([execution.md](execution.md), *Analyses in a job of
+  the jobscript `cluster.analysis` (else `cluster.calculations`), the
+  walltime and the `submit_options` of `cluster.steps.match` (e.g. a queue
+  for short jobs, `submit_options: ["--qos=debug"]` with
+  `walltime: 00:30:00`), and follows the job ([execution.md](execution.md), *Analyses in a job of
   their own*); the steps after it wait for that job. `start --dry-run` on a
   new run therefore prints the job of `match` only: the steps after it are not
   prepared ([cli.md](cli.md), *Dry run*);
@@ -211,27 +236,31 @@ Cu111_Al111: match found at attempt 1
 Cu111_Al111: parameters used: max_area = 160 angstrom^2, max_length_tol = 0.02, max_area_ratio_tol = 0.05, max_angle_tol = 0.4 (never enlarged), interface_distance = 2.0, strain weights = 140.0, 76.0 (slab 1, slab 2)
 Cu111_Al111: strain of the top slab: a +1.150 %, b +1.150 %, gamma -0.000 deg, area +2.314 %; of the bottom slab: a -0.614 %, b -0.614 %, gamma -0.000 deg, area -1.223 %; interface of 64 atoms
 Cu111_Al111: high-symmetry points: 6 lateral shifts (inter_unique), at 756 positions of the cell (inter_all)
+Cu111_Al111: k-points of the interface: 6 6 1 0 0 0, from the grids of the slabs (Al111 14 14 1 0 0 0, Cu111 12 12 1 0 0 0)
 Cu111_Al111: interface written in match/interface.extxyz and match/interface.json; cells, strain and points in match/match.output
 ```
 
-The strain is that of the lattice vectors a and b of each slab and of the
+The line of the k-points is there only with `kpoints: auto`. The strain is
+that of the lattice vectors a and b of each slab and of the
 area of its cell, in percent, and of the angle between a and b, in degrees,
 as in `match.output`; two slabs that are already aligned have no strain.
 What the matching code prints goes to the log at debug level only.
 
 ### When the step runs again
 
-The step is done when the five entries exist, their provenance is the one
+The step is done when its entries exist, their provenance is the one
 that the settings and the slab files give now, and `match.output` carries
 the stamp of that provenance (its third line). A run whose match was done by
 a version of the package that did not write `match.output` runs the match
 once more: with the same slabs and parameters it writes the same entries,
 and the later steps stay done. Changing a slab file, a key
-of `[interface.inter_params]`, a bulk modulus with `set_bm = true`, or
+of `interface.inter_params`, a bulk modulus with `set_bm: true`, or
 `set_bm`, or using a version of the package that gives the positions by
 another rule, makes it run again at the next `analyse match`, or in a job of its
 own from the next pass of the orchestrator; the entries of the later steps computed from the old interface
-are then no longer current. Changing `formula`, `name` or `id` gives
+are then no longer current. With `kpoints: auto`, another grid of a slab also
+makes it run again; a density or a given grid in place of `auto` does not.
+Changing `formula`, `name` or `id` gives
 another interface: `id` names another system; `formula` and `name` differ
 from the existing document, which is an error (remove `system.json` of the
 system, or restore the ids).
@@ -245,7 +274,7 @@ the database calls of the step with those of the Firetasks. Deviations:
 DEV-01 (`max_angle_tol` of the user at every attempt, not 0.4 forced), DEV-33
 (the recursion of `FT_GenerateInterface` works; its debug prints broke it,
 A73), DEV-34 (`best_match` only `"area"`), DEV-35 (no `comp_params` in the
-document), DEV-36 (entries emptied before being written again). Not ported:
+document, except with `kpoints: auto`, DEV-67), DEV-36 (entries emptied before being written again). Not ported:
 `override`, `override_inter_db` (A45) and the bulk moduli read from the
 database (`bm_custom`).
 
@@ -255,9 +284,9 @@ The potential energy surface (PES) of the interface is its energy as a
 function of the lateral position of the top slab on the bottom one. It is
 sampled at the lateral shifts written by `match` (`highsym.inter_unique`):
 one pw.x calculation per point, with the top slab shifted laterally by the
-point and placed at `interface_distance` (of `[interface.inter_params]`,
+point and placed at `interface_distance` (of `interface.inter_params`,
 default 2.0 Å) from the bottom one. Two steps compute it; each runs when
-listed in `[interface].steps`, also both, and neither is the default:
+listed in `interface.steps`, also both, and neither is the default:
 
 | Step | Calculation of each point | Calculations | Entry |
 |---|---|---|---|
@@ -278,15 +307,16 @@ xinterface analyse pes_scf
 1. **Inputs.** The entries of `match` that the steps read
    (`structure.init.interface`, `.bot_slab`, `.top_slab`, `highsym`) must
    be done and current: otherwise the step is blocked with what is missing.
-   The k-point grid comes from its density: `[k_points] mode = "kdens"` is
-   required, since the cell of the interface is known only after the
-   matching; another mode stops the step with an error on `k_points.mode`.
-2. **Reduced slabs** (`pes_scf` only, `short = true` in
-   `[interface.pes_scf]`). The bottom and the top slab keep only their
+   The k-point grid is that of `kpoints`
+   ([configuration.md](configuration.md#kpoints)): the one that the density
+   gives on the cell of the interface (`kdens`), the one written by hand, or
+   the one that `match` worked out (`auto`).
+2. **Reduced slabs** (`pes_scf` only, with `short: true` in
+   `interface.pes_scf`). The bottom and the top slab keep only their
    `layers` next to the interface; without `layers`, 3 for a (111) slab and 2
    for the others, by the Miller indices of the slab below and of the slab
    above. In the example, Cu(111) below Al(111) gives 3 and 3 layers;
-   `layers = [2, 1]` keeps 2 layers of Cu and 1 of Al. The relaxed PES always
+   `layers: [2, 1]` keeps 2 layers of Cu and 1 of Al. The relaxed PES always
    uses the complete slabs.
 3. **Points.** For each point the top slab is moved by the first lateral
    shift of the point and stacked on the bottom one; the constraints and the
@@ -323,7 +353,7 @@ interpolation) is left among the new data; the other PES and the entries of
 `match` are not touched. Everything is written together, at the end: when any
 part fails, nothing is written, the emptying included. Each of the seven
 entries of the table (`<step>.data` as one) records its provenance: the parameters of the
-step (calculation type, k-point density, `interface_distance`, layers), the
+step (calculation type, k-points, `interface_distance`, layers), the
 calculations with their fingerprints and the results used, and the content
 of the entries of `match` read. The interpolation, written by `plotpes` or
 `plotpes_scf` next to them in `<step>.energy`, leaves them current.
@@ -345,7 +375,7 @@ points prints goes to the log at debug level only.
 
 A PES step is done when its seven entries exist and their provenance is the
 one that the settings, the calculations and the entries of `match` give now.
-Changing `kdens`, `interface_distance`, a parameter of the calculations
+Changing the k-points, `interface_distance`, a parameter of the calculations
 (e.g. `ecutwfc`) or the interface (a new `match`) makes both run again;
 `short` or `layers` only `pes_scf`; new results of a calculation, run again
 with the same input, only the PES that uses it. A PES analysed again removes
@@ -367,8 +397,8 @@ there, is not part of these steps. The two steps are the two values of `-pt`
 of TribChem's command line, which ran one PES per invocation, `pes` by default
 (DEV-37). The golden cases `pes_step_*` compare the calculations and the
 database writes of the steps with those of the Firetasks. Deviations: DEV-35
-(the k-point density from the settings, not from `comp_params` of the
-document), DEV-38 (the layers of the reduced slabs are those of the bottom and
+(the k-points from the settings, not from `comp_params` of the
+document, except with `kpoints: auto`, DEV-67), DEV-38 (the layers of the reduced slabs are those of the bottom and
 of the top slab, and the default rule takes the Miller indices of the slab
 below and above, where TribChem's command line took them in the order given,
 A81), DEV-39 (the writes use the ids of the document of `match`, A80), DEV-40
@@ -388,7 +418,7 @@ the energies of its high-symmetry points; neither runs a calculation:
 | `plotpes` | `pes`, relaxed along z | `highsym` (of `match`), `pes.data` | `plotpes/pes_<name>.png`, `.pdf`, `pes_<name>_points.png` |
 | `plotpes_scf` | `pes_scf`, static | `highsym` (of `match`), `pes_scf.data` | `plotpes_scf/pes_<name>.png`, `.pdf`, `pes_<name>_points.png` |
 
-Each runs when listed in `[interface].steps`, also both, and neither is the
+Each runs when listed in `interface.steps`, also both, and neither is the
 default. `<name>` is the name of the interface in the document
 (`Cu111-Al111`). The figure is sized for one column of an article and saved
 as a PNG of 600 dpi and as a PDF (vector, for LaTeX).
@@ -472,10 +502,9 @@ one of two ways, with the same code and the same results:
 
 - **in a job of its own** on a compute node, in every run
   ([configuration.md](configuration.md)): once the step is ready the
-  orchestrator writes its group of jobs, submits it with the jobscript of
-  `[execution.analysis]` (memory, partition), else the one of
-  `[execution]`, and the walltime of the step in `[execution.plotpes]`, and
-  follows the job;
+  orchestrator writes its group of jobs, submits it with the jobscript
+  `cluster.analysis` (memory, partition), else `cluster.calculations`, and the
+  walltime of the step in `cluster.steps.plotpes`, and follows the job;
   the job interpolates and writes the entries, and the step is completed
   once they are done. A job that ends without them (out of memory, walltime)
   makes the step **failed**, with the state of the job and its outcome, and
@@ -622,9 +651,9 @@ computed.
    1e-4 of the cell; `x` and `y`, the axes of the cell) the string method at
    zero temperature evolves the string until its mean displacement per step is
    at most `tol` or `nstepmax` steps are done. Its parameters are the settings
-   `[interface.shear.mep]`.
+   `interface.shear.mep`.
 3. **Shear strength.** Along each path the force is minus the derivative of the
-   PES along its tangent, taken with the step `delta` of `[interface.shear]`;
+   PES along its tangent, taken with the step `delta` of `interface.shear`;
    the shear strength is the largest absolute value of the force, in GPa (J/m^2
    per angstrom times 10).
 4. **Writing.** The three strings are written together at the end, with the
@@ -633,8 +662,8 @@ computed.
 
 ### Settings
 
-`[interface.shear]` has `delta` (step of the derivative of the force along the
-path, 0.01 Å) and `seed` (0); `[interface.shear.mep]` has the parameters of
+`interface.shear` has `delta` (step of the derivative of the force along the
+path, 0.01 Å) and `seed` (0); `interface.shear.mep` has the parameters of
 the string method: `npts` (101), `extent` (`[1.5, 1.5]`), `h` (0.01),
 `nstepmax` (99999), `tol` (1e-8) and `delta` (step of the derivative of the
 surface inside the method, 1e-4 Å; not the other `delta`)
@@ -669,7 +698,7 @@ whole path. The profiles are in `shear.output` (below).
 
 | File, in `systems/<system>/shear/` | Content |
 |---|---|
-| `shear.output` | text: the system and the time; the parameters (`[interface.shear]`, `[interface.shear.mep]`, the method, the points and centres of the interpolation); a table with `shear_strength_GPa`, `nstep` and `tol` of each string, as in the entries; for each string its profile, one row per point of the path, with the columns below |
+| `shear.output` | text: the system and the time; the parameters (`interface.shear`, `interface.shear.mep`, the method, the points and centres of the interpolation); a table with `shear_strength_GPa`, `nstep` and `tol` of each string, as in the entries; for each string its profile, one row per point of the path, with the columns below |
 | `mep_<name>.png`, `.pdf` | the map of the PES on which the paths were found (the energy above its minimum, in J/m^2, drawn as the figure of `plotpes`), with the three paths drawn on it in three colours (two can run on the same line): the best straight line, along x, along y; the map covers the paths, with a margin, and their legend is above it |
 | `mep_profile_<name>.png`, `.pdf` | along each path, against the length along it: above ΔE (`ve`), below the shear stress, 10 times `force`, in GPa; the largest absolute value of the shear stress is the shear strength |
 
@@ -715,7 +744,7 @@ settings before trusting a shear strength (*Cost*: on the Cu/Cu, stopping at
 ### The seed
 
 The starting string of `bs_line` carries a random noise, drawn with the global
-generator of NumPy. The step seeds it with `[interface.shear] seed` before each
+generator of NumPy. The step seeds it with `interface.shear.seed` before each
 string and puts the generator back as it found it, so an analysis can be
 repeated; only `bs_line` draws numbers. Another seed is another sample of the
 same noise, and the shear strength changes in its last digits (*Cost*).
@@ -740,9 +769,9 @@ xinterface analyse shear
 
 with the orchestrator ended or stopped ([execution.md](execution.md),
 *Analyses in a job of their own*). The same jobscript serves all the analyses
-(`[execution.analysis]`, else the one of `[execution]`): give it the memory
+(`cluster.analysis`, else `cluster.calculations`): give it the memory
 of the heaviest; the walltime of each is the one of its step, here
-`[execution.shear]`. The linear
+`cluster.steps.shear`. The linear
 algebra uses the threads of NumPy's BLAS (set them in the jobscript, e.g.
 `export OMP_NUM_THREADS=8`); the numbers of a run can differ in the last digits
 with the number of threads, and the provenance does not record them.
@@ -770,13 +799,13 @@ the interpolation four times for the value of the PES at the 101 points of the
 string, so a step costs in proportion to the centres (6.9 ms with 800,
 about 10 ms with 1 200, 102 to 132 ms with 14 400), and the steps needed
 depend on the surface: from about 1 400 on the Pt/Ag to 12 000 to 15 000 on the
-Cu/Cu with the recommended tolerance `tol = 1e-8`. For the Cu(111)/Al(111) of
+Cu/Cu with the recommended tolerance `tol` (1e-8). For the Cu(111)/Al(111) of
 the tests, if it needed as many steps as the Cu/Cu (13 000) at about 120 ms per
 step, a string would take about half an hour and the step more than an hour;
 for the interface of the example, whose interpolation alone needs about 46 GiB,
 the estimate is hours per string (an extrapolation from the measures above, not
 a measure). Two ways to reduce it are in the settings: a looser `tol` or a
-lower `nstepmax` (on the Cu/Cu, `nstepmax = 3000` brought the analysis from 274
+lower `nstepmax` (on the Cu/Cu, `nstepmax: 3000` brought the analysis from 274
 to 62 s and changed the shear strengths by about 1e-3 of their value), and
 fewer points `npts` of the string. The time per step also changes with the load
 and the threads of the machine: the same Cu/Cu took 2.8 ms per step in
@@ -786,7 +815,7 @@ On a compute node of a GPU partition, with an interface of 48 atoms (6 points
 in the cell, 189 with the replicas, 178 unique, 17 800 centres), the analysis
 took 5 minutes and 2.8 GiB: 35 s of interpolation and strings of 259, 275 and
 508 steps, 55 to 101 s each, i.e. about 0.2 to 0.3 s per step. The steps
-needed are far below the ones of the table (`tol = 1e-8` reached early on this
+needed are far below the ones of the table (`tol`, 1e-8, reached early on this
 surface) and the time per step above it: the estimate of the table gives the
 order of magnitude, not the time of a run, which depends on the surface.
 
@@ -830,7 +859,7 @@ The step is done when its three entries exist, their provenance is the one
 that the settings and the entries read give now, and `shear.output` and the
 two figures exist (a run analysed before the files were added is analysed
 again once). Changing `delta`, `seed` or
-any parameter of `[interface.shear.mep]`, analysing `plotpes` again (new
+any parameter of `interface.shear.mep`, analysing `plotpes` again (new
 points of the PES) or `match` again (another cell) makes it run again. The
 step is done only while `plotpes`, `pes` and `match` are done and current.
 
@@ -857,7 +886,7 @@ the energy of the interface minus those of the two slabs alone. The step
 computes it with four pw.x calculations, for the interface at the site of
 lowest energy and at the site of highest energy of a PES, and takes the
 difference of the two as the corrugation. It runs when listed in
-`[interface].steps`, and has its own commands like the PES steps:
+`interface.steps`, and has its own commands like the PES steps:
 
 ```bash
 xinterface prepare adhesion
@@ -867,7 +896,7 @@ xinterface analyse adhesion
 
 ### Which surface and which slabs
 
-`[interface.adhesion]` ([configuration.md](configuration.md)) chooses, for the
+`interface.adhesion` ([configuration.md](configuration.md)) chooses, for the
 whole run, the PES that gives the two sites and the kind of adhesion. The
 step waits for that PES (and for `match`), not for the other one:
 
@@ -877,11 +906,11 @@ step waits for that PES (and for `match`), not for the other one:
 | `pes_scf` | `regular` | the complete slabs of `match`, stacked at the sites of lowest and highest energy of the static PES (`pes_scf.energy.min_site`, `.max_site`, with the shifts of `highsym.inter_unique`) | the complete slabs of `match` |
 | `pes_scf` | `short` | the input structures of the static PES at those two sites (`pes_scf.data.<site>.input.structure`) | the atoms below and above the plane z = 0 of the interface at the lowest site, taken as slabs again |
 
-`short` needs `short = true` in `[interface.pes_scf]` (the reduced slabs of the
-PES), and `pes = "pes"` with `short` is an error: the relaxed PES always
+`type: short` needs `short: true` in `interface.pes_scf` (the reduced slabs of the
+PES), and `pes: pes` with `short` is an error: the relaxed PES always
 uses the complete slabs. The interface of the second row is stacked at a
 distance of 2 Å between the slabs, whatever `interface_distance` of
-`[interface.inter_params]` is. One variant per run: to compute another, make
+`interface.inter_params` is. One variant per run: to compute another, make
 another run, or change the settings and replace the calculations
 (`prepare adhesion --replace`, [cli.md](cli.md)).
 
@@ -894,8 +923,8 @@ another run, or change the settings and replace the calculations
 | `adhesion/interface_min` | the interface at the site of lowest energy | `slab_pos_relax` | all |
 | `adhesion/interface_max` | the interface at the site of highest energy | `interface_z_relax` | only along z, the hydrogen atoms in every direction |
 
-All four are `relax` calculations, with the k-point grid from its density as
-for the PES (`[k_points] mode = "kdens"` is required) and the pw.x input
+All four are `relax` calculations, with the k-points of `kpoints` as for the
+PES (they are in the same cell, so on the same grid) and the pw.x input
 written as for every calculation of the workflow. The entries read must be
 done and current, otherwise the step is blocked with what is missing: the
 slabs of `match` (`structure.init.bot_slab`, `.top_slab`) and, by variant,
@@ -911,7 +940,7 @@ fingerprint that the settings give now, and the four share one energy model
 (engine, pseudopotentials, cutoffs, k-points, smearing, spin, vdW): energies
 of different models are never combined, and the step stops with the
 calculations at fault and writes nothing. Then it writes, with `<type>` the
-`type` of `[interface.adhesion]`:
+`type` of `interface.adhesion`:
 
 | Entry of `system.json` | Content |
 |---|---|
@@ -930,14 +959,14 @@ J/m^2 divide them by the area of the cell of the final structure of
 
 | File, in `systems/<system>/adhesion/` | Content |
 |---|---|
-| `adhesion_<type>.output` | text: the system and the time; `[interface.adhesion]` and the two sites of the surface; the total energy of the four calculations (eV) and the area of the cell (Å^2); for each site its name, the adhesion energy in eV and in J/m^2, the work of separation (minus the adhesion energy, J/m^2) and the distance between the slabs of the relaxed interface (the lowest atom of the top slab minus the highest atom of the bottom slab, Å; `nan` when the slabs of the atoms cannot be told); the corrugation |
+| `adhesion_<type>.output` | text: the system and the time; `interface.adhesion` and the two sites of the surface; the total energy of the four calculations (eV) and the area of the cell (Å^2); for each site its name, the adhesion energy in eV and in J/m^2, the work of separation (minus the adhesion energy, J/m^2) and the distance between the slabs of the relaxed interface (the lowest atom of the top slab minus the highest atom of the bottom slab, Å; `nan` when the slabs of the atoms cannot be told); the corrugation |
 
 Everything is written together, at the end, the file in the same save as the
 entries: when any part fails, nothing is written. The writes replace the same keys at every analysis, so nothing of an
 earlier one is left, and the entries of the other kind (`regular` or `short`)
 are not touched. Each entry of the table (`data.<label>` and the other
 entries by label) records its provenance: the parameters of the step (the
-surface, the kind, the `calc_type` of each calculation, the k-point density),
+surface, the kind, the `calc_type` of each calculation, the k-points),
 the calculations with their fingerprints and the results used, and the
 content of the entries read.
 
@@ -960,7 +989,7 @@ The step is done when its entries exist, their provenance is the one that
 the settings, the calculations and the entries read give now, and
 `adhesion_<type>.output` exists (a run analysed before the file was added is
 analysed again once, from the calculations already done). Changing
-`[interface.adhesion]`, `kdens`, a parameter of the calculations (e.g.
+`interface.adhesion`, the k-points, a parameter of the calculations (e.g.
 `ecutwfc`), or analysing the PES or `match` again (new calculations, other
 settings) makes it run again: the structures of the calculations differ, so
 `prepare adhesion` stops with the list and `prepare adhesion --replace`
@@ -982,8 +1011,8 @@ reachable from its command line, `regular` on `pes_scf` only in the code, and
 `short` on `pes` refused (D56). The golden cases `adhesion_step_*` compare the
 structures, `calc_type` and k-points of the four calculations and the database
 writes with those of the Firetasks, for the three variants. Differences:
-DEV-35 (the k-point density from the settings, not from `comp_params` of the
-document), DEV-39 (the writes use the ids of the document of `match`); the
+DEV-35 (the k-points from the settings, not from `comp_params` of the
+document, except with `kpoints: auto`, DEV-67), DEV-39 (the writes use the ids of the document of `match`); the
 adhesion was never found done there, since `check_entry` was not passed
 (A57), and here it is done when its entries and their provenance are current;
 `structure.init.short` is written with the results, not before the
@@ -998,8 +1027,8 @@ that `adhesion_energy` accepts at one's own risk.
 The perpendicular PES (PPES) is the energy of an interface as its two slabs
 move apart or closer along z, rigidly. The step starts from the interface that
 `adhesion` relaxed, moves the slab on top by each of the shifts of
-`[interface.ppes]` and runs one static pw.x calculation for each, with no
-atom free to move. It runs when listed in `[interface].steps`, and has its own
+`interface.ppes` and runs one static pw.x calculation for each, with no
+atom free to move. It runs when listed in `interface.steps`, and has its own
 commands like the other steps with calculations:
 
 ```bash
@@ -1015,8 +1044,8 @@ run covers one kind and one site:
 
 | Setting | Chooses | Entry read |
 |---|---|---|
-| `type` of `[interface.adhesion]` (`regular` or `short`) | the kind of interface, the one that `adhesion` computed | `structure.opt.<type>.interface_min` or `.interface_max` |
-| `site` of `[interface.ppes]` (`min_site` or `max_site`) | the interface at the site of lowest energy or of highest energy | `interface_min` for `min_site`, `interface_max` for `max_site` |
+| `interface.adhesion.type` (`regular` or `short`) | the kind of interface, the one that `adhesion` computed | `structure.opt.<type>.interface_min` or `.interface_max` |
+| `interface.ppes.site` (`min_site` or `max_site`) | the interface at the site of lowest energy or of highest energy | `interface_min` for `min_site`, `interface_max` for `max_site` |
 
 The entry must be written by `adhesion` and current, otherwise the step is
 blocked with what is missing. To compute the other site, change `site` and run
@@ -1031,8 +1060,8 @@ it is written in `shifts`: `ppes/min_site_-0.75`, `ppes/min_site_0.25`. All are
 `scf` calculations (`calc_type` `slab_from_scratch`) of the relaxed interface
 with the slab on top moved by the shift along z, a negative shift bringing the
 slabs closer: shift 0 is the interface as `adhesion` left it. No atom is
-fixed, whatever the relaxation of `adhesion` fixed. The k-point grid comes from
-its density (`[k_points] mode = "kdens"` is required) and the pw.x input is
+fixed, whatever the relaxation of `adhesion` fixed. The k-points are those of
+`kpoints`, the same for every shift, and the pw.x input is
 written as for every calculation of the workflow. With the 16 default shifts
 ([configuration.md](configuration.md)) a site needs 16 calculations.
 
@@ -1078,14 +1107,14 @@ pseudopotentials, cutoffs, k-points, smearing, spin, vdW): energies of
 different models are never combined, and the step stops with the calculations
 at fault and writes nothing. The energies are not combined with those of the
 adhesion either. Then it writes, with `<type>` the `type` of
-`[interface.adhesion]` and `<site>` the `site` of `[interface.ppes]`:
+`interface.adhesion` and `<site>` the `site` of `interface.ppes`:
 
 | Entry of `system.json` | Content |
 |---|---|
 | `ppes.<type>.data.<site>.shift_<shift>` | the results of each calculation, in `output` (`nsites`, `density` in g/cm^3, `energy` and `energy_per_atom` in eV, `forces`, `stress`, `dir_name`, `task_id`, `task_label`, and the final `structure`; the keys that pw.x does not give are null) and the input `structure`; the key has a comma for the point of the shift (`shift_-0,75`) |
 | `ppes.<type>.energy.<site>.ppes_ev` | `[shift, energy]` for each shift, the total energy of the cell in eV |
 | `ppes.<type>.energy.<site>.ppes_jm2` | the same, per area of the cell of the final structure, in J/m^2 |
-| `ppes.<type>.energy.<site>.uber` | only with `fit = "uber"`: `g`, `l`, `sigma_g`, `sigma_l` |
+| `ppes.<type>.energy.<site>.uber` | only with `fit: uber`: `g`, `l`, `sigma_g`, `sigma_l` |
 
 The energy is the total energy of the cell, **not referred to the lowest
 one**. Everything is written together, at the end: when any part fails,
@@ -1094,7 +1123,7 @@ nothing is written. Before writing, the two entries of the type and site run
 of an earlier analysis do not stay under the provenance of this one; the other
 site, the other type and the entries of the other steps are not touched. Each of
 the two entries records its provenance: the parameters of the step (type, site,
-shifts, fit, the `calc_type`, the k-point density), the calculations with
+shifts, fit, the `calc_type`, the k-points), the calculations with
 their fingerprints and the results used, and the content of the interface read.
 
 The fit is the universal binding energy relation (UBER). It is made on the
@@ -1109,7 +1138,7 @@ positive, so:
   warning (they are written as such);
 - with fewer than three it fails, and so does the analysis: it names the fit
   and the number of shifts it had, writes nothing and keeps the cause of the
-  error; list more shifts or use `fit = "none"`;
+  error; list more shifts or use `fit: none`;
 - with four or more the deviations are finite.
 
 The energies of the fit are referred to the lowest of them, which is the zero
@@ -1121,7 +1150,7 @@ comes out a little smaller: on a Ni(111)/Ni(111) with shifts from 0.1 Å,
 
 | File, in `systems/<system>/ppes/` | Content |
 |---|---|
-| `ppes_<type>_<site>.output` | text: the system and the time; `[interface.ppes]` and `[interface.adhesion]`; the distance between the slabs of the interface relaxed by the adhesion (the lowest atom of the top slab minus the highest atom of the bottom slab, Å), the adhesion energy of the site and the energies of the two slabs alone of the adhesion (`data.bot_slab`, `data.top_slab`); one row per shift: `shift`, `distance` (that distance plus the shift, Å), `energy_eV` and `energy_Jm2` (as in the entries), `adhesion_Jm2` (`energy_Jm2` minus its value at the shift 0 plus the adhesion energy of the site), `separated_Jm2` (`energy_eV` minus the energies of the two slabs alone, per area); with the fit, `g` (also in J/m^2), `l`, `s0` (the shift of the minimum of the curve) and the deviations |
+| `ppes_<type>_<site>.output` | text: the system and the time; `interface.ppes` and `interface.adhesion`; the distance between the slabs of the interface relaxed by the adhesion (the lowest atom of the top slab minus the highest atom of the bottom slab, Å), the adhesion energy of the site and the energies of the two slabs alone of the adhesion (`data.bot_slab`, `data.top_slab`); one row per shift: `shift`, `distance` (that distance plus the shift, Å), `energy_eV` and `energy_Jm2` (as in the entries), `adhesion_Jm2` (`energy_Jm2` minus its value at the shift 0 plus the adhesion energy of the site), `separated_Jm2` (`energy_eV` minus the energies of the two slabs alone, per area); with the fit, `g` (also in J/m^2), `l`, `s0` (the shift of the minimum of the curve) and the deviations |
 | `ppes_<type>_<site>_<name>.png`, `.pdf` | the PPES: `adhesion_Jm2` of each shift against the distance between the slabs, or `separated_Jm2` without the shift 0, with the UBER curve when fitted; the figure of the article as that of `plotpes` (8.5 cm, serif, 600 dpi and PDF) |
 
 The adhesion energy at a distance is the energy of the shift referred so that
@@ -1150,7 +1179,7 @@ entries, in the same save.
 <system>: table of the PPES in <path of the .output>, figure in ppes_<type>_<site>_<name>.png and ppes_<type>_<site>_<name>.pdf
 ```
 
-The third line is `no fit (fit = "none")` without the fit. The energies have
+The third line is `no fit (fit: none)` without the fit. The energies have
 6 decimals. What the code that builds the structures prints goes to the log at
 debug level only.
 
@@ -1170,7 +1199,7 @@ content that each step read, not whether that content is still current.
 - Changing `shifts` or `site` makes the step not done and asks for the
   calculations of the shifts or of the site that are new; those that stay keep
   their results.
-- Changing `kdens` or a parameter of the calculations (e.g. `ecutwfc`), or
+- Changing the k-points or a parameter of the calculations (e.g. `ecutwfc`), or
   analysing `adhesion` again (a new interface), changes the calculations
   already prepared: `prepare ppes` stops with the list and `prepare ppes
   --replace` prepares them again.
@@ -1187,16 +1216,16 @@ and k-points of the calculations and the database writes, the energies and the
 fit included, with those of the Firetasks, at both sites and with both kinds;
 the fit of the step on the files of `data/homogeneous/ppes_data` is compared
 with the golden values of the fit function (`uber_ppes_data`). Differences:
-DEV-35 (the k-point density from the settings, not from `comp_params` of the
-document), DEV-39 (the writes use the ids of the document of `match`), DEV-43
+DEV-35 (the k-points from the settings, not from `comp_params` of the
+document, except with `kpoints: auto`, DEV-67), DEV-39 (the writes use the ids of the document of `match`), DEV-43
 (the two entries of the type and site run are emptied before the writes;
 TribChem merged the new keys into the old ones). TribChem's command line never
-passed the fit, so no fit was run (A88): `fit = "none"` is the default here
+passed the fit, so no fit was run (A88): `fit: none` is the default here
 too. The fit function works only with `"uber"` (A06, A89), and the other names
 are refused when the settings are read. The shifts of its command line are the
 default ones, with the jump over 2.5 (A90) filled in here (DEV-48). The type of the PPES was an option
 independent of the adhesion in TribChem; here it is the one of
-`[interface.adhesion]`, and the PPES of a site was skipped there once the other
+`interface.adhesion`, and the PPES of a site was skipped there once the other
 site was done (A59), where here "done" is the entries of the site with their
 provenance (D57). TribChem chose the atoms to move by their fractional z, once
 wrapped into the cell, below one half: the slab on top only while each slab lies
@@ -1219,7 +1248,7 @@ averaged in the plane and integrated in the region between the slabs. The step
 starts from the interface that `adhesion` relaxed and runs three static pw.x
 calculations, each followed by pp.x, which writes the charge density of the
 calculation ([qe_charge.md](qe_charge.md)). It runs when listed in
-`[interface].steps`, and has its own commands:
+`interface.steps`, and has its own commands:
 
 ```bash
 xinterface prepare charge
@@ -1234,8 +1263,8 @@ covers one kind and one site, chosen as for `ppes`:
 
 | Setting | Chooses | Entry read |
 |---|---|---|
-| `type` of `[interface.adhesion]` (`regular` or `short`) | the kind of interface, the one that `adhesion` computed | `structure.opt.<type>.interface_min` or `.interface_max` |
-| `site` of `[interface.charge]` (`min_site` or `max_site`) | the interface at the site of lowest energy or of highest energy | `interface_min` for `min_site`, `interface_max` for `max_site` |
+| `interface.adhesion.type` (`regular` or `short`) | the kind of interface, the one that `adhesion` computed | `structure.opt.<type>.interface_min` or `.interface_max` |
+| `interface.charge.site` (`min_site` or `max_site`) | the interface at the site of lowest energy or of highest energy | `interface_min` for `min_site`, `interface_max` for `max_site` |
 
 The entry must be written by `adhesion` and current, otherwise the step is
 blocked with what is missing. To compute the other site, change `site` and run
@@ -1255,14 +1284,13 @@ is first brought around z = 0, where the two slabs touch (the atoms beyond the
 middle of the cell lose one cell along z: the interface that comes back from a
 relaxation can have its bottom slab in the upper half of the cell), and the
 three structures are then moved by half a cell along z, without wrapping any
-atom, so that the contact plane is in the middle of the cell. The k-point grid
-is that of the interface for the three (`[k_points] mode = "kdens"` is
-required, and the same cell means the same grid), and the pw.x input is written
+atom, so that the contact plane is in the middle of the cell. The k-points are those of `kpoints`, the same grid
+for the three, which are in the same cell, and the pw.x input is written
 as for every calculation of the workflow.
 
 Each calculation also gives its charge density: pp.x runs after pw.x in the same
 job and writes `density.filplot` ([qe_charge.md](qe_charge.md)). That needs
-`[execution] pp_command` and a `disk_io` with which pw.x writes the charge
+`cluster.pp_command` and a `disk_io` with which pw.x writes the charge
 density, otherwise nothing is prepared and the error says so. A record of these
 calculations is complete only with the density `ok`.
 
@@ -1306,7 +1334,7 @@ model (engine, pseudopotentials, cutoffs, k-points, smearing, spin, vdW), and
 the three densities are on the same grid, in the same cell, from the same
 cutoffs: otherwise the step stops with the calculations or the differences at
 fault and writes nothing. Then it writes, with `<type>` the `type` of
-`[interface.adhesion]`, `<site>` the `site` of `[interface.charge]` and `<part>`
+`interface.adhesion`, `<site>` the `site` of `interface.charge` and `<part>`
 one of `interface`, `bot_slab` and `top_slab`:
 
 | Entry of `system.json` | Content |
@@ -1320,7 +1348,7 @@ one of `interface`, `bot_slab` and `top_slab`:
 
 The combined density is that of the interface with the density of the bottom
 slab and then that of the top slab combined by the two `operations` of
-`[interface.charge]`, `"-"` and `"-"` by default: the interface minus the bottom
+`interface.charge`, `"-"` and `"-"` by default: the interface minus the bottom
 slab minus the top slab. The integration range, the axis (z) and the number of
 points are not settings. The abscissa of the curves is `linspace(0, L, n)` for a
 grid of `n` points along a vector of length `L`, as in the original, although the
@@ -1329,14 +1357,14 @@ the end: when any part fails, nothing is written. The keys are fixed, so there
 is nothing to empty first. Each of the three entries (`data.<site>`,
 `average.<site>` and `displacement.<site>`) records its provenance: the
 parameters of the step (type, site, operations, `calc_type`, range of the
-integration, number of points, k-point density), the calculations with their
+integration, number of points, k-points), the calculations with their
 fingerprints and the results used, the content of the interface read, and the
 digests of the three files of the densities, which the results of the records do
 not cover.
 
 | File, in `systems/<system>/charge/` | Content |
 |---|---|
-| `charge_<type>_<site>.output` | text: the system and the time; `[interface.charge]` and `[interface.adhesion]`; the region between the slabs along z (contact plane at 0); the integrals and widths of the entries; one row per point of the grid along z: `z`, the planar averages of the densities of the interface and of the two slabs and the planar average of the charge displacement (e/Å^3) |
+| `charge_<type>_<site>.output` | text: the system and the time; `interface.charge` and `interface.adhesion`; the region between the slabs along z (contact plane at 0); the integrals and widths of the entries; one row per point of the grid along z: `z`, the planar averages of the densities of the interface and of the two slabs and the planar average of the charge displacement (e/Å^3) |
 | `charge_<type>_<site>_<name>.png`, `.pdf` | the planar average of the charge displacement against z, the contact plane at 0, the region between the slabs (the range of the integral) shaded; the figure of the article as that of `plotpes` |
 | `charge_<type>_<site>_<name>.cube` | the charge displacement in three dimensions, in e/bohr^3, on the grid of the densities and with the atoms of the interface, in the cell of the calculations (the contact plane at half the cell): a Gaussian cube file, which VESTA and OVITO read (OVITO, free version: the modifier *Create isosurface* on the voxel grid, one positive and one negative level; VESTA: the isosurfaces of the volumetric data) |
 
@@ -1376,7 +1404,7 @@ is not done either when a file of a density is gone or has changed.
   and the step only analyses the same results anew.
 - Changing `site` makes the step not done and asks for the three calculations of
   the other site; those of the site left keep their results and entries.
-- Changing `kdens` or a parameter of the calculations (e.g. `ecutwfc`), or
+- Changing the k-points or a parameter of the calculations (e.g. `ecutwfc`), or
   analysing `adhesion` again (a new interface), changes the calculations
   already prepared: `prepare charge` stops with the list and `prepare charge
   --replace` prepares them again.
@@ -1395,8 +1423,9 @@ displacement included, with those of the Firetasks, on the lowest site of the
 relaxed PES, on the highest site with the interface wrapped into the cell and on
 the lowest site of the static PES with reduced slabs; the densities reach the
 original as CHGCAR files and the step as pp.x files, so the numbers of the
-analysis agree to the digits of the files (D32). Differences: DEV-35 (the k-point
-density from the settings, not from `comp_params` of the document), DEV-39 (the
+analysis agree to the digits of the files (D32). Differences: DEV-35 (the k-points
+from the settings, not from `comp_params` of the document, except with
+`kpoints: auto`, DEV-67), DEV-39 (the
 writes use the ids of the document of `match`), DEV-45 (the two fragments are the
 slabs, told by the slab each atom belongs to and checked against the input of the
 adhesion). TribChem took them with `decompose_structure`, by the sign of z once
@@ -1411,7 +1440,7 @@ calculation. The operations and the site came from the command line (`-op`,
 were not options, and an `integrate_in` given made the workflow fail (A32); the
 number of points is 1000 in `defaults.json` and 10000 in the signatures of the
 functions (A93). The type of the charge was an option independent of the
-adhesion in TribChem; here it is the one of `[interface.adhesion]`, and the
+adhesion in TribChem; here it is the one of `interface.adhesion`, and the
 charge of a site was skipped there once the other site was done (A59), where
 here "done" is the entries of the site with their provenance (D59). Not ported:
 `to_plot` (the figure), `override`, `run_vasp`, `get_main_folder` (A47),

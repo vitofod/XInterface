@@ -34,22 +34,22 @@ Magnetisation: two different quantities, never converted into each other.
 | Quantity | Where | Meaning |
 |---|---|---|
 | `magmom` (site property) | extxyz (`initial_magmoms`), JSON | initial moment per atom in Bohr magnetons, as VASP's MAGMOM and ASE's initial moments |
-| `starting_magnetization(i)` | `[[atomic_species]]` of the TOML | pw.x fraction per species: the only source for the inputs |
-| `starting_magnetization(i)` read from a PWI | `structure.properties['qe_species']` | provenance only: never becomes `magmom`, never replaces the TOML |
+| `starting_magnetization(i)` | `starting_magnetization` of the settings | pw.x fraction per species: the only source for the inputs |
+| `starting_magnetization(i)` read from a PWI | `structure.properties['qe_species']` | provenance only: never becomes `magmom`, never replaces the settings |
 
 ## Formats
 
 | Format | Library | Cell | QE labels | Constraints | `magmom` | Notes |
 |---|---|---|---|---|---|---|
 | `cif` | ASE | yes | element | — | — | keeps the order of the sites (pymatgen's `CifParser` sorts them); partial occupancies rejected; CIF tags not kept |
-| `xyz` | ASE (plain) | no: `[structure.cell] source = "config"` | — (elements only) | — | — | a comment line with `Lattice=` is an extxyz file: error |
+| `xyz` | ASE (plain) | no: `structure.cell.source: config` | — (elements only) | — | — | a comment line with `Lattice=` is an extxyz file: error |
 | `extxyz` | ASE | `Lattice`, `pbc="T T T"` | column `qe_label` | `move_mask` (cartesian) | `initial_magmoms` | other columns become site properties |
 | `pwi` | ASE parsing functions | `CELL_PARAMETERS`, `ibrav = 0` only | whole labels | `if_pos` of `ATOMIC_POSITIONS` | — | `qe_species`: label, mass, pseudopotential, `starting_magnetization` |
 | `pwo` | the pw.x output parser of `engines.qe` | `crystal axes` × `celldm(1)`, any `ibrav` | whole labels | `if_pos` of the final coordinates of a `relax` | — | last run only, over and converged; `qe_species` as for `pwi`; the digits pw.x prints; see below |
 | `poscar` | pymatgen | yes | element | `selective_dynamics` | — | input only |
 | `json` | pymatgen dict | `lattice.matrix` required | `label` of the sites | site properties | site properties | `Structure` or `Slab`; see below |
 
-`format = "auto"` takes the format from the name: `.cif`, `.xyz`,
+`format: auto` takes the format from the name: `.cif`, `.xyz`,
 `.extxyz`, `.pwi`, `.pwo`, `.json`, `.vasp`, `.poscar`, names starting with
 `POSCAR` or `CONTCAR`. Any other name needs the format (an output called
 `run.out` is read with `format = "pwo"`). Relative paths in the settings are
@@ -76,7 +76,7 @@ input.
   1e-6 Å for the cells of a slab; the header positions of a `scf` have seven decimals in
   units of `alat`; the final coordinates of a `relax` keep their printed
   digits. A PWI file is the input itself and exact. When the exact cell is
-  known, `cell` in `[structure]` replaces the printed one and keeps the
+  known, `structure.cell` replaces the printed one and keeps the
   cartesian positions.
 - *Labels and species.* Labels are kept whole (`Fe1` stays `Fe1`). The element
   is the symbol the label starts with, as for a PWI file, and must be the
@@ -134,8 +134,8 @@ errors. A `Slab` becomes plain `Atoms`.
 
 ## Constraints applied
 
-- **Single calculation** (`[structure.constraints]`): override > constraint
-  of the file > `default_if_pos`, per atom; `read_from_file = false` ignores
+- **Single calculation** (`structure.constraints`): override > constraint
+  of the file > `default_if_pos`, per atom; `read_from_file: false` ignores
   the file. `load_structure` returns the `if_pos` of every atom with its
   source (`override`, `file`, `default`).
 - **Workflows**: the constraints of the `calc_type`, set by the vendored
@@ -147,7 +147,7 @@ errors. A `Slab` becomes plain `Atoms`.
 
 The interface workflow (vendored matching and high-symmetry modules) works on
 pymatgen `Slab` objects. `load_workflow_slabs` gives, for each slab of
-`[interface]`, the structure as read (`original`), the `Slab` given to the
+`interface.slabs`, the structure as read (`original`), the `Slab` given to the
 workflow (`slab`) and the transformation between them:
 
 - a JSON slab follows the `database` path: it is used as stored, with

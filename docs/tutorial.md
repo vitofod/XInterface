@@ -58,12 +58,12 @@ flowchart LR
     adhesion --> charge
 ```
 
-`adhesion` waits for the PES chosen in `[interface.adhesion]` (`pes` or `pes_scf`, dotted
+`adhesion` waits for the PES chosen in `interface.adhesion` (`pes` or `pes_scf`, dotted
 line). The orchestrator starts a step as soon as the steps it needs are done, and the steps
 that are ready at the same time run together.
 
 **The system.** The slab of the tutorial, `Ni_111_2x2.pwi`, is a Ni(111) slab of four layers,
-with a 2×2 surface cell of 16 atoms. It stands twice in `config.toml`: one copy is the
+with a 2×2 surface cell of 16 atoms. It stands twice in `config.yaml`: one copy is the
 bottom slab and the other the top one. The interface has 32 atoms. With such a small cell
 the whole chain needs a few calculations per step.
 
@@ -84,8 +84,8 @@ You need:
 - `pw.x` and `pp.x` of QE 7.1, 7.2 or 7.3, reachable from a jobscript (a module, or a
   path). The tutorial was run with QE 7.2;
 - the pseudopotential of Ni, `Ni.pbe-n-rrkjus_psl.0.1.UPF`: an ultrasoft PBE pseudopotential
-  of the PSlibrary 0.1 set. Put it in a folder of the cluster and keep its **absolute
-  path**: you give it as `pseudo_dir` (part 4);
+  of the PSlibrary 0.1 set. Put it in a folder of the cluster: you give the path of that
+  folder as `pseudo_dir` (part 4);
 - a Slurm account and partition, and a parallel filesystem for the runs.
 
 Install `xinterface` in a virtual environment that the compute nodes can see, as in
@@ -98,19 +98,20 @@ xinterface -v
 ```
 
 Activate the environment in every new shell, and in the jobscripts (part 5): the jobs run
-`xinterface` code.
+`xinterface` code. Install it on your own computer too, to look at the results in the browser
+(part 9).
 
 ## 3. The run folder, the slab and the bulk modulus
 
 *User guide: section 4.*
 
-A run is one folder with `config.toml` in it: every command works on the current folder, or
+A run is one folder with `config.yaml` in it: every command works on the current folder, or
 on the one given with `-r DIR`. One run is one interface. Make it on the parallel filesystem
 and copy the files of the example into it:
 
 ```bash
 mkdir -p <parallel-fs>/runs/Ni-Ni && cd <parallel-fs>/runs/Ni-Ni
-cp <clone>/examples/ni_ni/{config.toml,jobscript.sh,analysis.sh,Ni_111_2x2.pwi} .
+cp <clone>/examples/ni_ni/{config.yaml,Ni_111_2x2.pwi} .
 ```
 
 Everything the program writes stays inside this folder.
@@ -123,8 +124,9 @@ of 60 and 480 Ry): the cell (4.99 Å, with an angle of 60° between `a` and `b`,
 along `c`, the slab with its vacuum), the 16 atomic positions in ångström, and the species
 with its mass and the name of its UPF file. It is a pw.x input in format, but it has only
 what the workflow reads, and it is not meant to be run with `pw.x`. From a `pwi` the workflow
-takes the cell (`CELL_PARAMETERS` with `ibrav = 0`), the positions and the species; the mass
-and the name of the pseudopotential are used when `config.toml` asks for them (`"auto"`).
+takes the cell (`CELL_PARAMETERS` with `ibrav = 0`), the positions and the species: the mass,
+unless `config.yaml` gives it in `masses`, and the name of the pseudopotential, when `pseudos` asks
+for it (`Ni: auto`).
 
 With your own slabs, the file can be a `pwi` like this one, the `pwo` of the relaxation itself
 (the workflow reads the final structure of its last run, if that run finished with a converged
@@ -135,10 +137,10 @@ of the user guide and in [structures.md](structures.md). Two points matter for t
 quality of the result:
 
 - **Relax the slab with the settings of the workflow.** The workflow uses the cutoffs, the
-  smearing and the pseudopotentials of `config.toml` for every calculation. A slab relaxed with
+  smearing and the pseudopotentials of `config.yaml` for every calculation. A slab relaxed with
   other settings has the lattice constant and the interlayer distances of those settings, not of
   these. (The slab of the tutorial was relaxed with the cutoffs and the pseudopotential of the
-  run and a Gaussian smearing of 0.01 Ry, not the Marzari–Vanderbilt smearing of `config.toml`:
+  run and a Gaussian smearing of 0.01 Ry, not the Marzari–Vanderbilt smearing of `config.yaml`:
   good for a tutorial, not for a quantitative work.)
 - **Mind the number of layers.** The slab of the tutorial has four. The interface has the
   atoms of both slabs, and the number of atoms sets the time and the memory of every
@@ -146,84 +148,90 @@ quality of the result:
 
 ### The bulk modulus
 
-`config.toml` asks for the bulk modulus of each material (`bulk_modulus`, in GPa) because
-`set_bm = true`: the strain that takes the two slabs to their common cell is shared between
+`config.yaml` asks for the bulk modulus of each material (`bulk_modulus`, in GPa) because
+`set_bm: true`: the strain that takes the two slabs to their common cell is shared between
 them in proportion to these values, and the stiffer slab is strained less. The values come
 from you: from a fit of the energy against the volume of the bulk, done with the same
 settings, or from a database (for example the Voigt–Reuss–Hill modulus that Materials
-Project gives from the elastic tensor). In this tutorial the two slabs are the same, so the
-strain weights are equal and the value does not change the result; with two different
-materials it does.
+Project gives from the elastic tensor). XBulk does that fit: write its results file in place of
+the number, e.g. `bulk_modulus: ../XBulk/Ni/Ni_results.txt`, and the value of `B0` is read there.
+In this tutorial the two slabs are the same, so the strain weights are equal and the value does
+not change the result; with two different materials it does.
 
 ### The pseudopotentials
 
-Put the UPF files in one folder and give its **absolute** path as `pseudo_dir`. `pw.x` runs
-inside the folder of each calculation, so a relative path would be read from there; `check`
-warns of it and, when the folder exists on the machine where you run it, tells you if a
+Put the UPF files in one folder and write it in `pseudo_dir` (a relative path starts at the run
+folder). When the folder exists on the machine where you run `check`, the command tells you if a
 file is missing.
 
 ## 4. The settings file
 
 *User guide: section 5; every key: [configuration.md](configuration.md).*
 
-`config.toml` is the only file you edit that matters. Open the one of the example and go
-through it; it is commented, and the keys fall in four groups.
+`config.yaml` is the only file you edit. Open the one of the example and go through it: it is
+commented, and its keys fall in three groups. In YAML the indentation gives the structure: the
+keys of a section are indented under its name, with spaces.
 
-**The workflow: `[interface]` and its tables.**
+**The workflow: `interface`.**
 
-- `steps` lists the steps to run. For the first run you will write only `["match"]` (part 6).
-- `engine = "qe"`: the engine of the steps that run calculations.
-- `set_bm = true`: the strain weights are the bulk moduli.
-- `[[interface.slabs]]`, twice: `file` is the slab file, `id` its name (letters, digits, `-`
+- `steps` lists the steps to run. For the first run you will write only `[match]` (part 6).
+- `engine: qe`: the engine of the steps that run calculations.
+- `set_bm: true`: the strain weights are the bulk moduli.
+- `slabs`, two entries: `file` is the slab file, `id` its name (letters, digits, `-`
   and `.`, no `_`: the system is `<id1>_<id2>`, here `Ni111_Ni111`, and its folder
   `systems/Ni111_Ni111`), `miller` its Miller indices (required: the file does not say) and
   `bulk_modulus`.
-- `[interface.inter_params]`: how the two slabs are matched. `max_area` (Å², 160 here) is
+- `inter_params`: how the two slabs are matched. `max_area` (Å², 160 here) is
   the largest area of the interface cell; `interface_distance` (Å) is the distance between
   the two slabs, also in the calculations of the two PES; `max_length_tol` and
   `max_area_ratio_tol` are the tolerances on the lengths of the lattice vectors and on the
   ratio of the areas of the two cells. If no match is found, `max_area` and the two
   tolerances are multiplied by 1.01, then by 1.02, and so on (the factors accumulate), until
   a match is found; when the factor reaches 1.5 the step stops with an error.
-- `[interface.pes_scf]`, `[interface.adhesion]`, `[interface.ppes]`, `[interface.charge]`,
-  `[interface.shear]`: one table per step. They hold the choices of that step: the surface
-  that `adhesion` reads (`pes` or `pes_scf`), the site of `ppes` and `charge` (`min_site` or
-  `max_site`; one per run, change it and run again for the other), the shifts and the fit of
-  `ppes`, the parameters of the minimum energy paths of `shear`. The values of the example are
-  the defaults, except `fit = "uber"` in `[interface.ppes]`: the default is `"none"`, which
-  writes the energies of the shifts and no fit.
+- `pes_scf`, `adhesion`, `ppes`, `charge`, `shear`: one section per step. They hold the choices
+  of that step: the surface that `adhesion` reads (`pes` or `pes_scf`), the site of `ppes` and
+  `charge` (`min_site` or `max_site`; one per run, change it and run again for the other), the
+  shifts and the fit of `ppes`, the parameters of the minimum energy paths of `shear`. The
+  values of the example are the defaults, except `fit: uber` in `ppes`: the default is `none`,
+  which writes the energies of the shifts and no fit.
 
-**The calculation: `[namelists.*]`, `[[atomic_species]]`, `[k_points]`, `[qe]`.**
+**The calculation: `pseudo_dir`, `pseudos`, `starting_magnetization`, `kpoints`, `qe`.** They are
+written as in XBulk and XSurf, so the lines used for the bulk and for the slabs serve here too.
 
-- The namelists are the template of every `pw.x` input. Their keys are written as you give
-  them, and the keys you leave out take the `pw.x` defaults. The workflow sets
-  `calculation`, `prefix`, `outdir`, `title` and `restart_mode` itself: do not write them.
-  `pseudo_dir` is the placeholder you fill in; the cutoffs (`ecutwfc`, `ecutrho`), the
-  smearing, `nspin = 2` and the convergence thresholds are the physics of the run. The
-  values of the example are not recommendations: choose yours as for any `pw.x` calculation.
-- `[[atomic_species]]`: one entry per element, in the order you want. `mass = "auto"` reads
-  the mass from the slab file, `pseudopotential` is the name of the UPF file and
-  `starting_magnetization` is yours: slab files do not carry it.
-- `[k_points]` with `mode = "kdens"`: the grid comes from a density, `kdens` points per
-  inverse angstrom of each reciprocal vector, once the cell of the interface is known.
-  `ppes` and `charge` require this mode.
-- `[qe] version`: the version of `pw.x` that you expect (7.1, 7.2 or 7.3), compared with the
+- `pseudo_dir` is the placeholder you fill in: the folder of the UPF files.
+- `pseudos`: one entry per element, `label: UPF file`, in the order you want. The mass comes from
+  the slab file (a mass given in `masses` takes its place), and `starting_magnetization` is
+  yours: slab files do not carry it.
+- `kpoints: {kdens: 3}`: the grid comes from a density, 3 points per inverse angstrom of each
+  reciprocal vector, once the cell of the interface is known (here it gives `4 4 1`). There are
+  two other forms: a grid on the cell of the interface, `kpoints: 4 4 1 0 0 0`, and
+  `kpoints: auto`, which takes the denser sampling of the two slabs and scales it to the cell of
+  the interface. For `auto` the workflow needs the grid of each slab: it reads it from an input
+  or an output of `pw.x`. The slab of this example holds only the structure, so you would write
+  its grid in the two entries of `slabs`, e.g. `kpoints: 4 4 1`.
+- `qe.version`: the version of `pw.x` that you expect (7.1, 7.2 or 7.3), compared with the
   output of every calculation.
+- `qe.control`, `qe.system`, `qe.electrons`: the namelists, the template of every `pw.x` input.
+  Their keys are written as you give them, and the keys you leave out take the `pw.x` defaults.
+  The workflow sets `calculation`, `prefix`, `outdir`, `title` and `restart_mode` itself: do not
+  write them. The cutoffs (`ecutwfc`, `ecutrho`), the smearing, `nspin: 2` and the convergence
+  thresholds are the physics of the run. The values of the example are not recommendations:
+  choose yours as for any `pw.x` calculation.
 
-**The machine: `[execution]` and `[execution.<step>]`.**
+**The machine: `cluster`.**
 
-- `scheduler = "slurm"`, `jobscript`, and the commands that start `pw.x` and `pp.x`
-  (`run_command`, `pp_command`). `run_command` must agree with the resources of the
-  jobscript: here four MPI tasks, hence `-np 4`. Nothing checks it: if they disagree, the
-  jobs run badly and you find out from the output.
-- `[execution.<step>]`: the `walltime` of the jobs of each step, and, for the steps that
-  run calculations, `groups`, the number of jobs that work on the step at once. The
-  walltime replaces any `--time` in the jobscript. A step without a walltime gets 24 hours,
-  and a queue with a shorter limit refuses its jobs. `submit_options` (commented in the
-  example) are options given as they are to `sbatch` for the jobs of one step, for example
-  the queue.
-- `[execution.analysis]` gives the analyses (`match`, `plotpes`, `plotpes_scf`, `shear`) their
-  own, lighter jobscript.
+- `scheduler: slurm`, and the commands that start `pw.x` and `pp.x` (`run_command`,
+  `pp_command`). `run_command` must agree with the resources of the jobscript: here four MPI
+  tasks, hence `-np 4`. Nothing checks it: if they disagree, the jobs run badly and you find out
+  from the output.
+- `calculations` and `analysis`: the texts of the two jobscripts (part 5).
+- `steps`: for each step, the `walltime` of its jobs and, for the steps that run calculations,
+  `groups`, the number of jobs that work on the step at once. The walltime replaces any
+  `--time` in the jobscript. A step without a walltime gets 24 hours, and a queue with a shorter
+  limit refuses its jobs. `submit_options` (in the comments of the example) are options given as
+  they are to `sbatch` for the jobs of one step, for example the queue.
+- `groups` (for the steps without their own), `polling_interval` and the other times: the
+  comments say what they do.
 
 **What you must change.** `xinterface check` reads the whole file and lists what is
 still to fill in:
@@ -232,45 +240,52 @@ still to fill in:
 xinterface check
 ```
 
-With the files of the example it prints, among other lines, the placeholders:
+With the file of the example it prints, among other lines, the placeholders:
 
 ```text
-Placeholders: namelists.CONTROL.pseudo_dir, jobscript.sh line 11: <account>, jobscript.sh line 12: <partition>, jobscript.sh line 22: <quantum-espresso>, jobscript.sh line 24: <path-to-the-environment>, analysis.sh line 12: <account>, analysis.sh line 13: <partition>, analysis.sh line 20: <path-to-the-environment>
+Placeholders: pseudo_dir, cluster.calculations line 8: <account>, cluster.calculations line 9: <partition>, cluster.calculations line 18: <quantum-espresso>, cluster.calculations line 20: <path-to-the-environment>, cluster.analysis line 8: <account>, cluster.analysis line 9: <partition>, cluster.analysis line 15: <path-to-the-environment>
 ```
 
-Fill them in (part 5 for the jobscripts) and run `check` again until it says
-`Placeholders: none`. `check` stops at the first error of the file, so a file with several
-errors needs one run for each. It does not judge values that are not placeholders:
-`run_command` against the jobscript, the partition, the modules and the walltimes are yours.
+(The lines of a jobscript are counted from its `#!/bin/bash`.) Fill them in and run `check` again
+until it says `Placeholders: none`. `check` stops at the first error of the file, so a file with
+several errors needs one run for each. It does not judge values that are not placeholders:
+`run_command` against the jobscript, the modules and the walltimes are yours.
 
 ## 5. The jobscripts
 
 *User guide: section 6.*
 
-The program does not run `jobscript.sh` directly. For each group of jobs it **copies** it to
-`jobs/<group>/jobscript.sh`, **adds a last line** that starts the worker (or the analysis)
-and submits the copy with `sbatch --time=<walltime> --job-name=<step>_<name> …`. So a
-jobscript holds only:
+The two jobscripts are texts of `config.yaml`: `cluster.calculations` for the jobs that run
+`pw.x` and `pp.x`, `cluster.analysis` for the analyses (`match`, `plotpes`, `plotpes_scf`,
+`shear`), which run Python only. For each group of jobs the program **writes** the text in
+`jobs/<group>/jobscript.sh`, **adds a last line** that starts the worker (or the analysis) and
+submits that file with `sbatch --time=<walltime> --job-name=<step>_<name> …`. So a text holds
+only:
 
 - the resources (`#SBATCH` lines: nodes, tasks, CPUs, GPUs, account, partition);
 - the environment (`module load …`, `export …`);
 - the activation of the virtual environment of `xinterface`;
 
-and **no** line that runs `pw.x` or the worker, and no time limit you want to keep.
+and **no** line that runs `pw.x` or the worker, and no time limit. The `cluster` text of XBulk and
+XSurf ends with the line of `pw.x`: if you copy it here, take that line out (`check` warns of it).
 
-`jobscript.sh` of the example is for the calculations: one node, four tasks of eight cores,
-four GPUs (a GPU build of QE; remove the `--gres` line for a CPU build), the OpenMP
-variables, the module of QE and the environment of `xinterface`. Replace `<account>`,
-`<partition>`, `<quantum-espresso>` and `<path-to-the-environment>`. `--ntasks-per-node=4`,
-`OMP_NUM_THREADS=8` and the `-np 4` of `run_command` go together.
+`calculations` of the example asks for one node, four tasks of eight cores and four GPUs (a GPU
+build of QE; remove the `--gres` line for a CPU build), and sets the OpenMP variables, the module
+of QE and the environment of `xinterface`. Replace `<account>`, `<partition>`,
+`<quantum-espresso>` and `<path-to-the-environment>`. `--ntasks-per-node=4`, `OMP_NUM_THREADS=8`
+and the `-np 4` of `run_command` go together.
 
-`analysis.sh` is for the analyses, which run Python only: no module of QE, one GPU where the
-partition asks for one on every job, and the memory that `plotpes` and `shear` need. A QoS in
-a jobscript holds for every step that uses it, the long analyses of a large cell included,
-so give a short queue in the `submit_options` of the steps that fit in it, not here.
+`analysis` asks for one task and no module of QE, with one GPU only where the partition asks for
+one on every job; the memory that `plotpes` and `shear` need goes here. A QoS in a text holds for
+every step that uses it, the long analyses of a large cell included, so give a short queue in the
+`submit_options` of the steps that fit in it, not here.
 
-Run `check` again: it must now print `Placeholders: none`. For a first run that is all it can
-tell you; the rest is in the output of the first jobs.
+Keep every line of a text indented under its `calculations: |` or `analysis: |`: a `#SBATCH` line
+less indented would be a comment of YAML, and it is an error that names the line.
+
+Run `check` again: it must now print `Placeholders: none`, and the command lines that the jobs
+will run. For a first run that is all it can tell you; the rest is in the output of the first
+jobs.
 
 ## 6. First stage: the match
 
@@ -278,11 +293,11 @@ tell you; the rest is in the output of the first jobs.
 
 Do not start with the whole chain. `match` runs no calculation, and what it finds decides the
 cost of everything else: the size of the interface and the number of calculations of `pes` and
-`pes_scf`. Run it alone and read its result first. In `config.toml` write
+`pes_scf`. Run it alone and read its result first. In `config.yaml` write
 
-```toml
-[interface]
-steps = ["match"]
+```yaml
+interface:
+  steps: [match]
 ```
 
 keeping the rest of the file, and run `check`:
@@ -292,19 +307,24 @@ xinterface check
 ```
 
 ```text
-Settings: config.toml
-Species read from the structure files: atomic_species[0].mass = 58.69 for Ni, read from Ni_111_2x2.pwi
+masses.Ni = 58.69, read from Ni_111_2x2.pwi
+Settings: config.yaml
 Interface workflow, system Ni111_Ni111
 Steps: match
+Engine: qe (pw.x 7.2)
 Execution: scheduler slurm, default groups (of the steps without their own): 2
+Jobscript: cluster.calculations, for the calculations: 20 lines, 10 of slurm
+Jobscript: cluster.analysis, for the analyses: 15 lines, 10 of slurm
+Command: mpirun -np 4 --map-by socket:PE=8 --rank-by core pw.x -nk 2 -in run.pwi >> output.pwo  (in the directory of each calculation)
 Jobs of the steps: match 00:30:00, 1 job
 Placeholders: none
 ```
 
-When the folder of `pseudo_dir` exists on the machine where you run `check`, it also tells
-you if the UPF file is not in it: `Ni.pbe-n-rrkjus_psl.0.1.UPF not found there; pw.x stops at
-the start of every calculation without them`. Nothing is checked on the machine that runs the
-jobs, which may differ.
+The first line is a value that is not in the settings, with the file it was read from; `Command`
+is the line that each job will run in the folder of a calculation. When the folder of `pseudo_dir`
+exists on the machine where you run `check`, it also tells you if the UPF file is not in it:
+`Ni.pbe-n-rrkjus_psl.0.1.UPF not found there; pw.x stops at the start of every calculation without
+them`. Nothing is checked on the machine that runs the jobs, which may differ.
 
 ### The dry run
 
@@ -316,6 +336,7 @@ runs the first pass of the orchestrator on a copy of the run, and shows what it 
 without submitting or leaving anything in the run:
 
 ```text
+masses.Ni = 58.69, read from Ni_111_2x2.pwi
 Group Ni111_Ni111.match.1: analysis of Ni111_Ni111/match in a job of its own
 Jobs of the steps: match 00:30:00, 1 job
 Dry run on a copy of the run, first pass only: nothing is submitted and nothing is left in the run; later passes, jobs and relaunches are not simulated
@@ -358,7 +379,7 @@ over. The match of this tutorial takes a few minutes at most.
 
 The result of the match is in `systems/Ni111_Ni111/match/`: the interface (`interface.extxyz`,
 `interface.json`) and `match.output`, which sums it up. Open the interface in any viewer that
-reads `extxyz`, for example `ase gui`, and read `match.output`:
+reads `extxyz`, for example `ase gui`, or in the browser (part 9), and read `match.output`:
 
 ```text
 # Slabs: the one whose formula and Miller indices come first alphabetically is on top
@@ -413,18 +434,18 @@ reads `extxyz`, for example `ase gui`, and read `match.output`:
    they are equivalent to. If the file lists positions that are equivalent to none, the PES
    has no energy there.
 
-If the interface is not the one you wanted, change `[interface.inter_params]` or the slabs and
+If the interface is not the one you wanted, change `interface.inter_params` or the slabs and
 run `start` again: the match is made again, because its settings changed. If it is, go on.
 
 ## 7. Second stage: the complete chain
 
 *User guide: section 8.*
 
-Put the nine steps back in `config.toml`:
+Put the nine steps back in `config.yaml`:
 
-```toml
-[interface]
-steps = ["match", "pes", "pes_scf", "plotpes", "plotpes_scf", "shear", "adhesion", "ppes", "charge"]
+```yaml
+interface:
+  steps: [match, pes, pes_scf, plotpes, plotpes_scf, shear, adhesion, ppes, charge]
 ```
 
 The match is not made again: it is completed and its settings did not change, so the
@@ -461,12 +482,13 @@ Commands of the scheduler of the first pass: 2
   sbatch --time=00:30:00 --job-name=pes_scf_Ni ./jobs/Ni111_Ni111.pes_scf.1/jobscript.sh
 ```
 
-(The warnings that the `scf` calculations of `pes_scf` make one step, `nstep = 150 written
-as 1`, are left out: `nstep` of the template is for the relaxations.) It is the picture of
-section 1: `pes` and `pes_scf` start together, each in one job (`groups = 1`) that takes the
-calculations of its step one after the other, and the other steps wait. A job whose walltime
-is nearly over takes no more calculations (`max_seconds_margin`): the orchestrator then
-submits another job for the rest, so a step can need more jobs than `groups`. Start:
+(The first lines, with the values that `check` prints too, are left out, and so are the warnings
+that the `scf` calculations of `pes_scf` make one step, `qe.control.nstep = 150 written as 1`:
+`nstep` of the template is for the relaxations.) It is the picture of section 1: `pes` and
+`pes_scf` start together, each in one job (`groups: 1`) that takes the calculations of its step one
+after the other, and the other steps wait. A job whose walltime is nearly over takes no more
+calculations (`max_seconds_margin`): the orchestrator then submits another job for the rest, so a
+step can need more jobs than `groups`. Start:
 
 ```bash
 xinterface start
@@ -478,7 +500,7 @@ you only look:
 | When | What starts |
 |---|---|
 | at the first pass | `pes` and `pes_scf` |
-| when `pes` is completed | `plotpes` and `adhesion` (`adhesion` waits for the PES that `[interface.adhesion]` names) |
+| when `pes` is completed | `plotpes` and `adhesion` (`adhesion` waits for the PES that `interface.adhesion` names) |
 | when `pes_scf` is completed | `plotpes_scf` |
 | when `plotpes` is completed | `shear` |
 | when `adhesion` is completed | `ppes` and `charge` |
@@ -500,8 +522,8 @@ empty): the orchestrator writes the inputs of the calculations first.
 ```bash
 xinterface status              # steps, their states, the calculations that need you
 xinterface status --calcs      # every calculation, with its state, group and job
-tail -f orchestrator.log          # one line per pass of the orchestrator
-squeue -u $USER                   # the view of the scheduler
+tail -f orchestrator.log       # one line per pass of the orchestrator
+squeue -u $USER                # the view of the scheduler
 ```
 
 `status` reads the files: it shows the state saved at the end of the last pass, with its time,
@@ -530,10 +552,10 @@ Steps (state saved <time>)
 
 The calculations are 4, 4, 4, 16 and 3 in `pes`, `pes_scf`, `adhesion`, `ppes` and `charge`:
 the first two as `match.output` said; `adhesion` always has four and `charge` three, and `ppes`
-has one per shift of `[interface.ppes]` (16 in the example).
+has one per shift of `interface.ppes` (16 in the example).
 
 A **group** is a folder `jobs/<system>.<step>.<k>`: the jobscript copy and the logs of the jobs
-that were submitted together for the calculations of a step. The `groups` of `[execution]` is
+that were submitted together for the calculations of a step. The `groups` of `cluster` is
 how many jobs each group has, not how many groups a step has; a step with a second group
 (`Ni111_Ni111.pes.2` in the example run) needed a second round of jobs for the calculations
 that the first one did not reach.
@@ -557,9 +579,9 @@ line of the table of section 10 of the user guide; here they are in the order of
   started and ran badly. Look at the head of an `output.pwo`:
   `Number of MPI processes` and `Threads/MPI process` are the ones you meant, and
   `GPU acceleration is ACTIVE` on a GPU machine.
-- **`pseudo_dir` relative or wrong.** pw.x did not find the pseudopotential: it runs inside
-  the folder of each calculation, where `PSEUDO/` does not exist. Write the absolute path,
-  `stop`, and `relaunch` takes the new value (the `pseudo_dir` of `config.toml` is read again at
+- **A wrong `pseudo_dir`.** pw.x did not find the pseudopotential and stopped at once. (`check`
+  tells you before, when you run it on the machine that has the folder.) Correct the path,
+  `stop`, and `relaunch` takes the new value (the `pseudo_dir` of `config.yaml` is read again at
   each relaunch):
 
   ```bash
@@ -575,27 +597,25 @@ line of the table of section 10 of the user guide; here they are in the order of
   with a longer walltime: Slurm refuses the submission, and `status` names the group. A `--qos`
   written in the jobscript holds for every step, so it belongs in the `submit_options` of the
   steps that fit it. The jobscript is the cause, and the group already has its own copy of it,
-  `jobs/<group>/jobscript.sh`, written when the group was created: a change in the `jobscript.sh`
-  of the run, or in `config.toml`, does not reach that copy, and `clear-refusal` only lets the same
-  copy be submitted again. So:
+  `jobs/<group>/jobscript.sh`, written when the group was created: a change in `config.yaml` does
+  not reach that copy, and `clear-refusal` only lets the same copy be submitted again. So:
 
   ```bash
   xinterface stop --wait 60
   # in jobs/<group>/jobscript.sh: remove the #SBATCH --qos line and keep the last line, the worker
-  # in jobscript.sh of the run: remove the same line, for the groups written later
-  # in config.toml: put the --qos in the submit_options of the steps that fit it, and fix the walltime
+  # in config.yaml: remove the same line from the text, for the groups written later; put the
+  # --qos in the submit_options of the steps that fit it, and fix the walltime
   xinterface clear-refusal <group>
   xinterface start
   ```
 
-  The `submit_options` of a step are read from `config.toml` at each submission, so for them
-  `config.toml` is enough. `clear-refusal` also gives a group none of whose jobs was submitted the
-  walltime that its step has in `config.toml` now.
+  The `submit_options` of a step are read from `config.yaml` at each submission, so for them
+  `config.yaml` is enough. `clear-refusal` also gives a group none of whose jobs was submitted the
+  walltime that its step has in `config.yaml` now.
 - **`pp.x` that did not start.** In `charge` the calculations of pw.x were completed, but
   `status` listed them as needing you, with `charge density failed: no "Program POST-PROC v."
   line: pp.x did not start, or this is not its output`. A wrong `pp_command` is the first thing
-  to check. Fix it in
-  `config.toml`, `stop`, and
+  to check. Fix it in `config.yaml`, `stop`, and
 
   ```bash
   xinterface relaunch --step charge
@@ -606,8 +626,8 @@ line of the table of section 10 of the user guide; here they are in the order of
   of a calculation to run it again: the record and the history of its attempts would be lost.
 - **An analysis that runs out of memory or time.** `match`, `plotpes`, `plotpes_scf` and
   `shear` are not submitted again by themselves. In the example run `plotpes` needed 1.4 GB
-  and `shear` 0.9 GB; a larger interface needs more. Give the jobscript of the analyses more
-  memory, or the step more time, then `xinterface retry <step>`.
+  and `shear` 0.9 GB; a larger interface needs more. Give `cluster.analysis` more memory, or the
+  step more time, then `xinterface retry <step>`.
 - **A calculation that stops at its time limit** runs again by itself, with the walltime of its
   step doubled, up to `max_walltime`; one that does not converge runs again with more `nstep`
   and a lower `mixing_beta`. After two such stops, or past the third level of remedies, it needs
@@ -618,7 +638,7 @@ line of the table of section 10 of the user guide; here they are in the order of
 Walltimes, `groups`, `submit_options`, `run_command`, `pp_command`, the jobscripts and the
 resources of the input (`pseudo_dir`) can change at any time: they do not alter a calculation,
 and a relaunch takes the new values. Everything that alters the energy model (cutoffs,
-pseudopotentials, `kdens`, smearing, the magnetization) does: the calculations already done
+pseudopotentials, `kpoints`, smearing, the magnetization) does: the calculations already done
 are not reused.
 
 `xinterface prepare <step> --replace` moves the calculations of the step that differ from the
@@ -635,7 +655,7 @@ each step once the steps it reads are completed again:
 
 ```bash
 xinterface stop --wait 60
-# edit config.toml
+# edit config.yaml
 xinterface prepare pes --replace
 xinterface prepare pes_scf --replace
 xinterface start
@@ -645,14 +665,14 @@ When `status` shows `pes` and `pes_scf` completed, `stop --wait 60`, `prepare ad
 and `start`; when `adhesion` is completed, the same for `ppes` and `charge`, which read it. The
 analyses (`plotpes`, `plotpes_scf`, `shear`) have nothing to prepare: `status` shows their state
 and the orchestrator evaluates them again at every pass. Only the steps that your change reaches
-need this: changing only `fit` in `[interface.ppes]`, for example, computes nothing again, and the
+need this: changing only `fit` in `interface.ppes`, for example, computes nothing again, and the
 step only analyses the same results anew.
 
 ### Analysing by hand
 
 The analyses `match`, `plotpes`, `plotpes_scf` and `shear` run in a job of their own, with
-`analysis.sh`, and the orchestrator never runs them on the login node. When you want one yourself,
-in an interactive job on a compute node for example, stop the orchestrator and run
+`cluster.analysis`, and the orchestrator never runs them on the login node. When you want one
+yourself, in an interactive job on a compute node for example, stop the orchestrator and run
 
 ```bash
 xinterface stop --wait 60
@@ -667,7 +687,29 @@ the four analyses it is refused while their job may still run.
 
 ## 9. Collecting and reading the results
 
-*User guide: section 9; [interface.md](interface.md) for each step; [run_report.md](run_report.md).*
+*User guide: section 9; [interface.md](interface.md) for each step; [database.md](database.md);
+[run_report.md](run_report.md).*
+
+### In the browser
+
+The run keeps a copy of its results in one small file, `database/Ni111_Ni111.json`, updated at
+every pass of the orchestrator: copy that folder at any moment, also while the run goes on, and
+look at it on your computer:
+
+```bash
+rsync -a <cluster>:<path-of-the-run>/database/ Ni-Ni/database/
+xinterface view Ni-Ni          # then open http://localhost:5000; Ctrl+C to end
+```
+
+- *Results* has the numbers and the figures of this part, interactive: point at the PES to read
+  the energy, click one of its points to open its calculation.
+- *Structures* lists the slabs, the interface and the final structure of every calculation, with
+  the energies; each opens in three dimensions, with the steps of its relaxation.
+- *Calculations* has the chain of the steps, with the state, the parameters and the calculations
+  of each.
+
+The figures and the structures need a network connection. [database.md](database.md) describes
+the pages, and how to read the file with `ase db` or from Python.
 
 ### Copying the run
 
@@ -717,6 +759,11 @@ to the calculations:
 The text files start with the system, the time and the stamp of the analysis that wrote them
 (`xinterface analysis sha256:…`); the figures are the ones of an article column (8.5 cm,
 600 dpi, and a PDF).
+
+> **About the excerpts below.** The run of the example was made with an earlier version of the
+> workflow, whose settings were in TOML: in its files the parameters are written as
+> `[interface.shear]  delta = 0.01`. In yours they are as in `config.yaml`:
+> `interface.shear  delta: 0.01`.
 
 ### The potential energy surface
 
@@ -784,14 +831,14 @@ largest absolute value of the lower panel is the shear strength, 5.4 GPa). What 
   sides along x and y; for any other cell, a hexagonal one as here, the step warns and goes on with
   the algorithm as it is.
 - **`seed`.** The starting string of `bs_line` carries a random noise (about 1e-4 of the cell),
-  drawn with the `seed` of `[interface.shear]`: the same seed gives the same number, another seed
+  drawn with the `seed` of `interface.shear`: the same seed gives the same number, another seed
   changes the last digits.
 
 ### The adhesion energy
 
 `adhesion` computes four relaxations (`bot_slab`, `top_slab`, `interface_min` and
 `interface_max`): the two slabs alone, and the interface at the position of lowest and at the
-position of highest energy of the PES chosen in `[interface.adhesion]`. `adhesion/adhesion_regular.output`
+position of highest energy of the PES chosen in `interface.adhesion`. `adhesion/adhesion_regular.output`
 lists the total energy of the four, the area of the cell, and for each site the adhesion energy, the
 work of separation and the distance between the slabs:
 
@@ -828,21 +875,21 @@ How to read it:
   coincide, to the convergence of the SCF. For an interface of one material, the distance between
   the slabs at the lowest site is expected near the interlayer distance of the material (the slab
   of the tutorial has a lattice constant of 3.53 Å, hence 2.04 Å between the (111) layers).
-- **The sites** are those of the PES you chose: with `pes = "pes"` the interfaces are the final
-  structures of the lowest and of the highest calculation of the relaxed PES, with `"pes_scf"` the
+- **The sites** are those of the PES you chose: with `pes: pes` the interfaces are the final
+  structures of the lowest and of the highest calculation of the relaxed PES, with `pes: pes_scf` the
   slabs stacked at the lowest and at the highest shift of the static one. They are shifts that
   were computed, not positions of the interpolation.
 
 ### The perpendicular PES
 
 `ppes` moves the top slab along z from the interface relaxed by the adhesion at the site you
-chose (`site = "min_site"`), one static calculation per shift, and `ppes/ppes_regular_min_site.output`
+chose (`site: min_site`), one static calculation per shift, and `ppes/ppes_regular_min_site.output`
 gives the energy against the distance between the slabs, and the fit of the universal binding
 energy relation:
 
 > **About this excerpt and this figure.** They come from an earlier run of the example, made with
 > an earlier version of the workflow and with a list of shifts that has no shift 0. With the
-> shifts of the `config.toml` of the example, which include the shift 0, your file differs in
+> shifts of the `config.yaml` of the example, which include the shift 0, your file differs in
 > four points: the column `adhesion_Jm2` has numbers instead of `nan`; there is one more column,
 > `separated_Jm2`, and one more line in the parameters with the energies of the two slabs alone;
 > at the end there is the magnetization of the calculations of the shifts; and the figure shows
@@ -961,7 +1008,7 @@ says why.
 - `status --calcs` shows every calculation `completed`, and the report has no `PROBLEM`.
 - In `output.pwo` of a calculation that matters: `JOB DONE`, the SCF converged and, for a
   relaxation, `bfgs converged`.
-- **The magnetization.** The slabs of the example are magnetic (`nspin = 2`): an energy
+- **The magnetization.** The slabs of the example are magnetic (`nspin: 2`): an energy
   difference between calculations that converged to different magnetic states means nothing. The
   workflow compares the total and absolute magnetization of the calculations that an analysis
   combines, and when they disagree it writes the results anyway and warns: `the magnetizations of
@@ -978,20 +1025,21 @@ says why.
 
 *User guide: sections 4, 5 and 11.*
 
-- **Your own system.** Prepare the two slab files (part 3), edit `[[interface.slabs]]`
-  and the species, the pseudopotentials and the cutoffs of `config.toml`, and repeat the two
+- **Your own system.** Prepare the two slab files (part 3), edit `interface.slabs`
+  and the species, the pseudopotentials and the cutoffs of `config.yaml`, and repeat the two
   stages of parts 6 and 7. `examples/fe3c_ni/` is a run of two different materials, with a strained
   match; its `match.output` is explained in [interface.md](interface.md).
 - **The other site.** `ppes` and `charge` work on one site of the surface per run. Change `site`
-  to `"max_site"` in `[interface.ppes]` and `[interface.charge]` and `start` again: the
+  to `max_site` in `interface.ppes` and `interface.charge` and `start` again: the
   results of the two sites stay side by side.
-- **Slabs reduced to their contact layers**: `short = true` in `[interface.pes_scf]` and
-  `type = "short"` in `[interface.adhesion]`, described in [interface.md](interface.md).
+- **Slabs reduced to their contact layers**: `short: true` in `interface.pes_scf` and
+  `type: short` in `interface.adhesion`, described in [interface.md](interface.md).
 - **Something does not work, or the run is over.** Section 11 of the user guide lists what to
   send back: the commit you cloned, the output of `check`, the logs, the report of part 9 and your
   settings.
 
-The reference documents: [configuration.md](configuration.md) for every key of `config.toml`,
+The reference documents: [configuration.md](configuration.md) for every key of `config.yaml`,
 [cli.md](cli.md) for every command, [execution.md](execution.md) for the jobs and the
 relaunches, [interface.md](interface.md) for every step, [structures.md](structures.md) for
-the slab files and [run_report.md](run_report.md) for the report.
+the slab files, [database.md](database.md) for the results in the browser and
+[run_report.md](run_report.md) for the report.

@@ -93,7 +93,7 @@ in its form, and the store compares it with the energy model expected
 
 | Key | Value |
 |---|---|
-| `version` | version printed, cut to the components of `[qe] version`: `7.3` expected stands for every `7.3.x`, `7.3.1` for that one only |
+| `version` | version printed, cut to the components of `qe.version`: `7.3` expected stands for every `7.3.x`, `7.3.1` for that one only |
 | `species[i]` | `label`, `pseudopotential` (name of the UPF file), `md5` (null when not printed) and `path` (as printed) of species `i` of `ATOMIC_SPECIES` |
 
 An output that differs keeps its results and `parsing` `ok`, and is never
