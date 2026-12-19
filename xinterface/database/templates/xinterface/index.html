@@ -1,0 +1,27 @@
+{% extends 'xinterface/base.html' %}
+{% import 'xinterface/macros.html' as m %}
+{% block title %}Xinterface{% endblock %}
+{% block content %}
+<div class="container-fluid xi">
+  {% if missing %}<p class="alert alert-warning">Page not found. These are the interfaces shown:</p>{% endif %}
+  <h1>Interfaces</h1>
+  <table class="table table-hover xi-table">
+    <thead><tr><th>Interface</th><th>Run</th><th>Results</th><th>Steps completed</th></tr></thead>
+    <tbody>
+    {% for name, project in interfaces.items() %}
+      {% set steps = project.progress() %}
+      <tr>
+        <td><a href="{{ url_for('xinterface.overview', name=name) }}">{{ project.title }}</a></td>
+        <td>{{ project.info.run }}</td>
+        <td>
+          {% for title, value, unit, note in project.results() %}
+          <div>{{ title }}: <b>{{ m.number(value) }}</b> {{ unit }} <small>{{ note }}</small></div>
+          {% else %}–{% endfor %}
+        </td>
+        <td>{{ steps.values()|selectattr('status', 'equalto', 'completed')|list|length }} of {{ steps|length }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

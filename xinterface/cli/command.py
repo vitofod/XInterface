@@ -10,7 +10,8 @@ help of the command (the first line in the list of the commands),
 ``main`` what to do before ``run``:
 
 - ``loads_run``: open the run, i.e. read and validate ``<run>/config.yaml``
-  (``check`` reads the settings itself, ``stop`` needs only the pid file);
+  (``check`` reads the settings itself, ``stop`` needs only the pid file,
+  ``database`` and ``view`` only the results);
 - ``hpc``: look for the submission command of the scheduler of
   ``cluster`` (``core.guard``): away from the HPC machine the command
   stops there, before writing anything;

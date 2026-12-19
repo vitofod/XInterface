@@ -134,6 +134,7 @@ from xinterface.core.store import (PrerequisiteError, check_prerequisites,
                                    read_record, read_system)
 from xinterface.core.store.atomic import read_json, write_json
 from xinterface.core.store.record import check_keys
+from xinterface.core.store.system import SYSTEM_FILE
 
 from .archive import ArchiveError, archive_attempt, read_claim, released_in_part
 from xinterface.core.settings.schema import DEFAULT_WALLTIME
@@ -535,7 +536,24 @@ class Orchestrator:
         if written:
             self.manager.submit(held - set(written))
         self._save()
+        self._update_databases()
         return self.report(written)
+
+    def _update_databases(self):
+        """Write the database of each system; an error is logged, and stops nothing.
+
+        The databases are copies for whoever looks at the run (``xinterface.database``):
+        no step reads them.
+        """
+        from xinterface.database.build import write_database
+
+        for system in self.systems:
+            if (system_dir(self.run_dir, system) / SYSTEM_FILE).is_file():
+                try:
+                    write_database(self.run_dir, system)
+                except Exception as error:
+                    logger.warning('%s: database not updated: %s: %s', system,
+                                   type(error).__name__, error)
 
     def logged_pass(self, number):
         """``run_pass``, logged as pass ``number``; whether the passes are over.
@@ -1364,6 +1382,7 @@ class Orchestrator:
         else:
             self._set(entry, 'completed')
         self._save()
+        self._update_databases()
         return self.step_report(system, name)
 
     def _take_from_job(self, system, name, entry):

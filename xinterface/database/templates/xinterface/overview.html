@@ -1,0 +1,99 @@
+{% extends 'xinterface/base.html' %}
+{% import 'xinterface/macros.html' as m %}
+{% block title %}{{ project.title }}{% endblock %}
+{% block content %}
+{% set surfaces = project.surfaces() %}
+{% set steps = project.progress() %}
+<div class="container-fluid xi">
+  <h1>{{ project.title }}</h1>
+  <p class="xi-note">Run {{ project.info.run }}, database written {{ m.time(project.info.written) }} by xinterface {{ project.info.version }}.</p>
+  <p>{% for step, state in steps.items() %}<span class="me-3 text-nowrap">{{ step }} {{ m.badge(state.status) }}</span> {% endfor %}</p>
+
+  <div class="xi-tiles">
+  {% for title, value, unit, note in project.results() %}
+    <div class="xi-tile">
+      <div class="xi-tile-title">{{ title }}</div>
+      <div class="xi-tile-value">{{ m.number(value) }} <small>{{ unit }}</small></div>
+      <div class="xi-note">{{ note }}</div>
+    </div>
+  {% endfor %}
+  </div>
+
+  {% set points = project.points() %}
+  {% if points %}
+  <h2>Potential energy surface</h2>
+  <div class="row">
+  {% for surface in surfaces %}
+    <div class="col-xl-6">
+      <h3>{{ 'Relaxed along z' if surface == 'pes' else 'Static' }} <small>({{ surface }})</small></h3>
+      {{ m.figure(project, surface) }}
+    </div>
+  {% endfor %}
+  </div>
+  {% if surfaces %}<p class="xi-note">Energy above the minimum against the lateral shift of the top slab. A click on a point opens its calculation; a double click on the map shows all of it{% if 'pes' in surfaces and project.texts('shear') %}; the minimum energy paths appear from the legend{% endif %}.</p>{% endif %}
+  <table class="table table-hover xi-table">
+    <thead><tr><th>Lateral shift</th><th>x (Å)</th><th>y (Å)</th>
+      <th>ΔE relaxed (J/m²)</th><th>distance relaxed (Å)</th><th>ΔE static (J/m²)</th></tr></thead>
+    <tbody>
+    {% for point in points %}
+      <tr><td>{{ point.label }}</td><td>{{ m.number(point.x) }}</td><td>{{ m.number(point.y) }}</td>
+      {% for surface in ('pes', 'pes_scf') %}
+        {% set found = point[surface] %}
+        <td>{% if found %}{% if found.get('delta_e') is not none %}{{ m.row(project, found.calc_id, m.number(found.delta_e)) }}{% else %}{{ m.row(project, found.calc_id, 'no energy') }} {{ m.badge(found.status) }}{% endif %}{% else %}–{% endif %}</td>
+        {% if surface == 'pes' %}<td>{{ m.number(found.get('distance') if found and 'delta_e' in found else none) }}</td>{% endif %}
+      {% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% if project.document.shearstr %}
+  <h2>Shear strength</h2>
+  <div class="row">
+    <div class="col-xl-7">{{ m.figure(project, 'shear') }}</div>
+    <div class="col-xl-5">
+      <table class="table xi-table">
+        <thead><tr><th>Minimum energy path</th><th>shear strength (GPa)</th><th>steps of the string</th><th>tolerance reached</th></tr></thead>
+        <tbody>
+        {% for name, path in project.document.shearstr.items() %}
+          <tr><td>{{ {'along_bs_line': 'best straight line', 'along_x': 'along x', 'along_y': 'along y'}[name] }}</td>
+            <td>{{ m.number(path.shear_strength_GPa) }}</td><td>{{ path.nstep }}</td><td>{{ '%.1e'|format(path.tol) }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  {% set adhesion = steps.get('adhesion', {}).get('calcs') %}
+  {% if adhesion %}
+  {% set magnetic = adhesion|selectattr('total_magnetization', 'defined')|list %}
+  <h2>Adhesion</h2>
+  <table class="table table-hover xi-table">
+    <thead><tr><th>Calculation</th><th>state</th><th>energy (eV)</th><th>adhesion energy (J/m²)</th><th>distance (Å)</th>
+      {% if magnetic %}<th>total magnetization (µB)</th><th>absolute (µB)</th>{% endif %}<th>starts from</th></tr></thead>
+    <tbody>
+    {% for row in adhesion %}
+      <tr><td>{{ m.row(project, row.calc_id, row.label) }}</td><td>{{ m.badge(row.status) }}</td>
+        <td>{{ m.number(row.get('energy'), 5) }}</td><td>{{ m.number(row.get('adhesion_energy')) }}</td>
+        <td>{{ m.number(row.get('distance') if row.get('energy') is not none else none) }}</td>
+        {% if magnetic %}<td>{{ m.number(row.get('total_magnetization'), 2) }}</td><td>{{ m.number(row.get('absolute_magnetization'), 2) }}</td>{% endif %}
+        <td>{% if row.get('starts_from') %}{{ m.row(project, row.starts_from) }}{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% for name in project.texts('ppes') %}
+  {% if loop.first %}<h2>Perpendicular potential energy surface</h2>{% endif %}
+  <div class="row"><div class="col-xl-7">{{ m.figure(project, name) }}</div></div>
+  {% endfor %}
+
+  {% for name in project.texts('charge') %}
+  {% if loop.first %}<h2>Charge displacement</h2>{% endif %}
+  <div class="row"><div class="col-xl-7">{{ m.figure(project, name) }}</div></div>
+  <p class="xi-note">Planar average of the density of the interface minus those of the two slabs; the region between the slabs is shaded.</p>
+  {% endfor %}
+</div>
+{% endblock %}

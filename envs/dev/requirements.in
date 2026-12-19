@@ -11,6 +11,10 @@ pymatgen==2024.6.10
 ase==3.26.0
 # Settings into dataclasses, as in Xsorb (which requires >=1.8.1).
 dacite>=1.8.1
+# Settings in YAML, as in XBulk and XSurf.
+PyYAML>=6.0
+# Web interface of ase.db, for "xinterface view".
+flask>=3.0
 
 pytest
 pip

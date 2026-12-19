@@ -1,0 +1,24 @@
+{# State of a step or of a calculation: always in words, the colour only helps. #}
+{% macro badge(state) -%}
+{% if state %}<span class="xi-state xi-{{ state }}">{{ state|replace('_', ' ') }}</span>{% endif %}
+{%- endmacro %}
+
+{# A time without its time zone, and a word of the code with spaces. #}
+{% macro time(value) -%}{{ value[:19]|replace('T', ' ') if value else '–' }}{%- endmacro %}
+{% macro words(value) -%}{{ value|replace('_', ' ') if value else '–' }}{%- endmacro %}
+
+{# Link to the page of a row, or its name when the database does not hold it. #}
+{% macro row(project, calc_id, text=None) -%}
+{% set address = project.link(calc_id) %}
+{% if address %}<a href="{{ address }}">{{ text or calc_id }}</a>{% else %}{{ text or calc_id }}{% endif %}
+{%- endmacro %}
+
+{# A number with some decimals, or a dash. #}
+{% macro number(value, digits=3) -%}
+{% if value is none or value is undefined %}–{% else %}{{ ('%.' ~ digits ~ 'f')|format(value) }}{% endif %}
+{%- endmacro %}
+
+{# Figures drawn by figures.js from the address that gives them. #}
+{% macro figure(project, name) -%}
+<div class="xi-figure" data-figure="{{ url_for('xinterface.figure', name=project.name, figure=name) }}"></div>
+{%- endmacro %}

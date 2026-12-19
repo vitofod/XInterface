@@ -1,0 +1,40 @@
+{% extends 'xinterface/base.html' %}
+{% import 'xinterface/macros.html' as m %}
+{% block title %}{{ project.title }}: calculations{% endblock %}
+{% block content %}
+<div class="container-fluid xi">
+  <h1>Calculations of {{ project.title }}</h1>
+  <p class="xi-note">The steps of the workflow, in order. Each calculation starts from the structure, or from the site, of the row named in the last column.</p>
+  {% for step, state in project.progress().items() %}
+  <section class="xi-step">
+    <h2>{{ step }} {{ m.badge(state.status) }}</h2>
+    <p class="xi-note">{{ [state.reason, 'updated ' ~ m.time(state.updated) if state.updated]|select|join('; ') }}</p>
+    {% if state.calcs %}
+    <div class="table-responsive">
+    <table class="table table-hover xi-table">
+      <thead><tr><th>Row</th><th>state</th><th>type</th><th>attempts</th><th>program</th><th>energy (eV)</th><th>last run</th><th>starts from</th></tr></thead>
+      <tbody>
+      {% for row in state.calcs %}
+        {% set record = project.data[row.calc_id].get('record') %}
+        {% set last = record.attempts[-1] if record and record.attempts else none %}
+        <tr><td>{{ m.row(project, row.calc_id, row.label) }}</td><td>{{ m.badge(row.get('status')) }}</td>
+          <td>{{ row.get('calc_type') or row.part }}</td><td>{{ row.get('attempts') or '–' }}</td>
+          <td>{{ row.get('program') or '–' }}</td><td>{{ m.number(row.get('energy'), 5) }}</td>
+          <td>{% if last %}{{ m.time(last.ended or last.started) }}{% if last.job_id %}, job {{ last.job_id }}{% endif %}{% else %}–{% endif %}</td>
+          <td>{% if row.get('starts_from') %}{{ m.row(project, row.starts_from) }}{% else %}–{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% endif %}
+    {% if state.provenance %}
+    <details><summary>parameters</summary><pre>{{ state.provenance.parameters|json }}</pre></details>
+    {% if state.provenance.upstream %}<details><summary>results read</summary><pre>{{ state.provenance.upstream|json }}</pre></details>{% endif %}
+    {% endif %}
+    {% for name in project.texts(step) %}
+    <a href="{{ url_for('xinterface.files', name=project.name) }}#{{ name }}">{{ name }}</a>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

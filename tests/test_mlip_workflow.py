@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from ase.calculators.emt import EMT
+from ase.db import connect
 
 from cli_helpers import SYSTEM, fake_slurm  # noqa: F401
 from run_helpers import JOBSCRIPT
@@ -27,6 +28,8 @@ from xinterface.core.store import (Engine, Record, Status, StoreError, can_reuse
                                    check_energy_model, fingerprint, read_record, read_system,
                                    write_record)
 from xinterface.core.structures import read_extxyz_text
+from xinterface.database.build import write_database
+from xinterface.database.plots import relaxation_figures
 from xinterface.engines.mlip import ase_run
 from xinterface.execution import batch, layout, preparation
 from xinterface.execution.archive import archive_attempt
@@ -329,6 +332,12 @@ def test_mlip_chain_and_report(run, monkeypatch):
 
     findings = make_report(run).findings.items
     assert not [(subject, detail) for verdict, subject, detail in findings if verdict == 'PROBLEM']
+
+    rows = {row.calc_id: row for row in connect(write_database(run, SYSTEM)).select()}
+    relaxed = rows['adhesion/interface_min']
+    assert relaxed.model == Path(MODEL['path']).name and relaxed.program == 'MACE 0.3.17'
+    energies, _ = relaxation_figures(relaxed)
+    assert energies['data'][-1]['x'][-1] > 1 and relaxation_figures(rows[first_static]) == []
     assert {subject for verdict, subject, _ in findings if verdict == 'not observed'} >= {
         'spin', 'magnetization'}
     result_path = calc_path(run, first_static) / 'result.json'

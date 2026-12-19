@@ -25,6 +25,8 @@ dependencies = [
     'dacite>=1.8.1',
     # Settings in YAML, as in XBulk and XSurf.
     'PyYAML>=6.0',
+    # Web interface of ase.db, for "xinterface view".
+    'flask>=3.0',
 ]
 # Licence still to be decided; third-party licences are listed in NOTICE.
 classifiers = [
@@ -54,6 +56,8 @@ include = ['xinterface*']
 [tool.setuptools.package-data]
 # JSON files that the vendored TribChem code reads next to its modules.
 'xinterface.vendored' = ['**/*.json']
+# Pages of "xinterface view".
+'xinterface.database' = ['templates/**/*.html', 'static/*']
 
 [tool.pytest.ini_options]
 testpaths = ['tests']

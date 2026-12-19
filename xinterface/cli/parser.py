@@ -33,6 +33,8 @@ COMMANDS = [
     ('resolve-submission', 'xinterface.cli.resolve'),
     ('clear-refusal', 'xinterface.cli.refusal'),
     ('release-claim', 'xinterface.cli.release'),
+    ('database', 'xinterface.cli.database'),
+    ('view', 'xinterface.cli.view'),
 ]
 
 

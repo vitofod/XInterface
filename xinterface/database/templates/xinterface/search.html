@@ -1,0 +1,23 @@
+{% extends 'ase/db/templates/search.html' %}
+
+{% block title %}{{ project.title }}: structures{% endblock %}
+{% block head %}{% include 'xinterface/head.html' %}{{ super() }}
+<script>
+function show(query) {
+  document.getElementById('formula-result').value = query;
+  update_table({{ session_id }}, 'query', '0');
+}
+</script>
+{% endblock %}
+{% block navbar %}{% include 'xinterface/navbar.html' %}{% endblock %}
+{% block contenttitle %}<h1>Structures of {{ project.title }}</h1>{% endblock %}
+
+{% block search %}
+<div class="mx-2">
+  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="show('')">all</button>
+  {% for step, state in project.progress().items() if state.calcs %}
+  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="show('step={{ step }}')">{{ step }} ({{ state.calcs|length }})</button>
+  {% endfor %}
+  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="show('step!=match,status!=completed')">not completed</button>
+</div>
+{% endblock %}
