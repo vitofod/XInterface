@@ -3,7 +3,7 @@
 
 """Contract of the engines that run the calculations of a workflow.
 
-One engine runs every calculation of a run, the one of ``[interface] engine``
+One engine runs every calculation of a run, the one of ``interface.engine``
 (``Settings.engine``): energies of different engines are never combined. The engines are
 ``'qe'`` (pw.x, one command per calculation) and ``'mlip-torchsim'`` (an MLIP evaluated by
 TorchSim on one GPU, one command for the calculations of a group of jobs).

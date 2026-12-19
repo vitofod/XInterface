@@ -18,7 +18,7 @@ to an isolated e3nn reference in double precision for ASE, TorchSim and a large 
 Run and report it like the functional check, in its own folder.
 
 ``prepare`` reads the calculations of ``RUN``, a run of the workflow with
-``[interface] engine = "mlip-torchsim"`` whose steps ``pes`` and ``pes_scf`` are prepared,
+``interface.engine`` ``mlip-torchsim`` whose steps ``pes`` and ``pes_scf`` are prepared,
 and writes in ``OUT`` (a new folder) the cases below, each calculation in a folder of its own
 with its ``job.json`` and ``structure_in.extxyz``, as the executors read them. ``PYTHON`` is
 the Python of the environment of the MLIP. Nothing of ``RUN`` is changed.
@@ -35,7 +35,7 @@ the Python of the environment of the MLIP. Nothing of ``RUN`` is changed.
 ``oom``
     Copies of the first structure of ``pes_scf``, repeated in the plane, in one batch without
     ``max_atoms``: more atoms than the GPU holds, so that the executor halves the calls.
-``d3_batch``, ``d3_sequence`` (only for a run with ``[mlip.dispersion]``)
+``d3_batch``, ``d3_sequence`` (only for a run with ``mlip.dispersion``)
     The single points of ``sp_batch`` with the model plus DFT-D3, every calculation at once and
     one at a time. The cases above run the model without D3, which ASE has not: D3 is checked
     against the same model without it, not against another implementation of D3. The
@@ -94,7 +94,6 @@ import math
 import re
 import shlex
 import sys
-import tomllib
 import warnings
 from pathlib import Path
 
@@ -106,11 +105,12 @@ sys.path.insert(0, str(HERE))
 from qe_check import VERDICTS, Findings  # noqa: E402
 
 from xinterface.cli.run import RunError, load_run, system_name  # noqa: E402
+from xinterface.core.settings.yaml_file import read_yaml  # noqa: E402
 from xinterface.core.structures import extxyz_text, read_extxyz_text  # noqa: E402
 from xinterface.core.structures.model import IF_POS  # noqa: E402
 from xinterface.engines.mlip import ase_job, torchsim_job  # noqa: E402
 from xinterface.engines.mlip.ase_run import (CUEQ_METHOD, RESULT_FILE, STRUCTURE_FILE,
-                                               cueq_packages, file_sha256)  # noqa: E402
+                                             cueq_packages, file_sha256)  # noqa: E402
 from xinterface.execution.layout import system_dir  # noqa: E402
 
 ENGINE = 'mlip-torchsim'
@@ -124,7 +124,7 @@ SP_CASES = ('sp_ase', 'sp_batch', 'sp_sequence')
 RELAX_CASES = ('relax_batch', 'relax_sequence')
 CASES = (*SP_CASES, *RELAX_CASES, 'oom')
 BENCHMARKS = ('ase', 'torchsim', 'large')
-# The single points with D3, prepared for a run with [mlip.dispersion].
+# The single points with D3, prepared for a run with mlip.dispersion.
 D3_CASES = ('d3_batch', 'd3_sequence')
 FALLBACK_SUFFIX = '__fallback'
 # The diagnostic on the geometries relaxed by pw.x: its folder and the reference of each one.
@@ -275,7 +275,7 @@ def qe_geometry_calcs(qe_run, mlip_document, job):
 
     engine, qe_document, sdir = read_run(qe_run)
     if engine != 'qe':
-        raise RunError(f'{qe_run}: [interface] engine = {engine!r}, not "qe"')
+        raise RunError(f'{qe_run}: interface.engine is {engine}, not qe')
     mismatch = interface_mismatch(qe_document, mlip_document)
     if mismatch:
         raise RunError(f'{qe_run}: not the interface of the run ({mismatch})')
@@ -424,7 +424,7 @@ def prepare(args):
     run_dir, out = Path(args.run).resolve(), Path(args.out).resolve()
     settings = load_run(run_dir)
     if settings.interface.engine != ENGINE:
-        raise RunError(f'{run_dir}: [interface] engine = {settings.interface.engine!r}: the '
+        raise RunError(f'{run_dir}: interface.engine is {settings.interface.engine}: the '
                        f'check needs a run with {ENGINE!r}')
     # The cases of the protocol run the model without D3, which the ASE reference has not; the
     # cases of D3 and the diagnostic on the geometries of pw.x run the model of the run, D3
@@ -631,7 +631,7 @@ def check_environment(rep):
     missing = sum(1 for o in observed if o.get('head') is None)
     text = (f'head {", ".join(used) or "none"} of the heads {", ".join(heads) or "none"} '
             f'({len(observed) - missing} of {len(observed)} calculations); head written in '
-            f'[mlip] kwargs: {requested if requested is not None else "none"}')
+            f'mlip.kwargs: {requested if requested is not None else "none"}')
     wrong = requested is not None and used not in ([], [requested])
     verdict = 'PROBLEM' if len(used) > 1 or len(heads) > 1 or wrong \
         else 'not observed' if missing else 'ok'
@@ -1050,6 +1050,17 @@ def report(args):
 
 # --- compare -------------------------------------------------------------------------------
 
+def run_settings(run):
+    """Settings of a run as they are written: ``config.yaml``, or the ``config.toml`` of a run
+    made before the settings were in YAML."""
+    run_dir = Path(run).resolve()
+    if (run_dir / 'config.yaml').is_file():
+        return read_yaml(run_dir / 'config.yaml')
+    import tomllib
+
+    return tomllib.loads((run_dir / 'config.toml').read_text(encoding='utf-8'))
+
+
 def read_run(run):
     """Engine, document of the system and folder of the system of a run.
 
@@ -1057,8 +1068,7 @@ def read_run(run):
     earlier version of the package may have keys that this version refuses.
     """
     run_dir = Path(run).resolve()
-    with open(run_dir / 'config.toml', 'rb') as stream:
-        engine = tomllib.load(stream).get('interface', {}).get('engine', 'qe')
+    engine = run_settings(run_dir).get('interface', {}).get('engine', 'qe')
     found = sorted(run_dir.glob('systems/*/system.json'))
     if len(found) != 1:
         raise RunError(f'{run_dir}: {len(found)} systems/*/system.json, one expected')
@@ -1067,11 +1077,10 @@ def read_run(run):
 
 
 def shear_tolerance(run):
-    """``tol`` of the string method of a run (``[interface.shear.mep]``), the default if unset."""
+    """``tol`` of the string method of a run (``interface.shear.mep``), the default if unset."""
     from xinterface.core.settings.schema import SHEAR_MEP
 
-    with open(Path(run).resolve() / 'config.toml', 'rb') as stream:
-        mep = tomllib.load(stream).get('interface', {}).get('shear', {}).get('mep', {})
+    mep = run_settings(run).get('interface', {}).get('shear', {}).get('mep', {})
     return float(mep.get('tol', SHEAR_MEP['tol']))
 
 
@@ -1452,7 +1461,7 @@ def main(argv=None):
     sub = parser.add_subparsers(dest='command', required=True)
     p = sub.add_parser('prepare', help='write the cases of the check from the calculations of '
                        'a run with the MLIP (login node)')
-    p.add_argument('run', help='folder of a run with [interface] engine = "mlip-torchsim", '
+    p.add_argument('run', help='folder of a run with engine: mlip-torchsim, '
                    'its steps pes and pes_scf prepared')
     p.add_argument('out', help='new folder of the check')
     p.add_argument('--copies', type=int, default=1, help='copies of each single point and '

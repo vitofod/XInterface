@@ -193,7 +193,7 @@ def test_a_run_made_before_the_tables_and_figures_of_the_steps(run):
 def test_a_step_not_current_is_never_taken_for_a_run_made_before(run):
     # The fit changed after the run: the entries of ppes are not current. A file of the step
     # missing too must not make it pass for a run made before the files were written.
-    edit_config(run, 'fit = "none"', 'fit = "uber"')
+    edit_config(run, 'fit: none', 'fit: uber')
     next((sdir(run) / 'ppes').glob('*.png')).unlink()
     verdict, text = verdicts(run)['steps']
     assert verdict == 'not observed'

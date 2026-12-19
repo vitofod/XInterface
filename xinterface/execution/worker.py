@@ -127,12 +127,12 @@ from ase.io.espresso import read_fortran_namelist
 
 from xinterface.core.settings.schema import RELAUNCH_KEYS
 from xinterface.core.store import (Attempt, AttemptFile, DensityRun, Status, file_digest,
-                                      read_record, write_record)
+                                   read_record, write_record)
 from xinterface.engines.base import adapter
 from xinterface.engines.qe.ppi import PROGRAM as PP_PROGRAM
 from xinterface.engines.qe.results import Parsed
 from xinterface.engines.qe.status import (CALCULATIONS, PwOutputError, read_pw_status,
-                                             record_status, version_warning)
+                                          record_status, version_warning)
 
 from .jobs import read_manifest
 from .layout import (CLAIM_FILE, DENSITY_FILE, INPUT_FILE, OUTPUT_FILE, PP_INPUT_FILE,

@@ -176,23 +176,23 @@ class JobManager:
         Scheduler of the jobs.
     report_wait : int
         Seconds after its registration during which a job not reported by the
-        scheduler is still waiting (``job_report_wait`` of ``[execution]``).
+        scheduler is still waiting (``cluster.job_report_wait``).
     now : callable or None, optional
         Current time, as an aware ``datetime.datetime``; the local time by
         default.
     submit_options : callable or None, optional
         Function of the name of a step that gives the options of the command
-        that submits its jobs (``ExecutionParams.options_of``); no option by
+        that submits its jobs (``ClusterParams.options_of``); no option by
         default.
     max_jobs : int or None, optional
         Most jobs of the run in the scheduler at the same time, waiting or
-        running (``max_jobs`` of ``[execution]``): ``submit`` leaves the others
+        running (``cluster.max_jobs``): ``submit`` leaves the others
         for a later call. A submission of outcome not known takes a place
         until it is resolved. None: no limit.
     step_jobs : callable or None, optional
         Function of the name of a step that gives the most jobs of its
         calculations in the scheduler at the same time, or None for no limit
-        (``ExecutionParams.groups_of``: the workers asked for the step). The
+        (``ClusterParams.groups_of``: the workers asked for the step). The
         groups of a step written later, as those of the relaunches, wait as
         with ``max_jobs`` until jobs of the step end; the groups of an
         analysis are not limited. No limit by default.
@@ -308,7 +308,7 @@ class JobManager:
         name : str
             Name of the group.
         count : int
-            Number of workers asked for (``groups`` of ``[execution]``); at
+            Number of workers asked for (``cluster.groups``); at
             most one job per calculation of the group is planned, and one
             for an analysis.
 
@@ -780,7 +780,7 @@ class JobManager:
         ----------
         interval : int
             Seconds between two cycles (``polling_interval`` of
-            ``[execution]``).
+            ``cluster``).
         sleep : callable, optional
             Function waiting a number of seconds.
         max_cycles : int or None, optional

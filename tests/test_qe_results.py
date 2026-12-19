@@ -18,7 +18,7 @@ from xinterface.core import store
 from xinterface.core.structures.readers import read_extxyz_text
 from xinterface.engines.qe import results as qe
 from xinterface.engines.qe.results import (PwOutputError, PwSpecies, parse_output, pw_values,
-                                              read_pw_values)
+                                           read_pw_values)
 from xinterface.engines.qe.status import pw_status
 
 from pwo_helpers import (MD5_FE, MD5_H, PSEUDO_DIR, SPECIES, JOB_DONE, header, pw_output,

@@ -1,9 +1,10 @@
 # Author: Vito Foderà
 # Created: 2026-10-22
 
-"""TOML settings loaded into dataclasses and validated.
+"""YAML settings loaded into dataclasses and validated.
 
-See ``schema.py`` for the tables and ``loader.py`` for the reading.
+See ``schema.py`` for the sections, ``loader.py`` for their conversion and
+``yaml_file.py`` for the reading of the file.
 """
 
 from .loader import load_settings, settings_from_dict, validate

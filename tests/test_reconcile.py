@@ -24,7 +24,7 @@ from xinterface.execution import layout
 from xinterface.execution.archive import archive_attempt
 from xinterface.execution.jobs import Launch
 from xinterface.execution.reconcile import (CalcState, LaunchError, Reconciler,
-                                               attempt_outcome, launch_for)
+                                            attempt_outcome, launch_for)
 from xinterface.execution.scheduler import JobScheduler, JobSchedulerError
 
 
@@ -249,7 +249,7 @@ def test_c_bands_needs_the_user_with_smearing_and_band_advice(run):
     assert state.state == 'manual'
     assert 'c_bands (1): too many bands are not converged' in state.reason
     assert 'larger smearing (degauss) and more bands (nbnd)' in state.reason
-    assert '[namelists.SYSTEM]' in state.reason
+    assert 'qe.system of config.yaml' in state.reason
 
 
 def test_error_of_pw_seen_by_the_worker_and_archived(run):

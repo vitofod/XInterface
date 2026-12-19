@@ -646,7 +646,7 @@ def observed_version(printed, expected):
     printed : str
         Version printed (``PwValues.version``).
     expected : str or None
-        Version expected (``[qe] version``), ``major.minor`` or
+        Version expected (``qe.version``), ``major.minor`` or
         ``major.minor.patch``.
 
     Returns

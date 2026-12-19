@@ -30,7 +30,7 @@ coordination numbers, elements 1-94, atomic units), which neither TorchSim nor i
 the Grimme group, downloaded from the site of the group (MD5 of the archive checked) or read
 from a local copy, and saves them with ``torch.save`` as a dictionary of tensors (``rcov``,
 ``r4r2``, ``c6ab``, ``cn_ref``). The executor of batches (``torchsim_run.py``) reads the file
-named by ``[mlip.dispersion] parameters``.
+named by ``mlip.dispersion.parameters``.
 
 A script of the Python environment of the MLIP (it needs ``torch`` and ``numpy``), run once on
 a machine that can reach the internet, e.g. the login node of the cluster::

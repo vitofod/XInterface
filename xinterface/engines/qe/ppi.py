@@ -27,7 +27,7 @@ Which values of ``disk_io`` leave no charge density depends on the release
 of pw.x: ``'nowf'`` and ``'none'`` in QE 7.1 and 7.2, ``'minimal'`` and
 ``'none'`` in QE 7.3, where ``'nowf'`` writes it (``NO_DENSITY_DISK_IO``).
 ``disk_io_problem`` tells whether the ``&CONTROL`` of the settings has one of
-the values of the expected release (``[qe] version``), compared as pw.x
+the values of the expected release (``qe.version``), compared as pw.x
 compares it (the string as written, trailing blanks dropped, upper and lower
 case apart). Without a version, or with a release not in the table, all of
 them are refused, as some release in the table writes no charge density with
@@ -113,7 +113,7 @@ def no_density_disk_io(version):
     Parameters
     ----------
     version : str or None
-        Expected version of pw.x (``[qe] version``): ``major.minor`` or
+        Expected version of pw.x (``qe.version``): ``major.minor`` or
         ``major.minor.patch``.
 
     Returns
@@ -136,9 +136,9 @@ def disk_io_problem(control, version=None):
     Parameters
     ----------
     control : dict
-        Keys and values of ``[namelists.CONTROL]``, as written.
+        Keys and values of ``qe.control``, as written.
     version : str or None
-        Expected version of pw.x (``[qe] version``), which chooses the values
+        Expected version of pw.x (``qe.version``), which chooses the values
         (``no_density_disk_io``).
 
     Returns
@@ -160,9 +160,9 @@ def disk_io_problem(control, version=None):
                               for r, v in NO_DENSITY_DISK_IO.items())
             given = 'not given' if version is None else \
                 f'{version!r}, not one of {", ".join(NO_DENSITY_DISK_IO)}'
-            return (f'{key} = {value!r}: with [qe] version {given}, disk_io = {listed} are '
+            return (f'{key} = {value!r}: with qe.version {given}, disk_io = {listed} are '
                     f'refused, as pw.x writes no charge density with them in some release '
-                    f'({known}), and pp.x reads it; give [qe] version')
+                    f'({known}), and pp.x reads it; give qe.version')
     return None
 
 

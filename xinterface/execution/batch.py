@@ -295,7 +295,7 @@ def run_batch(worker):
                                executable='/bin/bash').returncode
     logger.info('Executor of %s ended with exit code %d', launch_dir, exit_code)
     if exit_code in NOT_STARTED_EXIT_CODES:
-        logger.error('The executor did not start (%s): check run_command of [execution]; '
+        logger.error('The executor did not start (%s): check cluster.run_command; '
                      'the error of bash is in %s', NOT_STARTED_EXIT_CODES[exit_code],
                      launch_dir / engine.BATCH_LOG_FILE)
     ended = _now()

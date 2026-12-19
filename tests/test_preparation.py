@@ -6,7 +6,7 @@
 ``xinterface.engines.qe.prepare``, ``execution/preparation.py`` and
 ``execution/replacement.py``, and the replacement through the orchestrator.
 The calculations are pw.x calculations of the workflows, made from the
-settings of ``tests/data/qe/example_relax.toml`` (illustrative values, an
+settings of ``tests/data/qe/example_relax.yaml`` (illustrative values, an
 expected checksum given) and a small carbon slab. No scheduler is called and
 pw.x never runs: jobs and workers are simulated as in ``run_helpers``.
 """
@@ -25,32 +25,33 @@ from pymatgen.io.vasp.inputs import Kpoints
 
 from cli_helpers import SYSTEM as CLI_SYSTEM
 from cli_helpers import write_run
-from run_helpers import SCF_DONE, SYSTEM, Run
+from run_helpers import JOBSCRIPT, SCF_DONE, SYSTEM, Run
 from xinterface.cli.main import main
 from xinterface.core import store
 from xinterface.core import structures as st
 from xinterface.core.settings import SettingsError, load_settings
-from xinterface.core.settings.schema import (WALLTIME_STEPS, ExecutionParams, QEParams,
-                                                StepJobsParams)
+from xinterface.core.settings.schema import (WALLTIME_STEPS, ClusterParams, StepJobsParams,
+                                             StepsJobsParams)
 from xinterface.core.guard import NotOnHPCError
 from xinterface.engines.qe.prepare import input_differences, single_input, with_resources
 from xinterface.execution import layout
 from xinterface.execution import orchestrator as orchestrator_module
 from xinterface.execution import preparation
 from xinterface.execution.jobs import (MANIFEST_FILE, WITHDRAWN_FILE, Launch, Manifest,
-                                          read_manifest, write_job)
+                                       read_manifest, write_job)
 from xinterface.execution.orchestrator import Orchestrator, OrchestratorError, Step
 from xinterface.execution.preparation import (PreparationError, ReplacementError,
-                                                 check_calculations, prepare_calculations,
-                                                 workflow_calculation)
+                                              check_calculations, prepare_calculations,
+                                              workflow_calculation)
 from xinterface.execution.reconcile import LaunchError, launch_for, read_groups
 from xinterface.execution.replacement import retired_launches, unfinished
 from xinterface.workflows.interface import registry
 
 DATA = Path(__file__).resolve().parent / 'data' / 'qe'
-EXECUTION = ExecutionParams(scheduler='slurm', jobscript='job.sh', run_command='pw.x', groups=2,
-                            polling_interval=300, max_seconds_margin=60,
-                            **{step: StepJobsParams(walltime='01:00:00') for step in WALLTIME_STEPS})
+EXECUTION = ClusterParams(scheduler='slurm', run_command='pw.x', calculations=JOBSCRIPT, groups=2,
+                          polling_interval=300, max_seconds_margin=60,
+                          steps=StepsJobsParams(**{step: StepJobsParams(walltime='01:00:00')
+                                                   for step in WALLTIME_STEPS}))
 SLAB = Structure(Lattice.hexagonal(2.46, 20.0), ['C', 'C'],
                  [[0, 0, 0.5], [1 / 3, 2 / 3, 0.5]])
 KPOINTS = Kpoints.gamma_automatic((4, 4, 1))
@@ -64,10 +65,10 @@ def example_settings(tmp_path):
 
     The keys that the workflows set for each calculation are left out.
     """
-    settings = load_settings(DATA / 'example_relax.toml')
+    settings = load_settings(DATA / 'example_relax.yaml')
     for key in ('calculation', 'title', 'prefix', 'restart_mode', 'outdir'):
-        del settings.namelists.CONTROL[key]
-    settings.qe = QEParams('7.2')
+        del settings.qe.control[key]
+    settings.qe.version = '7.2'
     return settings
 
 
@@ -123,7 +124,7 @@ def first_attempt(run, taken=(AA,)):
 
 
 def change_ecutwfc(settings):
-    settings.namelists.SYSTEM['ecutwfc'] = 50.0
+    settings.qe.system['ecutwfc'] = 50.0
 
 
 # --- the calculation prepared -----------------------------------------------------------
@@ -135,11 +136,11 @@ def test_input_differences():
     new = kept.replace('= 300', '= 3600').replace('0.3', '0.4')
     difference = input_differences(kept, new)
     assert difference.kind == 'attempt'
-    assert difference.messages() == ('namelists.CONTROL.max_seconds: requested 3600, kept 300',
-                                     'namelists.ELECTRONS.mixing_beta: requested 0.4, kept 0.3')
+    assert difference.messages() == ('qe.control.max_seconds: requested 3600, kept 300',
+                                     'qe.electrons.mixing_beta: requested 0.4, kept 0.3')
     added = kept.replace('/\nK_POINTS', '   electron_maxstep = 200\n/\nK_POINTS')
     assert input_differences(kept, added).messages() == \
-        ('namelists.ELECTRONS.electron_maxstep: requested 200, kept absent',)
+        ('qe.electrons.electron_maxstep: requested 200, kept absent',)
     assert input_differences(kept, kept.replace('.true.', '.false.')).kind == 'other'
     assert input_differences(kept, kept.replace('gamma', 'automatic')).kind == 'other'
 
@@ -187,9 +188,9 @@ def test_changes_of_the_settings_logged(run, settings, caplog):
     with caplog.at_level(logging.WARNING, logger='xinterface'):
         prepare_calculations(run.dir, SYSTEM, calcs(settings, ('aa',)))
     lines = [r.getMessage() for r in caplog.records]
-    assert any(line.startswith(f'{SYSTEM}/{AA}: namelists.CONTROL.nstep = 150 written as 1')
+    assert any(line.startswith(f'{SYSTEM}/{AA}: qe.control.nstep = 150 written as 1')
                for line in lines)
-    assert any(line.startswith(f'{SYSTEM}/{AA}: namelists.IONS (') for line in lines)
+    assert any(line.startswith(f'{SYSTEM}/{AA}: qe.ions (') for line in lines)
     caplog.clear()
     with caplog.at_level(logging.WARNING, logger='xinterface'):
         prepare_calculations(run.dir, SYSTEM, calcs(settings, ('aa',)))
@@ -217,13 +218,13 @@ def test_interrupted_preparation_written_again(run, settings):
 def test_attempt_and_resource_keys_kept_with_their_values(run, settings, caplog):
     prepare_calculations(run.dir, SYSTEM, calcs(settings))
     before = run.files(AA)
-    settings.namelists.CONTROL['max_seconds'] = 3600
-    settings.namelists.ELECTRONS['mixing_beta'] = 0.5
+    settings.qe.control['max_seconds'] = 3600
+    settings.qe.electrons['mixing_beta'] = 0.5
     checks = check_calculations(run.dir, SYSTEM, calcs(settings))
     assert [c.kind for c in checks] == ['kept', 'kept']
     assert checks[0].warnings == (
-        'input.pwi: namelists.CONTROL.max_seconds: requested 3600, kept 84600',
-        'input.pwi: namelists.ELECTRONS.mixing_beta: requested 0.5, kept 0.3')
+        'input.pwi: qe.control.max_seconds: requested 3600, kept 84600',
+        'input.pwi: qe.electrons.mixing_beta: requested 0.5, kept 0.3')
     with caplog.at_level(logging.WARNING, logger='xinterface'):
         prepare_calculations(run.dir, SYSTEM, calcs(settings), step='pes')
     assert run.files(AA) == before
@@ -305,7 +306,7 @@ def density_calc(settings, label='aa', calc_type='slab_from_scratch'):
 
 @pytest.fixture
 def density_settings(settings):
-    settings.execution = dataclasses.replace(EXECUTION, pp_command='mpirun -np 4 pp.x')
+    settings.cluster = dataclasses.replace(EXECUTION, pp_command='mpirun -np 4 pp.x')
     return settings
 
 
@@ -360,10 +361,10 @@ def test_interrupted_preparation_with_pp_input(run, density_settings):
 
 @pytest.mark.parametrize('value', ['nowf', 'none', 'nowf  '])
 def test_disk_io_without_charge_density_refused_only_with_the_density(density_settings, value):
-    density_settings.namelists.CONTROL['disk_io'] = value
+    density_settings.qe.control['disk_io'] = value
     with pytest.raises(SettingsError) as error:
         density_calc(density_settings)
-    assert error.value.path == 'namelists.CONTROL'
+    assert error.value.path == 'qe.control'
     assert f"pes_scf/aa gives the charge density: disk_io = {value!r}: pw.x of QE 7.2 " \
            "writes no charge density" in error.value.message
     # A calculation without the density is written as given.
@@ -375,7 +376,7 @@ def test_disk_io_without_charge_density_refused_only_with_the_density(density_se
     ('7.2', 'minimal', False), (None, 'nowf', True), (None, 'minimal', True)])
 def test_disk_io_checked_for_the_expected_version(density_settings, version, value, refused):
     density_settings.qe = dataclasses.replace(density_settings.qe, version=version)
-    density_settings.namelists.CONTROL['disk_io'] = value
+    density_settings.qe.control['disk_io'] = value
     if refused:
         with pytest.raises(SettingsError, match=f'disk_io = {value!r}'):
             density_calc(density_settings)
@@ -386,25 +387,25 @@ def test_disk_io_checked_for_the_expected_version(density_settings, version, val
 @pytest.mark.parametrize('key, value', [('disk_io', 'NOWF'), ('disk_io', ' nowf'),
                                         ('disk_io', 'minimal'), ('DISK_IO', 'low')])
 def test_disk_io_that_writes_the_density_passes_as_written(density_settings, key, value):
-    del density_settings.namelists.CONTROL['disk_io']
-    density_settings.namelists.CONTROL[key] = value
+    del density_settings.qe.control['disk_io']
+    density_settings.qe.control[key] = value
     assert f"{key:16} = '{value}'" in density_calc(density_settings).input_text
 
 
 def test_disk_io_spelled_in_upper_case_is_checked(density_settings):
-    del density_settings.namelists.CONTROL['disk_io']
-    density_settings.namelists.CONTROL['DISK_IO'] = 'none'
+    del density_settings.qe.control['disk_io']
+    density_settings.qe.control['DISK_IO'] = 'none'
     with pytest.raises(SettingsError, match="DISK_IO = 'none'"):
         density_calc(density_settings)
 
 
 def test_pp_command_required_for_the_charge_density(settings):
-    assert settings.execution is None
+    assert settings.cluster is None
     with pytest.raises(SettingsError) as error:
         density_calc(settings)
-    assert error.value.path == 'execution.pp_command'
+    assert error.value.path == 'cluster.pp_command'
     assert 'required: pes_scf/aa gives the charge density' in error.value.message
-    settings.execution = EXECUTION
+    settings.cluster = EXECUTION
     with pytest.raises(SettingsError, match='required'):
         density_calc(settings)
     assert calcs(settings, ('aa',))[0].pp_input_text is None
@@ -470,17 +471,17 @@ def test_prepare_and_replace_from_the_command_line(tmp_path, settings, monkeypat
     assert journal['command'] == f'xinterface prepare pes --replace -r {run_dir}'
     log = (run_dir / 'cli.log').read_text()
     assert f'{CLI_SYSTEM}/{AA}: directory moved to {folder / "pes_scf" / "aa"}' in log
-    assert 'namelists.CONTROL.nstep = 150 written as 1' in log
+    assert 'qe.control.nstep = 150 written as 1' in log
 
 
 def test_replace_also_the_calculations_kept(run, settings):
     orch = orchestrator(run, PesStep(settings))
     orch.prepare_step(SYSTEM, 'pes')
-    settings.namelists.CONTROL['max_seconds'] = 3600
+    settings.qe.control['max_seconds'] = 3600
     _, replacement = orch.replace_step(SYSTEM, 'pes')
     assert set(replacement.calculations) == {AA, AB}
     assert replacement.calculations[AA]['reasons'] == \
-        ['input.pwi: namelists.CONTROL.max_seconds: requested 3600, kept 84600']
+        ['input.pwi: qe.control.max_seconds: requested 3600, kept 84600']
     assert 'max_seconds      = 3600' in (run.path(AA) / layout.INPUT_FILE).read_text()
 
 
@@ -732,9 +733,8 @@ def test_with_resources_takes_only_the_keys_of_the_resources():
     assert text == ("&CONTROL\n   pseudo_dir       = '/new'\n   tprnfor          = .true.\n"
                     "   wfcdir           = 'WFC'\n/\n&ELECTRONS\n   mixing_beta      = 0.3\n/\n"
                     "K_POINTS gamma\n")
-    assert keys == (('namelists.CONTROL.pseudo_dir', "'old'", "'/new'"),
-                    ('namelists.CONTROL.title', "'x'", None),
-                    ('namelists.CONTROL.wfcdir', None, "'WFC'"))
+    assert keys == (('pseudo_dir', "'old'", "'/new'"), ('qe.control.title', "'x'", None),
+                    ('qe.control.wfcdir', None, "'WFC'"))
     assert with_resources(kept, kept) == (kept, ())
 
 
@@ -742,15 +742,15 @@ def test_update_resources_writes_the_resources_of_the_settings(run, settings, ca
     prepare_calculations(run.dir, SYSTEM, calcs(settings), step='pes')
     path = run.path(AA) / layout.INPUT_FILE
     path.write_text(path.read_text().replace('mixing_beta      = 0.3', 'mixing_beta      = 0.4'))
-    settings.namelists.CONTROL['pseudo_dir'] = '/leonardo/PSEUDO'
+    settings.pseudo_dir = '/other/PSEUDO'
     new = calcs(settings)
     with caplog.at_level(logging.INFO, logger='xinterface'):
         keys = preparation.update_resources(run.dir, SYSTEM, new[0])
-    assert keys == (('namelists.CONTROL.pseudo_dir', "'path/to/PSEUDO'", "'/leonardo/PSEUDO'"),)
+    assert keys == (('pseudo_dir', "'/path/to/PSEUDO'", "'/other/PSEUDO'"),)
     text = path.read_text()
-    assert f"{'pseudo_dir':16} = '/leonardo/PSEUDO'" in text and 'mixing_beta      = 0.4' in text
-    assert (f"{SYSTEM}/{AA}: input.pwi: namelists.CONTROL.pseudo_dir = '/leonardo/PSEUDO' from "
-            "the settings, was 'path/to/PSEUDO'") in caplog.text
+    assert f"{'pseudo_dir':16} = '/other/PSEUDO'" in text and 'mixing_beta      = 0.4' in text
+    assert (f"{SYSTEM}/{AA}: input.pwi: pseudo_dir = '/other/PSEUDO' from the settings, was "
+            "'/path/to/PSEUDO'") in caplog.text
     assert run.record(AA).fingerprint == new[0].record.fingerprint
     # An input that differs from the settings elsewhere is left as it is.
     change_ecutwfc(settings)
@@ -763,7 +763,7 @@ def test_relaunch_takes_the_resources_of_the_settings(run, settings, caplog):
     orch = orchestrator(run, PesStep(settings))
     orch.prepare_step(SYSTEM, 'pes')
     first_attempt(run)  # aa completed, its output not parsed: its results cannot be used
-    settings.namelists.CONTROL['pseudo_dir'] = '/leonardo/PSEUDO'
+    settings.pseudo_dir = '/other/PSEUDO'
     assert kinds(run, settings) == {AA: 'kept', AB: 'kept'}
     with caplog.at_level(logging.INFO, logger='xinterface'):
         group, _, left = orch.relaunch_step(SYSTEM, 'pes')
@@ -774,7 +774,7 @@ def test_relaunch_takes_the_resources_of_the_settings(run, settings, caplog):
                                                      (AB, 1, 'initial', False)] and left == {}
     assert 'from scratch: attempt 1 completed, its output not parsed' in caplog.text
     for calc_id in (AA, AB):
-        assert f"{'pseudo_dir':16} = '/leonardo/PSEUDO'" in \
+        assert f"{'pseudo_dir':16} = '/other/PSEUDO'" in \
             (run.path(calc_id) / layout.INPUT_FILE).read_text()
     # As the settings give them now, as a preparation tells.
     assert kinds(run, settings) == {AA: 'current', AB: 'current'}
@@ -869,12 +869,12 @@ def test_preparation_interrupted_after_the_replacement(run, settings, monkeypatc
 
 def copy_example(tmp_path, **changes):
     """The settings of the example and its structure file, in ``tmp_path``; ``changes``
-    replace lines of the TOML (``old=new``)."""
-    text = (DATA / 'example_relax.toml').read_text(encoding='utf-8')
+    replace parts of its text (``old, new``)."""
+    text = (DATA / 'example_relax.yaml').read_text(encoding='utf-8')
     for old, new in changes.values():
         assert old in text
         text = text.replace(old, new)
-    path = tmp_path / 'single.toml'
+    path = tmp_path / 'single.yaml'
     path.write_text(text, encoding='utf-8')
     (tmp_path / 'example_relax.pwi').write_bytes((DATA / 'example_relax.pwi').read_bytes())
     return path
@@ -903,11 +903,11 @@ def test_gen_writes_the_input_and_the_extxyz_that_matches_it(tmp_path, capsys):
 
 
 def test_gen_prints_the_changes_of_an_scf(tmp_path, capsys):
-    path = copy_example(tmp_path, calculation=('calculation = "relax"', 'calculation = "scf"'))
+    path = copy_example(tmp_path, calculation=('calculation: relax', 'calculation: scf'))
     assert main(['gen', str(path)]) == 0
     err = capsys.readouterr().err
-    assert 'Warning: namelists.CONTROL.nstep = 150 written as 1' in err
-    assert 'Warning: namelists.IONS (ion_dynamics) not written' in err
+    assert 'Warning: qe.control.nstep = 150 written as 1' in err
+    assert 'Warning: qe.ions (ion_dynamics) not written' in err
     assert '&IONS' not in (tmp_path / 'input.pwi').read_text()
 
 
@@ -917,32 +917,32 @@ def test_gen_never_overwrites_unless_asked(tmp_path, capsys):
     (tmp_path / 'input.extxyz').write_text('mine')
     pwi = (tmp_path / 'input.pwi').read_bytes()
     assert main(['gen', str(path)]) == 1
-    assert 'already exist and [generation].overwrite is false' in capsys.readouterr().err
+    assert 'already exist and generation.overwrite is false' in capsys.readouterr().err
     assert (tmp_path / 'input.extxyz').read_text() == 'mine'
     assert (tmp_path / 'input.pwi').read_bytes() == pwi
-    path = copy_example(tmp_path, overwrite=('overwrite = false', 'overwrite = true'),
-                        name=('file_prefix = "input.pwi"', 'file_prefix = "C6.in"'))
+    path = copy_example(tmp_path, overwrite=('overwrite: false', 'overwrite: true'),
+                        name=('file_prefix: input.pwi', 'file_prefix: C6.in'))
     assert main(['gen', str(path)]) == 0
     assert (tmp_path / 'C6.in').read_bytes() == pwi and (tmp_path / 'C6.extxyz').is_file()
-    assert main(['gen', str(path)]) == 0  # overwrite = true
+    assert main(['gen', str(path)]) == 0  # overwrite: true
 
 
 def test_gen_without_generation_takes_its_defaults(tmp_path, capsys):
-    path = copy_example(tmp_path, table=('[generation]\nfile_prefix = "input.pwi"\n'
-                                         'overwrite = false\n', ''))
-    assert '[generation]' not in path.read_text(encoding='utf-8')
+    path = copy_example(tmp_path, section=('generation:\n  file_prefix: input.pwi\n'
+                                           '  overwrite: false\n', ''))
+    assert 'generation:' not in path.read_text(encoding='utf-8')
     assert main(['gen', str(path)]) == 0
     assert (tmp_path / 'input.pwi').is_file() and (tmp_path / 'input.extxyz').is_file()
-    assert main(['gen', str(path)]) == 1  # overwrite = false
-    assert 'already exist and [generation].overwrite is false' in capsys.readouterr().err
+    assert main(['gen', str(path)]) == 1  # overwrite: false
+    assert 'already exist and generation.overwrite is false' in capsys.readouterr().err
 
 
 def test_gen_refuses_a_workflow_and_placeholders(tmp_path, capsys):
     root = Path(__file__).resolve().parents[1] / 'examples'
-    assert main(['gen', str(root / 'interface.toml')]) == 1
-    assert 'gen needs [structure]' in capsys.readouterr().err
-    template = tmp_path / 'single_input.toml'
-    template.write_bytes((root / 'single_input.toml').read_bytes())
+    assert main(['gen', str(root / 'interface.yaml')]) == 1
+    assert 'gen needs structure' in capsys.readouterr().err
+    template = tmp_path / 'single_input.yaml'
+    template.write_bytes((root / 'single_input.yaml').read_bytes())
     assert main(['gen', str(template)]) == 1
     assert 'structure.file' in capsys.readouterr().err
     assert list(tmp_path.glob('input.*')) == []

@@ -63,7 +63,7 @@ Example:
                                  '"status --calcs"; by default all that can be relaunched')
         parser.add_argument('--groups', type=positive_int, metavar='M',
                             help='jobs (workers) of the new group; by default those of '
-                                 '[execution.<step>], else of [execution]')
+                                 'cluster.steps.<step>, else of cluster')
         parser.add_argument('--from-group', metavar='G',
                             help='group whose launch of the last attempt is taken, when it is '
                                  'not recorded (one calculation, given with --calc)')

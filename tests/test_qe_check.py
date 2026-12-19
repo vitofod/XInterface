@@ -39,7 +39,6 @@ import qe_check  # noqa: E402
 pytestmark = pytest.mark.skipif(os.name != 'posix' or not Path('/bin/bash').exists(),
                                 reason='the worker launches pw.x with /bin/bash')
 
-JOBSCRIPT = '#!/bin/bash\n#SBATCH --time={time}\n#SBATCH --output=job.%j.out\n'
 SYSTEMS = {'Al': 'Al111_Al111', 'Si': 'Si111_Si111'}
 
 
@@ -50,27 +49,23 @@ def machine(tmp_path):
     pseudo.mkdir()
     for name in ('Al.UPF', 'Si.UPF'):
         (pseudo / name).write_text(f'fake {name}\n')
-    (tmp_path / 'job.sh').write_text(JOBSCRIPT)
-    path = tmp_path / 'machine.toml'
-    path.write_text(f'''scheduler = "slurm"
-jobscript = "job.sh"
-run_command = "{sys.executable} {FAKE} pw"
-pp_command = "{sys.executable} {FAKE} pp"
-[qe]
-version = "7.2"
-pseudo_dir = "{pseudo}"
-[species.Al]
-mass = 26.9815
-pseudopotential = "Al.UPF"
-[species.Si]
-mass = 28.085
-pseudopotential = "Si.UPF"
-[k_points]
-kdens = 2.0
-[structures]
-layers = 2
-big_size = [2, 1]
-big_layers = 2
+    path = tmp_path / 'machine.yaml'
+    path.write_text(f'''
+pseudo_dir: {pseudo}
+pseudos: {{Al: Al.UPF, Si: Si.UPF}}
+masses: {{Al: 26.9815}}
+kpoints: {{kdens: 2.0}}
+qe:
+  version: 7.2
+cluster:
+  scheduler: slurm
+  run_command: {sys.executable} {FAKE} pw
+  pp_command: {sys.executable} {FAKE} pp
+  calculations: |
+    #!/bin/bash
+    #SBATCH --time={{time}}
+    #SBATCH --output=job.%j.out
+structures: {{layers: 2, big_size: [2, 1], big_layers: 2}}
 ''')
     return path
 
@@ -166,17 +161,20 @@ def test_write_every_case(machine, tmp_path, capsys, case, count, system):
     plan = json.loads((run / 'qe_check' / 'plan.json').read_text())
     assert plan['case'] == case and plan['system'] == system
     walltime = qe_check.WALLTIMES[case]
-    assert f'#SBATCH --time={qe_check.hms(walltime)}\n' in (run / 'jobscript.sh').read_text()
-    config = (run / 'config.toml').read_text()
-    other = qe_check.OTHER_SPECIES[system]
-    assert config.index(f'label = "{system}"') < config.index(f'label = "{other}"')
+    settings = load_settings(run / 'config.yaml')
+    assert list(settings.pseudos) == [system, qe_check.OTHER_SPECIES[system]]
     if case == 'single':
-        assert '[generation]' in config and (run / 'jobscript.sh').read_text().endswith(
-            'pw -in input.pwi >> output.pwo\n')
+        assert settings.generation.file_prefix == 'input.pwi'
+        jobscript = (run / 'jobscript.sh').read_text()
+        assert jobscript.endswith('pw -in input.pwi >> output.pwo\n')
     else:
+        jobscript = settings.cluster.calculations
         steps = [step for step in plan['steps'] if step in WALLTIME_STEPS]
-        assert steps and load_settings(run / 'config.toml').execution.missing_walltimes(steps) == []
-        assert f'[execution.{steps[0]}]\nwalltime = "{qe_check.hms(walltime)}"' in config
+        assert steps and settings.cluster.missing_walltimes(steps) == []
+        assert settings.cluster.walltime_of(steps[0]) == walltime
+        # The text of the jobscript is written as the machine file gives it.
+        assert '\n  calculations: |\n    #!/bin/bash\n' in (run / 'config.yaml').read_text()
+    assert f'#SBATCH --time={qe_check.hms(walltime)}\n' in jobscript
     assert ((run / 'qe_check' / 'inject' / 'sitecustomize.py').is_file()) == (case == 'claim')
 
 
@@ -186,11 +184,12 @@ def test_write_refuses_an_existing_directory_and_a_jobscript_without_time(machin
     assert qe_check.main(['write', str(machine), str(run), '--case', 'chain', '--system',
                           'Al']) == 1
     assert 'exists: give a new directory' in capsys.readouterr().err
-    (tmp_path / 'job.sh').write_text('#!/bin/bash\n#SBATCH --time=00:10:00\n')
+    text = machine.read_text()
+    machine.write_text(text.replace('{time}', '00:10:00'))
     assert qe_check.main(['write', str(machine), str(tmp_path / 'other'), '--case', 'chain',
                           '--system', 'Al']) == 1
     assert 'no {time}' in capsys.readouterr().err
-    machine.write_text(machine.read_text() + 'unknown = 1\n')
+    machine.write_text(text + 'unknown: 1\n')
     assert qe_check.main(['write', str(machine), str(tmp_path / 'other'), '--case', 'chain',
                           '--system', 'Al']) == 1
     assert 'keys not known: unknown' in capsys.readouterr().err
@@ -347,7 +346,7 @@ def test_empty_claim_released_and_relaunched(machine, tmp_path, monkeypatch, ste
     inject = {'QE_CHECK_EMPTY_CLAIM': str(run / 'qe_check' / 'empty_claim.json'),
               'PYTHONPATH': str(run / 'qe_check' / 'inject')}
     assert f'export QE_CHECK_EMPTY_CLAIM={inject["QE_CHECK_EMPTY_CLAIM"]}' in \
-        (run / 'jobscript.sh').read_text()
+        load_settings(run / 'config.yaml').cluster.calculations
     cluster = Cluster(run, monkeypatch, env=inject)
     system, victim = SYSTEMS['Al'], 'adhesion/victim'
     cluster.orchestrator().run_pass()

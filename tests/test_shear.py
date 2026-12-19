@@ -37,7 +37,7 @@ from xinterface.cli.main import main
 from xinterface.cli.run import build_orchestrator, load_run
 from xinterface.core import store
 from xinterface.core.settings.schema import (SHEAR_MAX_SEED, SHEAR_MIN_POINTS, ShearMepParams,
-                                                ShearParams)
+                                             ShearParams)
 from xinterface.core.store import PrerequisiteError, StoreError, SystemWriter, read_system
 from xinterface.execution import layout
 from xinterface.execution.lock import RunLock
@@ -58,27 +58,27 @@ LEAVES = [('shearstr', f'along_{opt}') for opt in OPTIMIZATIONS]
 
 
 def with_shear(run_dir, delta=None, seed=None, mep=None):
-    """The tables [interface.shear] and [interface.shear.mep] of the example, replaced.
+    """The section ``interface.shear`` of the example, replaced.
 
     ``delta`` is the step of the derivative of the shear strength, ``mep`` the keys of the
     string method (with its own ``delta``).
     """
-    config = run_dir / 'config.toml'
+    config = run_dir / 'config.yaml'
     text = config.read_text(encoding='utf-8')
-    lines = ['[interface.shear]']
-    lines += [f'delta = {delta!r}'] if delta is not None else []
-    lines += [f'seed = {seed!r}'] if seed is not None else []
-    lines += ['[interface.shear.mep]']
-    lines += [f'{key} = {value!r}' for key, value in (mep or {}).items()]
-    start, end = text.index('[interface.shear]'), text.index('[namelists.CONTROL]')
+    lines = ['  shear:']
+    lines += [f'    delta: {delta!r}'] if delta is not None else []
+    lines += [f'    seed: {seed!r}'] if seed is not None else []
+    lines += ['    mep:']
+    lines += [f'      {key}: {value!r}' for key, value in (mep or {}).items()]
+    start, end = text.index('  shear:\n'), text.index('# --- pw.x only')
     config.write_text(text[:start] + '\n'.join(lines) + '\n\n' + text[end:], encoding='utf-8')
 
 
 def cucu_run(tmp_path, name='run', steps=STEPS, **mep):
     """The example run with Cu(111) as both slabs, and the fast string method."""
     run_dir = pes_run(tmp_path, name=name, steps=steps)
-    edit_config(run_dir, 'file = "slabs/Al111.json"\nid = "Al111"',
-                'file = "slabs/Cu111.json"\nid = "Cu111"')
+    edit_config(run_dir, 'file: slabs/Al111.json\n      id: Al111',
+                'file: slabs/Cu111.json\n      id: Cu111')
     with_shear(run_dir, mep=FAST | mep)
     return run_dir
 
@@ -412,9 +412,9 @@ def test_shear_output_written(analysed):
     lines, strengths, profiles = read_output(analysed)
     assert lines[0] == f'# Shear strength of the interface {CUCU}'
     text = '\n'.join(lines)
-    assert '[interface.shear]      delta = 0.01, seed = 0' in text
-    assert ("[interface.shear.mep]  npts = 21, extent = [1.5, 1.5], h = 0.01, nstepmax = 25, "
-            "tol = 0.001, delta = 0.0001") in text
+    assert '#   interface.shear      delta: 0.01, seed: 0' in text
+    assert ('#   interface.shear.mep  npts: 21, extent: [1.5, 1.5], h: 0.01, nstepmax: 25, '
+            'tol: 0.001, delta: 0.0001') in text
     assert 'J/m^2 per angstrom' in text and 'first six rows of the profile' in text
     shearstr = document(analysed)['shearstr']
     assert list(strengths) == list(profiles) == list(OPTIMIZATIONS)
@@ -650,9 +650,9 @@ def test_the_seed_changes_the_string_of_bs_line_only(plotted, tmp_path):
     for seed in (0, 1):
         runs[seed] = tmp_path / f'seed{seed}'
         shutil.copytree(plotted, runs[seed])
-        config = (runs[seed] / 'config.toml').read_text(encoding='utf-8')
-        (runs[seed] / 'config.toml').write_text(
-            config.replace('[interface.shear]', f'[interface.shear]\nseed = {seed}'),
+        config = (runs[seed] / 'config.yaml').read_text(encoding='utf-8')
+        (runs[seed] / 'config.yaml').write_text(
+            config.replace('  shear:\n', f'  shear:\n    seed: {seed}\n'),
             encoding='utf-8')
         shear.ShearStep().analyse(runs[seed], CUCU, [])
     first, second = (document(runs[seed])['shearstr'] for seed in (0, 1))
@@ -766,14 +766,14 @@ def test_done_needs_the_three_entries(analysed_copy, leaf):
 
 
 @pytest.mark.parametrize('old, new', [
-    ('[interface.shear]', '[interface.shear]\ndelta = 0.02'),
-    ('[interface.shear]', '[interface.shear]\nseed = 1'),
-    ('npts = 21', 'npts = 22'),
-    ('extent = [1.5, 1.5]', 'extent = [1.5, 1.4]'),
-    ('h = 0.01', 'h = 0.02'),
-    ('nstepmax = 25', 'nstepmax = 26'),
-    ('tol = 0.001', 'tol = 0.002'),
-    ('delta = 0.0001', 'delta = 0.0002'),
+    ('  shear:\n', '  shear:\n    delta: 0.02\n'),
+    ('  shear:\n', '  shear:\n    seed: 1\n'),
+    ('npts: 21', 'npts: 22'),
+    ('extent: [1.5, 1.5]', 'extent: [1.5, 1.4]'),
+    ('h: 0.01', 'h: 0.02'),
+    ('nstepmax: 25', 'nstepmax: 26'),
+    ('tol: 0.001', 'tol: 0.002'),
+    ('delta: 0.0001', 'delta: 0.0002'),
 ])
 def test_done_follows_the_parameters(analysed_copy, old, new):
     # Any parameter of the analysis changed, and the entries are no longer current.
@@ -817,7 +817,7 @@ def test_done_follows_its_pes_and_match(analysed_copy):
 
 def test_done_follows_match(analysed_copy):
     assert shear.ShearStep().done(analysed_copy, CUCU)
-    edit_config(analysed_copy, 'max_area = 160.0', 'max_area = 150.0')
+    edit_config(analysed_copy, 'max_area: 160.0', 'max_area: 150.0')
     assert not MatchStep().done(analysed_copy, CUCU)
     assert not shear.ShearStep().done(analysed_copy, CUCU)
 
@@ -915,7 +915,7 @@ def no_string(monkeypatch):
 
 
 def test_the_passes_never_analyse_the_shear(plotted_copy, fake_slurm, monkeypatch):
-    # Without [execution.analysis], the job has the jobscript of [execution].
+    # Without cluster.analysis, the job has the jobscript of the calculations.
     calls = no_string(monkeypatch)
     orch = build_orchestrator(plotted_copy)
     report = orch.run_pass()

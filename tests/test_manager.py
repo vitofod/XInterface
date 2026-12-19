@@ -19,8 +19,8 @@ import pytest
 from xinterface.core.guard import NotOnHPCError
 from xinterface.execution import layout
 from xinterface.execution.jobs import (PENDING_KEY, SUBMITTED_FILE, WITHDRAWN_FILE, Analysis,
-                                          JobError, Launch, Manifest, submit_jobs,
-                                          write_analysis, write_job)
+                                       JobError, Launch, Manifest, submit_jobs,
+                                       write_analysis, write_job)
 from xinterface.execution.manager import INTERRUPTED, JobManager, JobManagerError
 from xinterface.execution.scheduler import SGE_HOLD_TYPES, JobScheduler, JobSchedulerError
 
@@ -121,12 +121,11 @@ def run_dir(tmp_path):
         path = layout.calc_dir(run, system, calc_id)
         path.mkdir(parents=True)
         (path / layout.INPUT_FILE).write_text('&CONTROL\n/\n')
-    jobscript = tmp_path / 'job.sh'
-    jobscript.write_text('#!/bin/bash\n')
     for name in ('batch1', 'batch2'):
         write_job(run, Manifest(name=name, scheduler='slurm', run_command='pw.x', walltime=3600,
                                 max_seconds_margin=600,
-                                calculations=tuple(Launch.initial(*c) for c in CALCS)), jobscript)
+                                calculations=tuple(Launch.initial(*c) for c in CALCS)),
+                  '#!/bin/bash\n')
     return run
 
 
@@ -570,10 +569,10 @@ def test_withdrawal_refused_while_a_job_may_exist(run_dir, manager, slurm):
     assert not (layout.job_dir(run_dir, 'batch1') / WITHDRAWN_FILE).exists()
 
 
-def test_the_group_of_an_analysis_has_one_job(run_dir, tmp_path, manager, slurm):
+def test_the_group_of_an_analysis_has_one_job(run_dir, manager, slurm):
     write_analysis(run_dir, Analysis(name='Cu111_Al111.plotpes.1', system='Cu111_Al111',
                                      step='plotpes', scheduler='slurm', walltime=1800),
-                   tmp_path / 'job.sh')
+                   '#!/bin/bash\n')
     jobs = manager()
     assert jobs.add_group('Cu111_Al111.plotpes.1', 4) == 1
     summary = jobs.cycle()
@@ -584,10 +583,10 @@ def test_the_group_of_an_analysis_has_one_job(run_dir, tmp_path, manager, slurm)
     assert slurm.count('sbatch') == 1  # an ended job is never submitted again
 
 
-def test_withdraw_the_group_of_an_analysis(run_dir, tmp_path, manager):
+def test_withdraw_the_group_of_an_analysis(run_dir, manager):
     write_analysis(run_dir, Analysis(name='Cu111_Al111.plotpes.1', system='Cu111_Al111',
                                      step='plotpes', scheduler='slurm', walltime=1800),
-                   tmp_path / 'job.sh')
+                   '#!/bin/bash\n')
     manager().withdraw('Cu111_Al111.plotpes.1', 'analysed by hand')
     assert manager().withdrawn() == ['Cu111_Al111.plotpes.1']
 

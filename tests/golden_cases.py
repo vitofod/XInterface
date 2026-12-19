@@ -691,9 +691,8 @@ def match_step_historic(tc, names, inter_params, set_bm):
 def match_step_port(names, inter_params, set_bm):
     """The inputs of the step from settings with the slabs written to files,
     then run_match on a store that records the database calls."""
-    import tomllib
-
     from xinterface.core.settings.loader import settings_from_dict
+    from xinterface.core.settings.yaml_file import read_yaml
     from xinterface.core.store import SystemDocument
     from xinterface.core.store.legacy import LegacyStore
     from xinterface.workflows.interface import match as step
@@ -717,7 +716,7 @@ def match_step_port(names, inter_params, set_bm):
                                'collection': collection})
             super().insert_db(field, collection, duplicates=duplicates)
 
-    data = tomllib.loads((ROOT / 'examples' / 'interface.toml').read_text(encoding='utf-8'))
+    data = read_yaml(ROOT / 'examples' / 'interface.yaml')
     dicts = slab_dicts()
     slabs = []
     for i, name in enumerate(names, 1):
@@ -930,13 +929,12 @@ def port_settings(pair, mids, steps, short, adhesion=None, ppes=None, charge=Non
     """Settings of a run of the port on the slabs of a pair of MATCH_STEPS,
     written as JSON files in the current folder, with the parameters of the
     PES of the golden cases (distance, k-points of COMP_PARAMS, short slabs)
-    and, when given, [interface.adhesion], [interface.ppes],
-    [interface.charge] and [interface.shear] (with its table mep)."""
-    import tomllib
-
+    and, when given, interface.adhesion, interface.ppes,
+    interface.charge and interface.shear (with its section mep)."""
     from xinterface.core.settings.loader import settings_from_dict
+    from xinterface.core.settings.yaml_file import read_yaml
 
-    data = tomllib.loads((ROOT / 'examples' / 'interface.toml').read_text(encoding='utf-8'))
+    data = read_yaml(ROOT / 'examples' / 'interface.yaml')
     dicts = slab_dicts()
     slabs = []
     for i, (name, mid) in enumerate(zip(MATCH_STEPS[pair][:2], mids), 1):
@@ -956,7 +954,7 @@ def port_settings(pair, mids, steps, short, adhesion=None, ppes=None, charge=Non
         data['interface']['charge'] = dict(charge)
     if shear is not None:
         data['interface']['shear'] = copy.deepcopy(shear)
-    data['k_points'].update({'mode': 'kdens', 'kdens': float(COMP_PARAMS['kdens'])})
+    data['kpoints'] = {'kdens': float(COMP_PARAMS['kdens'])}
     return settings_from_dict(data)
 
 
@@ -1149,7 +1147,7 @@ def case_plotpes_step(tc, name):
 # packages, one thread of BLAS and the same seed. np.random is seeded once before the three
 # strings in the historic arm and before each one in the port: only the first string draws
 # random numbers, so they are the same.
-# Each case is (case of PLOTPES_STEPS, settings of [interface.shear] or None). With None the
+# Each case is (case of PLOTPES_STEPS, settings of interface.shear or None). With None the
 # step runs with its defaults, which are the values that the Firetask used (A94): the
 # historic arm is the Firetask as the command line calls it, whose options for the string
 # method are ignored. With settings the historic arm gives those of the string method to the

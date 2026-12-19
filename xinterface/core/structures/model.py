@@ -35,7 +35,7 @@ Magnetisation:
   magnetic moments. It is read from extxyz and JSON files and carried for
   the vendored workflow code;
 - ``starting_magnetization(i)`` of pw.x is a fraction per species, a
-  different quantity. In the inputs it comes from the TOML settings only. The
+  different quantity. In the inputs it comes from the settings only. The
   values found in a PWI are kept as provenance in
   ``structure.properties['qe_species']`` and never become ``magmom``; neither
   of the two is ever converted into the other.

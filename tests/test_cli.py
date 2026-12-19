@@ -13,14 +13,14 @@ the ``PATH`` (``fake_scheduler_bin``), which only record their calls.
 import importlib
 import json
 import os
-import re
 import tomllib
 
 import pytest
 
 import xinterface
 from cli_helpers import (ROOT, SYSTEM, complete, fake_scheduler_bin,  # noqa: F401 (fixtures)
-                         fake_slurm, fake_steps, write_run)
+                         fake_slurm, fake_steps, set_jobscript, write_run)
+from test_pes import edit_config
 from xinterface.cli.main import main
 from xinterface.cli.parser import COMMANDS
 from xinterface.cli.run import build_orchestrator
@@ -76,8 +76,8 @@ def test_version(capsys):
 def test_error_exits_1_and_traceback_with_T(tmp_path, capsys):
     assert main(['status', '-r', str(tmp_path)]) == 1
     err = capsys.readouterr().err
-    assert err.startswith('Error: ') and 'config.toml not found' in err
-    with pytest.raises(RuntimeError, match='config.toml not found'):
+    assert err.startswith('Error: ') and 'config.yaml not found' in err
+    with pytest.raises(RuntimeError, match='config.yaml not found'):
         main(['-T', 'status', '-r', str(tmp_path)])
 
 
@@ -108,52 +108,79 @@ def test_check_prints_the_walltime_of_each_step(tmp_path, capsys):
     run_dir = write_run(tmp_path, steps=('match', 'pes', 'plotpes', 'adhesion'))
     assert main(['check', '-r', str(run_dir)]) == 0
     captured = capsys.readouterr()
-    # match and plotpes run in a job, with the jobscript of [execution] without
-    # [execution.analysis]; the steps that run calculations come first.
+    # match and plotpes run in a job, with the jobscript of the calculations without
+    # cluster.analysis; the steps that run calculations come first.
     assert ('Jobs of the steps: pes 12:00:00, 6 jobs per group; adhesion 12:00:00, 4 jobs per '
             'group; match 00:30:00, 1 job; plotpes 00:30:00, 1 job\n') in captured.out
     assert 'walltime' not in captured.err
-    config = run_dir / 'config.toml'
-    config.write_text(config.read_text().replace('[execution.adhesion]\nwalltime = "12:00:00"\n',
-                                                 '[execution.adhesion]\n')
-                      + '\n[execution.analysis]\njobscript = "analysis.sh"\n')
-    (run_dir / 'analysis.sh').write_text('#!/bin/bash\n#SBATCH -t 30\n')
+    edit_config(run_dir, 'adhesion: {walltime: 12:00:00, groups: 4}', 'adhesion: {groups: 4}')
+    set_jobscript(run_dir, '#!/bin/bash\n#SBATCH -t 30\n', 'analysis')
     assert main(['check', '-r', str(run_dir)]) == 0
     captured = capsys.readouterr()
     assert ('Jobs of the steps: pes 12:00:00, 6 jobs per group; adhesion 24:00:00 (default), '
             '4 jobs per group; match 00:30:00, 1 job; plotpes 00:30:00, 1 job\n') in captured.out
-    assert ('no walltime in [execution.<step>] for adhesion: their jobs get 24:00:00'
+    assert ('no walltime in cluster.steps.<step> for adhesion: their jobs get 24:00:00'
             in captured.err)
-    assert re.search(r'\S*analysis\.sh has an #SBATCH --time: the walltime of each step in '
-                     r'\[execution\.<step>\] replaces it', captured.err)
+    assert ('cluster.analysis has an #SBATCH --time: the walltime of each step in '
+            'cluster.steps.<step> replaces it') in captured.err
 
 
 def test_check_prints_the_placeholders_of_the_jobscripts(tmp_path, capsys):
     run_dir = write_run(tmp_path)
-    (run_dir / 'jobscript.sh').write_text('#!/bin/bash\n#SBATCH --account=<account>\n'
-                                          'source <venv>/bin/activate\n')
+    set_jobscript(run_dir, '#!/bin/bash\n#SBATCH --account=<account>\n'
+                           'source <venv>/bin/activate\n')
     assert main(['check', '-r', str(run_dir)]) == 0
-    assert ('Placeholders: jobscript.sh line 2: <account>, jobscript.sh line 3: <venv>\n'
-            in capsys.readouterr().out)
+    assert ('Placeholders: cluster.calculations line 2: <account>, cluster.calculations line 3: '
+            '<venv>\n') in capsys.readouterr().out
 
 
-def test_check_warns_of_a_relative_pseudo_dir(tmp_path, capsys):
+def test_check_warns_of_a_pseudo_dir_with_a_variable_not_defined(tmp_path, capsys, monkeypatch):
     run_dir = write_run(tmp_path)
     assert main(['check', '-r', str(run_dir)]) == 0
-    assert 'pseudo_dir' not in capsys.readouterr().err  # the example gives an absolute path
-    config = run_dir / 'config.toml'
-    config.write_text(config.read_text().replace('pseudo_dir = "/path/to/pseudo"',
-                                                 'pseudo_dir = "PSEUDO/"'))
+    assert 'pseudo_dir' not in capsys.readouterr().err
+    edit_config(run_dir, 'pseudo_dir: /path/to/pseudo', 'pseudo_dir: $MY_PSEUDO/upf')
+    monkeypatch.delenv('MY_PSEUDO', raising=False)
     assert main(['check', '-r', str(run_dir)]) == 0
-    assert ("namelists.CONTROL.pseudo_dir = 'PSEUDO/' is a relative path: pw.x reads it from the "
-            'directory of each calculation (systems/<system>/<step>/<label>/), not from the '
-            'folder of config.toml; give an absolute path') in capsys.readouterr().err
+    assert ('pseudo_dir = $MY_PSEUDO/upf: a variable not defined on this machine; the inputs are '
+            'written only where it is defined') in capsys.readouterr().err
+    monkeypatch.setenv('MY_PSEUDO', '/work')
+    assert main(['check', '-r', str(run_dir)]) == 0
+    assert 'pseudo_dir' not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize('line', ['mpirun -np 4 pw.x -in scf.pwi > scf.pwo', 'srun /opt/qe/bin/pw.x'])
+def test_check_warns_of_a_jobscript_that_runs_the_calculations(tmp_path, capsys, line):
+    # The jobscripts of XBulk and XSurf end with the line of pw.x; here the package adds its own.
+    run_dir = write_run(tmp_path)
+    set_jobscript(run_dir, f'#!/bin/bash\n#SBATCH --nodes=1\n# pw.x in a comment\n{line}\n')
+    assert main(['check', '-r', str(run_dir)]) == 0
+    assert f'cluster.calculations line 4 runs qe: {line}; ' in capsys.readouterr().err
+
+
+def test_check_prints_the_jobscripts_and_their_use(tmp_path, capsys):
+    run_dir = write_run(tmp_path)
+    set_jobscript(run_dir, '#!/bin/bash\n#SBATCH --nodes=1\n#SBATCH --gres=gpu:4\nmodule load qe\n')
+    assert main(['check', '-r', str(run_dir)]) == 0
+    assert ('Jobscript: cluster.calculations, for the calculations and the analyses: 4 lines, 2 of '
+            'slurm\n') in capsys.readouterr().out
+    set_jobscript(run_dir, '#!/bin/bash\n#SBATCH --gres=gpu:1\n', 'analysis')
+    assert main(['check', '-r', str(run_dir)]) == 0
+    out = capsys.readouterr().out
+    assert 'Jobscript: cluster.calculations, for the calculations: 4 lines, 2 of slurm\n' in out
+    assert 'Jobscript: cluster.analysis, for the analyses: 2 lines, 1 of slurm\n' in out
+
+
+def test_the_settings_in_toml_of_an_older_run_are_named(tmp_path, capsys):
+    (tmp_path / 'config.toml').write_text('[interface]\n')
+    assert main(['status', '-r', str(tmp_path)]) == 1
+    err = capsys.readouterr().err
+    assert 'config.yaml not found, but there is a config.toml' in err
+    assert 'docs/configuration.md' in err
 
 
 def test_check_invalid_settings(tmp_path, capsys):
     run_dir = write_run(tmp_path)
-    config = run_dir / 'config.toml'
-    config.write_text(config.read_text().replace('steps = ["match", "pes"]', ''))
+    edit_config(run_dir, '  steps: [match, pes]\n', '')
     assert main(['check', '-r', str(run_dir)]) == 1
     assert 'interface.steps' in capsys.readouterr().err
 
@@ -163,8 +190,7 @@ def test_check_warns_only_about_missing_upf_files(tmp_path, capsys):
     pseudo = tmp_path / 'pseudos'
     pseudo.mkdir()
     (pseudo / 'Cu.UPF').touch()
-    config = run_dir / 'config.toml'
-    config.write_text(config.read_text().replace('/path/to/pseudo', pseudo.as_posix()))
+    edit_config(run_dir, '/path/to/pseudo', pseudo.as_posix())
     assert cli(run_dir, 'check') == 0
     warning = capsys.readouterr().err
     assert 'Al.UPF not found there' in warning and 'Cu.UPF' not in warning
@@ -178,7 +204,7 @@ def test_run_option_from_another_directory(tmp_path, monkeypatch, capsys):
     elsewhere = tmp_path / 'elsewhere'
     elsewhere.mkdir()
     monkeypatch.chdir(elsewhere)
-    assert main(['check']) == 1  # no config.toml here
+    assert main(['check']) == 1  # no config.yaml here
     assert main(['check', '--run', str(run_dir)]) == 0
     monkeypatch.chdir(run_dir)
     assert main(['check']) == 0
@@ -381,19 +407,16 @@ def test_a_group_refused_for_its_walltime_takes_the_one_of_the_settings(
         tmp_path, fake_steps, fake_slurm, fake_scheduler_bin, capsys):
     # e.g. the default of a step without walltime, above the limit of the queue.
     run_dir = write_run(tmp_path)
-    config = run_dir / 'config.toml'
-    config.write_text(config.read_text().replace('[execution.pes]\nwalltime = "12:00:00"\n',
-                                                 '[execution.pes]\n'))
+    edit_config(run_dir, 'pes: {walltime: 12:00:00, groups: 6}', 'pes: {groups: 6}')
     assert cli(run_dir, 'analyse', 'match') == 0 and cli(run_dir, 'prepare', 'pes') == 0
     fake_slurm.refuse = 1
     assert cli(run_dir, 'submit', 'pes') == 1
     path = run_dir / 'jobs' / GROUP
     assert group_walltime(path) == 86400
-    config.write_text(config.read_text().replace('[execution.pes]\n',
-                                                 '[execution.pes]\nwalltime = "00:30:00"\n'))
+    edit_config(run_dir, 'pes: {groups: 6}', 'pes: {walltime: 00:30:00, groups: 6}')
     capsys.readouterr()
     assert cli(run_dir, 'clear-refusal', GROUP) == 0
-    assert f'group {GROUP}: walltime 00:30:00, from [execution.pes] now' in \
+    assert f'group {GROUP}: walltime 00:30:00, from cluster.steps.pes now' in \
         capsys.readouterr().out
     assert group_walltime(path) == 1800
     assert cli(run_dir, 'submit', 'pes') == 0 and fake_slurm.submitted == 2
@@ -437,14 +460,12 @@ def test_start_passes_the_factory_and_groups(tmp_path, monkeypatch, fake_schedul
 def test_start_warns_about_a_step_without_walltime(tmp_path, fake_steps, fake_scheduler_bin,
                                                    capsys):
     run_dir = write_run(tmp_path)
-    config = run_dir / 'config.toml'
-    config.write_text(config.read_text().replace('[execution.pes]\nwalltime = "12:00:00"\n',
-                                                 '[execution.pes]\n'))
+    edit_config(run_dir, 'pes: {walltime: 12:00:00, groups: 6}', 'pes: {groups: 6}')
     assert cli(run_dir, 'start', '--dry-run') == 0
     captured = capsys.readouterr()
     assert ('Jobs of the steps: pes 24:00:00 (default), 6 jobs per group; match 00:30:00, '
             '1 job\n') in captured.out
-    assert 'no walltime in [execution.<step>] for pes: their jobs get 24:00:00' in captured.err
+    assert 'no walltime in cluster.steps.<step> for pes: their jobs get 24:00:00' in captured.err
     # The jobs of the step get it from the submission command, with their name.
     assert f'sbatch --time=24:00:00 --job-name=pes_{SYSTEM} ' in captured.out
 
@@ -453,11 +474,9 @@ def test_start_warns_about_a_step_without_walltime(tmp_path, fake_steps, fake_sc
 def test_check_and_start_warn_of_inherited_jobscript_qos(
         command, tmp_path, fake_steps, fake_scheduler_bin, capsys):
     run_dir = write_run(tmp_path)
-    config = run_dir / 'config.toml'
-    config.write_text(config.read_text().replace(
-        '[execution.pes]\n', '[execution.pes]\nsubmit_options = ["--qos=normal"]\n'))
-    (run_dir / 'jobscript.sh').write_text('#!/bin/bash\n#SBATCH --qos=debug\n'
-                                          '##SBATCH --qos=ignored\n')
+    edit_config(run_dir, 'pes: {walltime: 12:00:00, groups: 6}',
+                'pes: {walltime: 12:00:00, groups: 6, submit_options: [--qos=normal]}')
+    set_jobscript(run_dir, '#!/bin/bash\n#SBATCH --qos=debug\n##SBATCH --qos=ignored\n')
     assert cli(run_dir, *command) == 0
     warnings = capsys.readouterr().err
     assert 'has an #SBATCH --qos=debug: it holds for the jobs of match,' in warnings
@@ -558,7 +577,7 @@ def second_launch_of_c0(run_dir, fake_slurm):
     write_job(run_dir, Manifest(name=f'{SYSTEM}.pes.3', scheduler='slurm', run_command='pw.x',
                                 walltime=3600, max_seconds_margin=60,
                                 calculations=(Launch(SYSTEM, 'pes/c0', 2, 'manual', 1),)),
-              run_dir / 'jobscript.sh')
+              '#!/bin/bash\n')
 
 
 def store_status(process, scf=None):
@@ -657,9 +676,7 @@ def test_relaunch_of_calculations_asked_for_all_or_nothing(tmp_path, fake_steps,
                                                          submitted):
     run_dir = write_run(tmp_path)
     if max_jobs is not None:
-        config = run_dir / 'config.toml'
-        config.write_text(config.read_text().replace('\n[execution]\n',
-                                                     f'\n[execution]\nmax_jobs = {max_jobs}\n'))
+        edit_config(run_dir, '\ncluster:\n', f'\ncluster:\n  max_jobs: {max_jobs}\n')
     submitted_pes(run_dir)
     complete(run_dir, 'pes/c0', status=store_status('ended'), stop_reason='user_request')
     fake_slurm.states['900'] = 'COMPLETED'

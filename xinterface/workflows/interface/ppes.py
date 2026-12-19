@@ -7,11 +7,11 @@ The perpendicular PES (PPES) is the energy of an interface as the two slabs
 move apart or closer along z, rigidly. The step starts from the interface that
 the step ``adhesion`` relaxed at the site of lowest energy (``min_site``) or at
 the site of highest energy (``max_site``) of its surface, moves the slab on top
-by each of the shifts of ``[interface.ppes]`` and runs one pw.x calculation
+by each of the shifts of ``interface.ppes`` and runs one pw.x calculation
 without relaxation (``scf``, ``calc_type`` ``slab_from_scratch``) for each:
 ``ppes/<site>_<shift>``, with the shift in angstrom as it is written in the
 settings (``min_site_-0.75``). The kind of interface, ``regular`` or ``short``,
-is the one of ``[interface.adhesion]`` (D57); a run covers one site and one
+is the one of ``interface.adhesion`` (D57); a run covers one site and one
 kind, and the results of the other site or kind stay in the document. The
 default shifts (``PPES_SHIFTS``) are 16 values from -0.75 to 3 angstrom with a
 step of 0.25; the fit
@@ -36,7 +36,7 @@ disagree, ``StoreError``; nothing is prepared in either case (D58). The inputs
 ``check_prerequisites`` requires current together with the whole chain of steps
 behind it (``chain.check_upstream``). The k-point grid of each calculation is
 that of the vendored workflow code (``VaspInputSet``), with the grid from
-``[k_points].kdens`` (``mode = "kdens"``); the input of the engine is written
+``kpoints.kdens`` (``mode = "kdens"``); the input of the engine is written
 from it (``preparation.workflow_calculation``). An MLIP has no k-points: the
 grid, made with the default density of the vendored code, is not used.
 
@@ -87,7 +87,7 @@ vendored and no longer called: its loop over the shifts is repeated in
 ``ppes_inputs`` with the atoms of the slab on top, DEV-44). TribChem's
 ``set_ppes`` (``core/cli/calc_interface_cli.py:232-248``) fixes ``calc_type`` to
 ``slab_from_scratch`` and ``ppes_type`` to ``energy``. ``comp_params`` is
-``{'kdens': [k_points].kdens}`` (DEV-35); the ids are those of the document
+``{'kdens': kpoints.kdens}`` (DEV-35); the ids are those of the document
 written by ``match`` (A80). Not ported: ``override``, ``run_vasp``,
 ``get_main_folder`` (A47), ``FT_SaveVASPOutputs``, ``bot_slab_entry``,
 ``top_slab_entry``, ``database`` and ``db_file``. The analysis ports
@@ -128,8 +128,8 @@ from pymatgen.io.vasp.sets import BadInputSetWarning
 
 from xinterface.core.settings import SettingsError
 from xinterface.core.store import (PrerequisiteError, Provenance, StoreError, SystemWriter,
-                                      check_energy_model, check_prerequisites, is_done,
-                                      read_record, read_system, upstream_item)
+                                   check_energy_model, check_prerequisites, is_done,
+                                   read_record, read_system, upstream_item)
 from xinterface.core.store.legacy import TASKS, LegacyStore
 from xinterface.execution.layout import system_dir
 from xinterface.execution.orchestrator import Step
@@ -176,13 +176,13 @@ class PpesInputs:
     Attributes
     ----------
     type : str
-        ``regular`` or ``short``, from ``[interface.adhesion]``.
+        ``regular`` or ``short``, from ``interface.adhesion``.
     site : str
         ``min_site`` or ``max_site``.
     shifts : list of float
         Shifts of the slab on top, in angstrom, in the order of the settings.
     fit : str
-        ``none`` or ``uber``, from ``[interface.ppes]``.
+        ``none`` or ``uber``, from ``interface.ppes``.
     settings : xinterface.core.settings.Settings
     ids : dict
         ``mid``, ``formula``, ``name`` and ``miller`` of the document, which
@@ -356,7 +356,7 @@ def ppes_inputs(run_dir, system, settings):
         Directory of the run.
     system : str
     settings : xinterface.core.settings.Settings
-        With an ``[interface]`` table.
+        With ``interface``.
 
     Returns
     -------
@@ -366,7 +366,7 @@ def ppes_inputs(run_dir, system, settings):
     ------
     SettingsError
         With pw.x, if the k-points are not given by their density
-        (``[k_points] mode = "kdens"``): the cell of the interface is known
+        (``kpoints mode = "kdens"``): the cell of the interface is known
         only after the matching.
     PrerequisiteError
         If the document of the system or the interface of the adhesion at the
@@ -391,8 +391,8 @@ def ppes_inputs(run_dir, system, settings):
     """
     ppes = settings.interface.ppes
     kind, site = settings.interface.adhesion.type, ppes.site
-    if settings.engine == 'qe' and settings.k_points.mode != 'kdens':
-        raise SettingsError('k_points.mode', f'the step {STEP} takes the k-point grid from its '
+    if settings.engine == 'qe' and settings.kpoints.mode != 'kdens':
+        raise SettingsError('kpoints.mode', f'the step {STEP} takes the k-point grid from its '
                             'density (mode = "kdens"): the cell of the interface is known only '
                             'after the matching', settings.source)
     params, _, _ = match_parameters(settings)
@@ -415,7 +415,7 @@ def ppes_inputs(run_dir, system, settings):
     # set, which pw.x does not use.
     printed = io.StringIO()
     # An MLIP has no k-points: the grid of the default density is made and not used.
-    comp_params = {'kdens': settings.k_points.kdens} if settings.engine == 'qe' else {}
+    comp_params = {'kdens': settings.kpoints.kdens} if settings.engine == 'qe' else {}
     shifts = list(ppes.shifts)
     with contextlib.redirect_stdout(printed), warnings.catch_warnings():
         warnings.filterwarnings('ignore', 'Overriding the POTCAR functional', BadInputSetWarning)
@@ -586,7 +586,7 @@ def historic_fit(fit):
     Parameters
     ----------
     fit : str
-        ``none`` or ``uber``, as in ``[interface.ppes]``.
+        ``none`` or ``uber``, as in ``interface.ppes``.
 
     Returns
     -------
@@ -862,9 +862,9 @@ def ppes_output(system, inputs, curve, now=None, stamp=None, magnetization=()):
     data = '.'.join(adhesion_data(inputs.type))
     lines = header('Perpendicular PES of the interface', system, STEP, now, stamp) + [
         '#', '# Parameters',
-        f'#   [interface.ppes]      site = "{inputs.site}", fit = "{inputs.fit}", shifts = '
+        f'#   interface.ppes      site: {inputs.site}, fit: {inputs.fit}, shifts: '
         f'{inputs.shifts}',
-        f'#   [interface.adhesion]  type = "{inputs.type}"',
+        f'#   interface.adhesion  type: {inputs.type}',
         f'#   distance between the slabs of the interface relaxed by the adhesion at '
         f'{inputs.site}: ' + ('not told' if distance is None else f'{distance:.6f} angstrom'),
         f'#   adhesion energy at {inputs.site} (adhesion.{inputs.type}.{inputs.site}): '
@@ -976,7 +976,7 @@ def describe(inputs, values):
              f'total energy per area: lowest {e_low:.6f} J/m^2 at the shift {low}, highest '
              f'{e_high:.6f} J/m^2 at the shift {high}']
     if inputs.fit == 'none':
-        lines.append('no fit (fit = "none")')
+        lines.append('no fit (fit: none)')
     else:
         fit = values[inputs.fit]
         lines.append(f'fit {inputs.fit}: g = {fit["g"]:.6g} +- {fit["sigma_g"]:.3g} eV per cell, '

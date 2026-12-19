@@ -6,11 +6,11 @@
 The energy model (``energy_model``) is what two energies must share to be
 combined, e.g. in an adhesion energy:
 
-- the version of pw.x expected (``[qe] version``);
-- every species, in the order of ``[[atomic_species]]``: label, name of the
+- the version of pw.x expected (``qe.version``);
+- every species, in the order of ``pseudos``: label, name of the
   UPF file (the name identifies the pseudopotential: the content of the file
   is not checked) and its starting magnetization when given;
-- the ``[k_points]`` settings, not the grid written: with the same density a
+- the ``kpoints`` settings, not the grid written: with the same density a
   bulk and a slab have different grids, and their energies are combined;
 - the namelist keys of class ``'model'`` (``keys.py``), with their values.
 
@@ -28,7 +28,7 @@ the settings, so ``40`` and ``40.0`` differ: at worst a calculation is run
 again, a result is never reused wrongly.
 
 The version is the only part of the energy model that can be unknown, None
-without ``[qe] version``. The input is still generated, but the results of the
+without ``qe.version``. The input is still generated, but the results of the
 calculation are never reused and its energies never combined automatically
 (``core.store.can_reuse`` and ``check_energy_model``).
 """
@@ -55,7 +55,7 @@ def energy_model(settings):
     dict
         ``version`` (None if not given), ``species`` (``label``,
         ``pseudopotential`` and ``starting_magnetization`` when given),
-        ``k_points`` (the keys of ``[k_points]`` that are set) and
+        ``k_points`` (the keys of ``kpoints`` that are set) and
         ``namelists`` (``{namelist: [[key, value], ...]}`` with the keys of
         class ``'model'``).
     """
@@ -68,8 +68,8 @@ def energy_model(settings):
     return {
         'version': settings.qe.version,
         'species': species,
-        'k_points': {k: v for k, v in asdict(settings.k_points).items() if v is not None},
-        'namelists': {name: [[normal_key(k), v] for k, v in getattr(settings.namelists, name).items()
+        'k_points': {k: v for k, v in asdict(settings.kpoints).items() if v is not None},
+        'namelists': {name: [[normal_key(k), v] for k, v in settings.qe.namelist(name).items()
                              if key_class(k) == 'model'] for name in NAMELISTS},
     }
 

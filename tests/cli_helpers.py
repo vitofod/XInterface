@@ -3,10 +3,10 @@
 
 """A run folder and fictitious steps, for the tests of the command line.
 
-``write_run`` writes a run as the user would: ``config.toml`` (the example
-of the interface workflow, with the steps and the groups of the test) and a
-jobscript. The steps are fictitious, as in the tests of the orchestrator:
-each one prepares a few calculations and writes one entry of
+``write_run`` writes a run as the user would: ``config.yaml``, the example
+of the interface workflow with the steps, the groups and the jobscript of the
+test (``set_jobscript``). The steps are fictitious, as in the tests of the
+orchestrator: each one prepares a few calculations and writes one entry of
 ``system.json``; ``fake_steps`` puts them in the registry of the steps,
 in place of the real ones. No
 scheduler is called: ``fake_slurm`` replaces the scheduler of the commands
@@ -18,11 +18,12 @@ first in the ``PATH``, which record their calls and run nothing.
 import json
 import os
 import re
+import textwrap
 from pathlib import Path
 
 import pytest
 
-from run_helpers import FP, SCF_DONE, SINCE, Slurm, parsed_fields
+from run_helpers import FP, JOBSCRIPT, SCF_DONE, SINCE, Slurm, parsed_fields
 from xinterface.cli import run as cli_run
 from xinterface.core import store
 from xinterface.core.settings.schema import INTERFACE_STEPS
@@ -34,7 +35,7 @@ from xinterface.execution.scheduler import JobScheduler
 from xinterface.workflows.interface import registry
 
 ROOT = Path(__file__).resolve().parents[1]
-EXAMPLE = ROOT / 'examples' / 'interface.toml'
+EXAMPLE = ROOT / 'examples' / 'interface.yaml'
 SYSTEM = 'Cu111_Al111'
 # Calculations of each fictitious step; match, plotpes and shear only analyse.
 CALCS = {'pes': 2, 'adhesion': 2, 'ppes': 1, 'charge': 1}
@@ -124,24 +125,36 @@ def fake_steps(monkeypatch):
 
 
 def write_run(tmp_path, steps=('match', 'pes'), groups=10, name='run'):
-    """A run folder: ``config.toml`` from the example, with ``steps`` and ``groups``; a jobscript.
+    """A run folder with the ``config.yaml`` of the example, with ``steps`` and ``groups``.
 
-    ``groups`` replaces the one of ``[execution]``; the sections of the steps
-    keep theirs. ``groups=None`` leaves ``groups`` out of ``[execution]`` and
-    of the sections.
+    ``groups`` replaces the one of ``cluster``; the sections of the steps
+    keep theirs. ``groups=None`` leaves ``groups`` out of ``cluster`` and of
+    the sections. The jobscript of the calculations is ``JOBSCRIPT``, which the
+    analyses use too.
     """
     text = EXAMPLE.read_text(encoding='utf-8')
-    listed = ', '.join(f'"{step}"' for step in steps)
-    text = re.sub(r'^steps = .*$', f'steps = [{listed}]', text, count=1, flags=re.M)
+    text = re.sub(r'^  steps: \[.*$', f'  steps: [{", ".join(steps)}]', text, count=1, flags=re.M)
     if groups is None:
-        text = re.sub(r'^groups = \d+.*$', '', text, flags=re.M)
+        text = re.sub(r'^  groups: \d+|, groups: \d+', '', text, flags=re.M)
     else:
-        text = re.sub(r'^groups = \d+.*$', f'groups = {groups}', text, count=1, flags=re.M)
+        text = re.sub(r'^  groups: \d+', f'  groups: {groups}', text, count=1, flags=re.M)
     run_dir = tmp_path / name
     run_dir.mkdir()
     (run_dir / cli_run.CONFIG_FILE).write_text(text, encoding='utf-8')
-    (run_dir / 'jobscript.sh').write_text('#!/bin/bash\n')
+    set_jobscript(run_dir, JOBSCRIPT)
+    set_jobscript(run_dir, None, 'analysis')
     return run_dir
+
+
+def set_jobscript(run_dir, text, name='calculations'):
+    """Write ``text`` as the jobscript ``cluster.<name>`` of a run; None leaves it out."""
+    config = run_dir / cli_run.CONFIG_FILE
+    settings = re.sub(rf'^  {name}: \|\n(?:    .*\n|\n)*', '', config.read_text(encoding='utf-8'),
+                      flags=re.M)
+    if text is not None:
+        block = f'  {name}: |\n{textwrap.indent(text, " " * 4)}\n'
+        settings = settings.replace('\ncluster:\n', f'\ncluster:\n{block}')
+    config.write_text(settings, encoding='utf-8')
 
 
 @pytest.fixture
@@ -150,7 +163,7 @@ def fake_slurm(monkeypatch):
     slurm = Slurm()
 
     def make(settings, dry_run=False):
-        return JobScheduler(settings.execution.scheduler, dry_run=True) if dry_run else slurm
+        return JobScheduler(settings.cluster.scheduler, dry_run=True) if dry_run else slurm
 
     monkeypatch.setattr(cli_run, 'make_scheduler', make)
     return slurm

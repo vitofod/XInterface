@@ -21,13 +21,13 @@ from xinterface.execution.archive import archive_attempt
 from xinterface.execution.jobs import Launch
 from xinterface.execution.manager import JobManager
 from xinterface.execution.policy import (Decision, LaunchSetup, PolicyError, decide,
-                                            level_values, manual_launch, time_limit_stops,
-                                            unchanged_relaunches)
+                                         level_values, manual_launch, time_limit_stops,
+                                         unchanged_relaunches)
 from xinterface.execution.reconcile import CalcState, Reconciler
 
 LEVEL_2 = {'mixing_beta': 0.2, 'nstep': 200}
 INITIAL = {'mixing_beta': 0.4, 'nstep': 150}
-# Run command and jobscript of the next attempt, as in [execution].
+# Run command and jobscript of the next attempt, as in cluster.
 COMMAND = 'pw.x'
 SETUP = LaunchSetup(COMMAND, JOBSCRIPT_DIGEST)
 OTHER_JOBSCRIPT = 'sha256:' + 'b' * 64

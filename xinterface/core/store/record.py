@@ -440,7 +440,7 @@ class Attempt:
         Command that ran the engine, up to the input file (e.g.
         ``mpirun -np 32 pw.x -nk 4``); None when the worker did not record it.
     jobscript_digest : str or None, optional
-        ``file_digest`` of the jobscript of the user that the job of the
+        Digest of the jobscript of the user that the job of the
         attempt ran, which sets the resources of the job; None when the
         worker did not record it.
     input, output : AttemptFile or None, optional

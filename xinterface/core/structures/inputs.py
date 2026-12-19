@@ -6,15 +6,15 @@
 Relative paths of structure files are taken from the folder of the settings
 file.
 
-- ``load_structure``: the structure of a single calculation (``[structure]``),
-  with the cell of ``[structure.cell]`` and the constraints resolved by the
-  precedence of ``[structure.constraints]``;
-- ``load_workflow_slabs``: the two slabs of ``[interface]``, as the workflow
+- ``load_structure``: the structure of a single calculation (``structure``),
+  with the cell of ``structure.cell`` and the constraints resolved by the
+  precedence of ``structure.constraints``;
+- ``load_workflow_slabs``: the two slabs of ``interface``, as the workflow
   uses them (``slab.workflow_slab``). Their constraints are only provenance:
   the workflow applies those of each ``calc_type``
   (``constraints.calc_type_if_pos``);
-- ``resolve_species``: the mass and the pseudopotential of the species written
-  ``"auto"`` in the settings, read from the structure files.
+- ``resolve_species``: the pseudopotentials written ``auto`` in the settings and
+  the masses not given, read from the structure files.
 """
 
 from dataclasses import dataclass
@@ -59,7 +59,7 @@ def structure_path(settings, file, where):
     file : str
         The path as written in the settings.
     where : str
-        TOML path of the field, for the error message.
+        Path in the settings of the field, for the error message.
 
     Returns
     -------
@@ -85,7 +85,7 @@ def load_structure(settings):
     Parameters
     ----------
     settings : xinterface.core.settings.Settings
-        With a ``[structure]`` table.
+        With ``structure``.
 
     Returns
     -------
@@ -94,12 +94,12 @@ def load_structure(settings):
     Raises
     ------
     StructureError
-        If the settings have no ``[structure]``, or the file cannot be read or
+        If the settings have no ``structure``, or the file cannot be read or
         its constraints resolved.
     """
     params = settings.structure
     if params is None:
-        raise StructureError('the settings have no [structure] table')
+        raise StructureError('the settings have no structure')
     path = structure_path(settings, params.file, 'structure.file')
     cell = params.cell.vectors if params.cell.source == 'config' else None
     structure = read_structure(path, params.format, params.frame, cell=cell)
@@ -124,77 +124,88 @@ def _file_species(path, fmt=None, frame=None):
 
 
 def resolve_species(settings):
-    """Replace the ``"auto"`` mass and pseudopotential of the species by those of the files.
+    """Fill the pseudopotentials written ``auto`` and the masses not given of the species.
 
-    For each species of ``[[atomic_species]]`` with ``mass`` or
-    ``pseudopotential`` equal to ``"auto"``, the value is read from the
+    Both are those of the species of the same label in the
     ``ATOMIC_SPECIES`` of the structure files of the settings (the slabs of
-    ``[interface]``, or ``[structure]``), which must be inputs or outputs of
-    pw.x, for the species of the same label. The order and the labels of the
-    species, ``starting_magnetization`` and the other values stay as written.
-    Nothing is read when no species asks for it. A file is read once per
-    process while it does not change (its path, time of the last change and
-    size).
+    ``interface``, or ``structure``) that are inputs or outputs of pw.x. A
+    mass that no file gives is the standard atomic weight of the element, as
+    in XBulk and XSurf. Nothing is read when every value is in the settings. A
+    file is read once per process while it does not change (its path, time of
+    the last change and size).
 
     Parameters
     ----------
     settings : xinterface.core.settings.Settings
-        Changed in place.
+        ``atomic_species`` is changed in place.
 
     Returns
     -------
     list of str
-        One sentence for each value read, with the file it comes from;
-        empty when nothing was read.
+        One sentence for each value found, with where it comes from; empty
+        when every value is in the settings.
 
     Raises
     ------
     StructureError
-        If a file is not an input or an output of pw.x, a label is in no
-        file, or the files give different values for the same label.
+        If no file gives a pseudopotential written ``auto``, or the files give
+        different values for the same label.
     """
     from xinterface.core.settings.schema import AUTO
 
-    wanted = [(i, s) for i, s in enumerate(settings.atomic_species)
-              if AUTO in (s.mass, s.pseudopotential)]
-    if not wanted:
+    auto = [s for s in settings.atomic_species if s.pseudopotential == AUTO]
+    if not auto and all(s.mass is not None for s in settings.atomic_species):
         return []
     if settings.interface is not None:
-        files = [structure_path(settings, slab.file, f'interface.slabs[{i}].file')
+        given = [(f'interface.slabs[{i}].file', slab.file, None, None)
                  for i, slab in enumerate(settings.interface.slabs)]
-        species = [_file_species(path) for path in files]
     else:
         params = settings.structure
-        files = [structure_path(settings, params.file, 'structure.file')]
-        species = [_file_species(files[0], params.format, params.frame)]
+        given = [('structure.file', params.file, params.format, params.frame)]
     found = {}
-    for path, entries in zip(files, species):
-        if entries is None:
-            raise StructureError(f'{path}: "{AUTO}" in atomic_species needs structure files that '
-                                 'are inputs or outputs of pw.x, which give the mass and the '
-                                 'pseudopotential of each species; this one is not')
-        for entry in entries:
+    for where, file, *how in given:
+        if not file and not auto:
+            continue  # a placeholder: the masses of the other file, or the standard ones
+        path = structure_path(settings, file, where)
+        for entry in _file_species(path, *how) or ():
             found.setdefault(entry['label'], []).append((path, entry))
     sentences = []
-    for i, species in wanted:
-        entries = found.get(species.label)
-        if not entries:
-            raise StructureError(f'atomic_species[{i}]: no species {species.label!r} in '
-                                 f'{", ".join(str(p) for p in files)}')
-        for name in ('mass', 'pseudopotential'):
-            if getattr(species, name) != AUTO:
-                continue
-            values = {entry[name] for _, entry in entries}
-            if len(values) > 1:
+    for species in settings.atomic_species:
+        entries = found.get(species.label, [])
+        if species.pseudopotential == AUTO:
+            if not entries:
                 raise StructureError(
-                    f'atomic_species[{i}].{name}: the files give different values for the species '
-                    f'{species.label!r}: ' + ', '.join(f'{entry[name]} in {path}'
-                                                       for path, entry in entries))
-            (value,) = values
-            setattr(species, name, value)
-            sentences.append(f'atomic_species[{i}].{name} = {value} for {species.label}, read '
-                             f'from {entries[0][0]}')
+                    f'pseudos.{species.label}: {AUTO} reads the pseudopotential from the structure '
+                    'files that are inputs or outputs of pw.x, and none of them has the species '
+                    f'{species.label!r}: {", ".join(file for _, file, *_ in given)}')
+            species.pseudopotential = _only_value(entries, species.label, 'pseudopotential', 'pseudos')
+            sentences.append(f'pseudos.{species.label} = {species.pseudopotential}, read from '
+                             f'{entries[0][0]}')
+        if species.mass is None:
+            if entries:
+                species.mass = _only_value(entries, species.label, 'mass', 'masses')
+                source = f'read from {entries[0][0]}'
+            else:
+                species.mass = _standard_mass(species.label)
+                source = 'the standard atomic weight'
+            sentences.append(f'masses.{species.label} = {species.mass}, {source}')
     return sentences
+
+
+def _only_value(entries, label, name, section):
+    """The value ``name`` that the files give for a species, the same in all of them."""
+    values = {entry[name] for _, entry in entries}
+    if len(values) > 1:
+        raise StructureError(f'{section}.{label}: the files give different values, write the one to '
+                             'use: ' + ', '.join(f'{entry[name]} in {path}' for path, entry in entries))
+    return values.pop()
+
+
+def _standard_mass(label):
+    """Standard atomic weight, in amu, of the element of a species label (``Fe1``: iron)."""
+    from ase.data import atomic_masses, atomic_numbers
+    from ase.io.espresso import label_to_symbol
+    return float(atomic_masses[atomic_numbers[label_to_symbol(label)]])
 
 
 def load_workflow_slabs(settings):
@@ -203,22 +214,22 @@ def load_workflow_slabs(settings):
     Parameters
     ----------
     settings : xinterface.core.settings.Settings
-        With an ``[interface]`` table.
+        With ``interface``.
 
     Returns
     -------
     list of WorkflowSlab
-        In the order of ``[[interface.slabs]]``; the matching decides which
+        In the order of ``interface.slabs``; the matching decides which
         one is on top.
 
     Raises
     ------
     StructureError
-        If the settings have no ``[interface]``, or a slab cannot be read or
+        If the settings have no ``interface``, or a slab cannot be read or
         used by the workflow.
     """
     if settings.interface is None:
-        raise StructureError('the settings have no [interface] table')
+        raise StructureError('the settings have no interface')
     slabs = []
     for i, params in enumerate(settings.interface.slabs):
         path = structure_path(settings, params.file, f'interface.slabs[{i}].file')

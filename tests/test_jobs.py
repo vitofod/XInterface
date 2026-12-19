@@ -11,41 +11,41 @@ is called.
 import json
 import shlex
 import subprocess
-import tomllib
 from pathlib import Path
 
 import pytest
 
 from xinterface.core.guard import NotOnHPCError
 from xinterface.core.settings import settings_from_dict
+from xinterface.core.settings.yaml_file import read_yaml
 from xinterface.core import store
 from xinterface.core.store import StoreError
 from xinterface.execution import layout
 from xinterface.execution import scheduler as scheduler_module
 from xinterface.execution.jobs import (ANALYSIS_FILE, JOBSCRIPT_FILE, MANIFEST_FILE,
-                                          PENDING_KEY, SUBMITTED_FILE, Analysis, JobError, Launch,
-                                          Manifest, analysis_jobscript_path, analysis_line,
-                                          group_step, group_walltime, is_analysis, job_name,
-                                          jobscript_name, jobscript_path,
-                                          jobscript_placeholders, jobscript_qos, jobscript_time,
-                                          jobscript_time_min, most_jobs, read_analysis,
-                                          read_manifest, slurm_seconds, submit_jobs,
-                                          surely_not_created, walltime_notes, worker_line,
-                                          write_analysis, write_job)
+                                       PENDING_KEY, SUBMITTED_FILE, Analysis, JobError, Launch,
+                                       Manifest, analysis_line, group_step, group_walltime,
+                                       is_analysis, job_name, jobscript_name,
+                                       jobscript_placeholders, jobscript_qos, jobscript_time,
+                                       jobscript_time_min, most_jobs, read_analysis,
+                                       read_manifest, slurm_seconds, submit_jobs,
+                                       surely_not_created, walltime_notes, worker_line,
+                                       write_analysis, write_job)
 from xinterface.execution.scheduler import JobScheduler
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'
 
 
-def example_settings(**execution):
-    """Settings of examples/interface.toml, with keys of [execution] changed."""
-    with open(EXAMPLES / 'interface.toml', 'rb') as f:
-        data = tomllib.load(f)
-    data['execution'].update(execution)
+def example_settings(steps=None, **cluster):
+    """Settings of examples/interface.yaml, with keys of ``cluster`` and of its ``steps`` changed."""
+    data = read_yaml(EXAMPLES / 'interface.yaml')
+    data['cluster'].update(cluster)
+    data['cluster']['steps'].update(steps or {})
     return settings_from_dict(data)
 
 
-TEMPLATE = b'#!/bin/bash\n#SBATCH --job-name=pes\n#SBATCH --time=24:00:00\nmodule load qe\n'
+TEMPLATE = '#!/bin/bash\n#SBATCH --job-name=pes\n#SBATCH --time=24:00:00\nmodule load qe\n'
+ANALYSIS_TEMPLATE = '#!/bin/bash\n#SBATCH --mem=200G\n#SBATCH --time=04:00:00\n'
 CALCS = (('Cu111_Al111', 'pes_scf/aa'), ('Cu111_Al111', 'pes_scf/ab'), ('Cu111_Ni111', 'pes_scf/aa'))
 LAUNCHES = tuple(Launch.initial(*calc) for calc in CALCS)
 
@@ -65,13 +65,6 @@ def run_dir(tmp_path):
         path.mkdir(parents=True)
         (path / layout.INPUT_FILE).write_text('&CONTROL\n/\n')
     return run
-
-
-@pytest.fixture
-def jobscript(tmp_path):
-    path = tmp_path / 'user_job.sh'
-    path.write_bytes(TEMPLATE)
-    return path
 
 
 # --- layout ------------------------------------------------------------------------
@@ -134,10 +127,10 @@ def test_manifest_from_a_generator():
 
 def test_manifest_from_the_settings():
     settings = example_settings(max_seconds_margin=900)
-    built = Manifest.from_execution('pes_scf', LAUNCHES, settings.execution, 86400)
+    built = Manifest.from_execution('pes_scf', LAUNCHES, settings.cluster, 86400)
     assert built == manifest(max_seconds_margin=900)
     settings = example_settings(pp_command='mpirun -np 32 pp.x')
-    built = Manifest.from_execution('pes_scf', LAUNCHES, settings.execution, 7200)
+    built = Manifest.from_execution('pes_scf', LAUNCHES, settings.cluster, 7200)
     assert built == manifest(pp_command='mpirun -np 32 pp.x', walltime=7200)
 
 
@@ -167,10 +160,8 @@ def test_slurm_seconds_rejects(value):
     ('# SBATCH --time=04:00:00', None),  # a comment, not a directive
     ('module load qe\n#SBATCH --time=04:00:00', None),  # after the first command: not read
     ('#SBATCH --mem=8G', None)])
-def test_jobscript_time(tmp_path, lines, seconds):
-    path = tmp_path / 'job.sh'
-    path.write_text(f'#!/bin/bash\n{lines}\nsrun hostname\n')
-    assert jobscript_time(path) == seconds
+def test_jobscript_time(lines, seconds):
+    assert jobscript_time(f'#!/bin/bash\n{lines}\nsrun hostname\n') == seconds
 
 
 @pytest.mark.parametrize('lines, name', [
@@ -183,28 +174,22 @@ def test_jobscript_time(tmp_path, lines, seconds):
     ('# SBATCH --job-name=testFe', None),
     ('module load qe\n#SBATCH --job-name=testFe', None),
     ('#SBATCH --mem=8G', None)])
-def test_jobscript_name(tmp_path, lines, name):
-    path = tmp_path / 'job.sh'
-    path.write_text(f'#!/bin/bash\n{lines}\nsrun hostname\n')
-    assert jobscript_name(path) == name
+def test_jobscript_name(lines, name):
+    assert jobscript_name(f'#!/bin/bash\n{lines}\nsrun hostname\n') == name
 
 
-def test_jobscript_placeholders(tmp_path):
-    path = tmp_path / 'job.sh'
-    path.write_text('#!/bin/bash\n#SBATCH --account=<account>\n# set <venv> below\n'
-                    'source <venv>/bin/activate\necho "a <b" > out\n')
+def test_jobscript_placeholders():
+    text = ('#!/bin/bash\n#SBATCH --account=<account>\n# set <venv> below\n'
+            'source <venv>/bin/activate\necho "a <b" > out\n')
     # Directives and commands, not the other comments; "<b" is not a placeholder.
-    assert jobscript_placeholders(path) == [(2, '<account>'), (4, '<venv>')]
+    assert jobscript_placeholders(text) == [(2, '<account>'), (4, '<venv>')]
 
 
-def jobscripts(tmp_path, *lines):
-    """Jobscripts with the given lines after the first, before the first command."""
-    paths = []
-    for i, text in enumerate(lines):
-        path = tmp_path / f'job{i}.sh'
-        path.write_text(f'#!/bin/bash\n{text}\nmodule load qe\n')
-        paths.append(path)
-    return paths
+def with_jobscripts(calculations, analysis=None, **changes):
+    """Settings ``cluster`` with these lines before the first command of the two jobscripts."""
+    texts = {name: None if lines is None else f'#!/bin/bash\n{lines}\nmodule load qe\n'
+             for name, lines in (('calculations', calculations), ('analysis', analysis))}
+    return example_settings(**texts, **changes).cluster
 
 
 @pytest.mark.parametrize('lines, found', [
@@ -215,52 +200,46 @@ def jobscripts(tmp_path, *lines):
     ('#SBATCH --time-minute=01:00:00', False),
     ('# SBATCH --time-min=01:00:00', False),
     ('module load qe\n#SBATCH --time-min=01:00:00', False)])
-def test_jobscript_time_min(tmp_path, lines, found):
-    path = tmp_path / 'job.sh'
-    path.write_text(f'#!/bin/bash\n{lines}\nsrun hostname\n')
-    assert jobscript_time_min(path) is found
+def test_jobscript_time_min(lines, found):
+    assert jobscript_time_min(f'#!/bin/bash\n{lines}\nsrun hostname\n') is found
 
 
 @pytest.mark.parametrize('directive', ['--qos=debug', '--qos debug', '-q debug', '-qdebug'])
-def test_qos_of_a_slurm_jobscript(tmp_path, directive):
-    path = tmp_path / 'job.sh'
-    path.write_text(f'#!/bin/bash\n#SBATCH --qos=old\n#SBATCH {directive}\n'
-                    '##SBATCH --qos=comment\nmodule load qe\n#SBATCH --qos=after_commands\n')
-    assert jobscript_qos(path) == 'debug'
-    path.write_text('#!/bin/bash\n##SBATCH --qos=comment\n')
-    assert jobscript_qos(path) is None
+def test_qos_of_a_slurm_jobscript(directive):
+    assert jobscript_qos(f'#!/bin/bash\n#SBATCH --qos=old\n#SBATCH {directive}\n'
+                         '##SBATCH --qos=comment\nmodule load qe\n'
+                         '#SBATCH --qos=after_commands\n') == 'debug'
+    assert jobscript_qos('#!/bin/bash\n##SBATCH --qos=comment\n') is None
 
 
-def test_walltime_notes_warn_of_a_time_min_in_a_jobscript(tmp_path):
-    paths = jobscripts(tmp_path, '#SBATCH --time-min=00:10:00', '#SBATCH --time=UNLIMITED\n'
-                       '#SBATCH --time-min=00:10:00')
-    execution = example_settings().execution
+def test_walltime_notes_warn_of_a_time_min_in_a_jobscript():
+    lines = ('#SBATCH --time-min=00:10:00', '#SBATCH --time=UNLIMITED\n#SBATCH --time-min=00:10:00')
     note = (' has an #SBATCH --time-min: Slurm may give the jobs less than the walltime of the '
             'step, which the workers count on; remove it')
     # A --time that is not a time does not hide the --time-min.
-    assert walltime_notes(execution, ['pes'], paths) == [f'{paths[0]}{note}', f'{paths[1]}{note}']
-    assert walltime_notes(example_settings(scheduler='pbs').execution, ['pes'], paths) == []
+    assert walltime_notes(with_jobscripts(*lines), ['pes']) == [f'cluster.calculations{note}',
+                                                               f'cluster.analysis{note}']
+    assert walltime_notes(with_jobscripts(*lines, scheduler='pbs'), ['pes']) == []
 
 
-def test_unparseable_slurm_directives_do_not_crash_the_walltime_notes(tmp_path):
-    paths = jobscripts(tmp_path, '#SBATCH --comment="unterminated')
-    assert walltime_notes(example_settings().execution, ['pes'], paths) == []
+def test_unparseable_slurm_directives_do_not_crash_the_walltime_notes():
+    assert walltime_notes(with_jobscripts('#SBATCH --comment="unterminated'), ['pes']) == []
 
 
-def test_walltime_notes_name_the_missing_walltimes_and_the_time_of_the_jobscripts(tmp_path):
-    paths = jobscripts(tmp_path, '#SBATCH --mem=8G', '#SBATCH --time=00:30:00',
-                       '#SBATCH --time=UNLIMITED')
-    execution = example_settings(adhesion={'groups': 4}, charge={}).execution
-    notes = walltime_notes(execution, ['match', 'pes', 'adhesion', 'charge', 'shear'],
-                           paths + [tmp_path / 'missing.sh'])
-    # A jobscript not read is left to the writing of the jobs.
-    assert notes == ['no walltime in [execution.<step>] for adhesion, charge: their jobs get '
+def test_walltime_notes_name_the_missing_walltimes_and_the_time_of_the_jobscripts():
+    cluster = with_jobscripts('#SBATCH --mem=8G', '#SBATCH --time=00:30:00',
+                              steps={'adhesion': {'groups': 4}, 'charge': {}})
+    notes = walltime_notes(cluster, ['match', 'pes', 'adhesion', 'charge', 'shear'])
+    assert notes == ['no walltime in cluster.steps.<step> for adhesion, charge: their jobs get '
                      '24:00:00',
-                     f'{paths[1]} has an #SBATCH --time: the walltime of each step in '
-                     '[execution.<step>] replaces it']
-    # The example gives every walltime; another scheduler: the jobscripts are not read.
-    assert walltime_notes(example_settings().execution, ['pes', 'shear'], paths) == [notes[1]]
-    assert walltime_notes(example_settings(scheduler='pbs').execution, ['pes'], paths) == []
+                     'cluster.analysis has an #SBATCH --time: the walltime of each step in '
+                     'cluster.steps.<step> replaces it']
+    # The example gives every walltime, and UNLIMITED is not a time.
+    cluster = with_jobscripts('#SBATCH --time=UNLIMITED', '#SBATCH --time=00:30:00')
+    assert walltime_notes(cluster, ['pes', 'shear']) == [notes[1]]
+    # Another scheduler: the jobscripts are not read.
+    cluster = with_jobscripts('#SBATCH --time=00:30:00', scheduler='pbs')
+    assert walltime_notes(cluster, ['pes']) == []
 
 
 def give_density(run_dir, system, calc_id, pp_input=True):
@@ -275,22 +254,22 @@ def give_density(run_dir, system, calc_id, pp_input=True):
         (path / layout.PP_INPUT_FILE).write_text('&INPUTPP\n/\n')
 
 
-def test_group_with_charge_density_needs_pp_command(run_dir, jobscript):
+def test_group_with_charge_density_needs_pp_command(run_dir):
     give_density(run_dir, *CALCS[1])
     with pytest.raises(JobError, match='calculations that give the charge density, and no '
-                                       r'pp_command in \[execution\] to run pp.x: '
+                                       'pp_command in cluster to run pp.x: '
                                        'Cu111_Al111/pes_scf/ab$'):
-        write_job(run_dir, manifest(), jobscript)
+        write_job(run_dir, manifest(), TEMPLATE)
     assert not layout.job_dir(run_dir, 'pes_scf').exists()
-    path = write_job(run_dir, manifest(pp_command='srun pp.x'), jobscript)
+    path = write_job(run_dir, manifest(pp_command='srun pp.x'), TEMPLATE)
     assert read_manifest(path / MANIFEST_FILE)[0].pp_command == 'srun pp.x'
 
 
-def test_group_with_charge_density_needs_pp_input(run_dir, jobscript):
+def test_group_with_charge_density_needs_pp_input(run_dir):
     give_density(run_dir, *CALCS[2], pp_input=False)
     with pytest.raises(JobError, match='calculations that give the charge density without '
                                        'input.ppi in .*: Cu111_Ni111/pes_scf/aa$'):
-        write_job(run_dir, manifest(pp_command='srun pp.x'), jobscript)
+        write_job(run_dir, manifest(pp_command='srun pp.x'), TEMPLATE)
 
 
 @pytest.mark.parametrize('changes, message', [
@@ -385,20 +364,19 @@ def test_manifest_file_errors(edit, message):
 
 # --- jobscript and group directory -----------------------------------------------------
 
-def test_write_job(run_dir, jobscript):
-    path = write_job(run_dir, manifest(), jobscript, python='/opt/venv/bin/python')
+def test_write_job(run_dir):
+    path = write_job(run_dir, manifest(), TEMPLATE, python='/opt/venv/bin/python')
     assert path == run_dir / 'jobs' / 'pes_scf'
-    assert jobscript.read_bytes() == TEMPLATE
-    text = (path / JOBSCRIPT_FILE).read_bytes()
+    text = (path / JOBSCRIPT_FILE).read_text(encoding='utf-8')
     assert text.startswith(TEMPLATE)
-    added = text[len(TEMPLATE):].decode()
+    added = text[len(TEMPLATE):]
     assert added == f'\n{worker_line(path / MANIFEST_FILE, "/opt/venv/bin/python")}\n'
     words = shlex.split(added)
     assert words[:3] == ['/opt/venv/bin/python', '-m', 'xinterface.execution.worker']
     assert Path(words[3]) == (path / MANIFEST_FILE).resolve()
     read, run = read_manifest(path / MANIFEST_FILE)
     # The manifest holds the digest of the jobscript of the user, as copied.
-    assert read == manifest(jobscript_digest=store.bytes_digest(TEMPLATE))
+    assert read == manifest(jobscript_digest=store.bytes_digest(TEMPLATE.encode()))
     assert run == run_dir.resolve()
 
 
@@ -408,50 +386,52 @@ def test_worker_line_quotes_the_paths(tmp_path):
     assert shlex.split(line)[3].endswith('my jobs/manifest.json')
 
 
-def test_jobscript_without_final_newline(run_dir, tmp_path):
-    template = tmp_path / 'job.sh'
-    template.write_bytes(b'#!/bin/bash\nmodule load qe')
-    path = write_job(run_dir, manifest(), template, python='python3')
+def test_jobscript_without_final_newline(run_dir):
+    path = write_job(run_dir, manifest(), '#!/bin/bash\nmodule load qe', python='python3')
     lines = (path / JOBSCRIPT_FILE).read_text().splitlines()
     assert lines[:2] == ['#!/bin/bash', 'module load qe']
     assert lines[2].startswith('python3 -m xinterface.execution.worker ')
 
 
-def test_write_job_errors(run_dir, jobscript, tmp_path):
-    with pytest.raises(JobError, match='jobscript .* not found'):
-        write_job(run_dir, manifest(), tmp_path / 'missing.sh')
+def test_write_job_errors(run_dir):
+    with pytest.raises(JobError, match='cluster.calculations, the jobscript of the calculations, '
+                                       'is empty'):
+        write_job(run_dir, manifest(), ' \n')
     (layout.calc_dir(run_dir, *CALCS[1]) / layout.INPUT_FILE).unlink()
     with pytest.raises(JobError, match='calculations without input.pwi .*Cu111_Al111/pes_scf/ab'):
-        write_job(run_dir, manifest(), jobscript)
+        write_job(run_dir, manifest(), TEMPLATE)
     assert not (run_dir / 'jobs').exists()
-    write_job(run_dir, manifest(calculations=LAUNCHES[:1]), jobscript)
+    write_job(run_dir, manifest(calculations=LAUNCHES[:1]), TEMPLATE)
     with pytest.raises(JobError, match='already exists'):
-        write_job(run_dir, manifest(calculations=LAUNCHES[:1]), jobscript)
+        write_job(run_dir, manifest(calculations=LAUNCHES[:1]), TEMPLATE)
 
 
-def test_read_manifest_checks_the_directory(run_dir, jobscript):
-    path = write_job(run_dir, manifest(), jobscript)
+def test_read_manifest_checks_the_directory(run_dir):
+    path = write_job(run_dir, manifest(), TEMPLATE)
     moved = path.parent / 'other'
     path.rename(moved)
     with pytest.raises(JobError, match="manifest of the group 'pes_scf' found in"):
         read_manifest(moved / MANIFEST_FILE)
 
 
-def test_jobscript_relative_to_the_settings_file():
-    settings = example_settings()
-    assert jobscript_path(settings) == Path('jobscript.sh')
-    settings.source = EXAMPLES / 'interface.toml'
-    assert jobscript_path(settings) == EXAMPLES / 'jobscript.sh'
-    settings.execution.jobscript = '/abs/job.sh'
-    assert jobscript_path(settings) == Path('/abs/job.sh')
+def test_jobscripts_of_the_settings():
+    cluster = example_settings(calculations=TEMPLATE, analysis=ANALYSIS_TEMPLATE).cluster
+    assert cluster.jobscripts() == {'cluster.calculations': TEMPLATE,
+                                    'cluster.analysis': ANALYSIS_TEMPLATE}
+    assert cluster.jobscript_of('pes') == cluster.jobscript_of('charge') == 'cluster.calculations'
+    assert cluster.jobscript_of('match') == cluster.jobscript_of('shear') == 'cluster.analysis'
+    # Without cluster.analysis, the analyses take the jobscript of the calculations.
+    cluster = example_settings(calculations=TEMPLATE, analysis=None).cluster
+    assert cluster.jobscripts() == {'cluster.calculations': TEMPLATE}
+    assert cluster.jobscript_of('shear') == 'cluster.calculations'
 
 
 # --- submission ----------------------------------------------------------------------
 
-def test_dry_run_submits_nothing(run_dir, jobscript, monkeypatch):
+def test_dry_run_submits_nothing(run_dir, monkeypatch):
     monkeypatch.setattr(scheduler_module.subprocess, 'run',
                         lambda *a, **k: pytest.fail('no command may run in a dry run'))
-    path = write_job(run_dir, manifest(), jobscript)
+    path = write_job(run_dir, manifest(), TEMPLATE)
     scheduler = JobScheduler('slurm', dry_run=True)
     assert submit_jobs(path, scheduler, 3) == [None, None, None]
     # The walltime of the manifest, 86400 s, overrides the --time of the jobscript; the
@@ -461,31 +441,30 @@ def test_dry_run_submits_nothing(run_dir, jobscript, monkeypatch):
     assert not (path / SUBMITTED_FILE).exists()
 
 
-def test_job_name_from_the_step_and_the_jobscript(run_dir, jobscript, tmp_path):
-    path = write_job(run_dir, manifest(), jobscript)
+def test_job_name_from_the_step_and_the_jobscript(run_dir):
+    path = write_job(run_dir, manifest(), TEMPLATE)
     assert group_step(path) == ('pes_scf', 'Cu111_Al111')
     assert job_name(path, 'slurm') == 'pes_scf_pes'
     # Another scheduler: the jobscript is not read, the name is <step>_<system>.
     assert job_name(path, 'pbs') == 'pes_scf_Cu111_Al111'
-    plain = tmp_path / 'plain.sh'
-    plain.write_text('#!/bin/bash\n#SBATCH --mem=8G\nmodule load qe\n')
+    plain = '#!/bin/bash\n#SBATCH --mem=8G\nmodule load qe\n'
     other = write_job(run_dir, manifest(name='pes_scf.2', calculations=LAUNCHES[2:]), plain)
     assert job_name(other, 'slurm') == 'pes_scf_Cu111_Ni111'
 
 
-def test_submitted_ids_are_written(run_dir, jobscript, monkeypatch):
+def test_submitted_ids_are_written(run_dir, monkeypatch):
     ids = iter(['101', '102'])
 
     def run(cmd, **kwargs):
         return subprocess.CompletedProcess(cmd, 0, stdout=f'Submitted batch job {next(ids)}\n')
 
     monkeypatch.setattr(scheduler_module.subprocess, 'run', run)
-    path = write_job(run_dir, manifest(), jobscript)
+    path = write_job(run_dir, manifest(), TEMPLATE)
     assert submit_jobs(path, JobScheduler('slurm'), 2) == ['101', '102']
     assert json.loads((path / SUBMITTED_FILE).read_text()) == {'job_ids': ['101', '102']}
 
 
-def test_failed_submission_keeps_the_jobs_already_submitted(run_dir, jobscript, monkeypatch):
+def test_failed_submission_keeps_the_jobs_already_submitted(run_dir, monkeypatch):
     calls = []
 
     def run(cmd, **kwargs):
@@ -495,14 +474,14 @@ def test_failed_submission_keeps_the_jobs_already_submitted(run_dir, jobscript, 
         return subprocess.CompletedProcess(cmd, 0, stdout='Submitted batch job 201\n')
 
     monkeypatch.setattr(scheduler_module.subprocess, 'run', run)
-    path = write_job(run_dir, manifest(), jobscript)
+    path = write_job(run_dir, manifest(), TEMPLATE)
     with pytest.raises(scheduler_module.JobSchedulerError, match='QOSMaxSubmitJobPerUserLimit'):
         submit_jobs(path, JobScheduler('slurm'), 3)
     assert json.loads((path / SUBMITTED_FILE).read_text()) == {'job_ids': ['201']}
 
 
-def test_pending_is_written_before_each_submission(run_dir, jobscript, monkeypatch):
-    path = write_job(run_dir, manifest(), jobscript)
+def test_pending_is_written_before_each_submission(run_dir, monkeypatch):
+    path = write_job(run_dir, manifest(), TEMPLATE)
     seen, ids = [], iter(['301', '302'])
 
     def run(cmd, **kwargs):
@@ -517,8 +496,8 @@ def test_pending_is_written_before_each_submission(run_dir, jobscript, monkeypat
     assert json.loads((path / SUBMITTED_FILE).read_text()) == {'job_ids': ['301', '302']}
 
 
-def test_interrupted_submission_leaves_pending(run_dir, jobscript, monkeypatch):
-    path = write_job(run_dir, manifest(), jobscript)
+def test_interrupted_submission_leaves_pending(run_dir, monkeypatch):
+    path = write_job(run_dir, manifest(), TEMPLATE)
 
     def run(cmd, **kwargs):
         raise KeyboardInterrupt  # the process stops while sbatch runs
@@ -532,12 +511,12 @@ def test_interrupted_submission_leaves_pending(run_dir, jobscript, monkeypatch):
         submit_jobs(path, JobScheduler('slurm'), 1)
 
 
-def test_submission_of_outcome_not_known_leaves_pending(run_dir, jobscript, monkeypatch):
+def test_submission_of_outcome_not_known_leaves_pending(run_dir, monkeypatch):
     def run(cmd, **kwargs):
         raise subprocess.TimeoutExpired(cmd, 30)
 
     monkeypatch.setattr(scheduler_module.subprocess, 'run', run)
-    path = write_job(run_dir, manifest(), jobscript)
+    path = write_job(run_dir, manifest(), TEMPLATE)
     with pytest.raises(scheduler_module.JobSchedulerError) as error:
         submit_jobs(path, JobScheduler('slurm'), 1, now=lambda: '2026-11-02T10:00:00+01:00')
     assert error.value.accepted is None and not surely_not_created(error.value)
@@ -545,12 +524,12 @@ def test_submission_of_outcome_not_known_leaves_pending(run_dir, jobscript, monk
         '2026-11-02T10:00:00+01:00'
 
 
-def test_refused_submission_clears_pending(run_dir, jobscript, monkeypatch):
+def test_refused_submission_clears_pending(run_dir, monkeypatch):
     def run(cmd, **kwargs):
         raise subprocess.CalledProcessError(1, cmd, stderr='invalid account')
 
     monkeypatch.setattr(scheduler_module.subprocess, 'run', run)
-    path = write_job(run_dir, manifest(), jobscript)
+    path = write_job(run_dir, manifest(), TEMPLATE)
     with pytest.raises(scheduler_module.JobSchedulerError) as error:
         submit_jobs(path, JobScheduler('slurm'), 1)
     assert surely_not_created(error.value)
@@ -561,20 +540,20 @@ def test_refused_submission_clears_pending(run_dir, jobscript, monkeypatch):
     assert json.loads((path / SUBMITTED_FILE).read_text()) == {'job_ids': []}
 
 
-def test_submission_away_from_hpc(run_dir, jobscript, monkeypatch):
+def test_submission_away_from_hpc(run_dir, monkeypatch):
     def run(cmd, **kwargs):
         raise FileNotFoundError(2, 'No such file or directory', cmd[0])
 
     monkeypatch.setattr(scheduler_module.subprocess, 'run', run)
-    path = write_job(run_dir, manifest(), jobscript)
+    path = write_job(run_dir, manifest(), TEMPLATE)
     with pytest.raises(NotOnHPCError, match="Command 'sbatch' not found: calculations run only"):
         submit_jobs(path, JobScheduler('slurm'), 1)
     assert not (path / SUBMITTED_FILE).exists()
 
 
 @pytest.mark.parametrize('count, submitted', [(1, 1), (3, 3), (8, 3)])
-def test_never_more_jobs_than_calculations(run_dir, jobscript, count, submitted, caplog):
-    path = write_job(run_dir, manifest(), jobscript)
+def test_never_more_jobs_than_calculations(run_dir, count, submitted, caplog):
+    path = write_job(run_dir, manifest(), TEMPLATE)
     scheduler = JobScheduler('slurm', dry_run=True)
     assert submit_jobs(path, scheduler, count) == [None] * submitted
     assert len(scheduler.commands) == submitted
@@ -583,16 +562,13 @@ def test_never_more_jobs_than_calculations(run_dir, jobscript, count, submitted,
 
 
 @pytest.mark.parametrize('count', [0, 2.0])
-def test_number_of_jobs(run_dir, jobscript, count):
-    path = write_job(run_dir, manifest(), jobscript)
+def test_number_of_jobs(run_dir, count):
+    path = write_job(run_dir, manifest(), TEMPLATE)
     with pytest.raises(JobError, match='number of jobs'):
         submit_jobs(path, JobScheduler('slurm', dry_run=True), count)
 
 
 # --- groups of an analysis -------------------------------------------------------------
-
-ANALYSIS_TEMPLATE = b'#!/bin/bash\n#SBATCH --mem=200G\n#SBATCH --time=04:00:00\n'
-
 
 def analysis(**changes):
     fields = dict(name='Cu111_Al111.plotpes.1', system='Cu111_Al111', step='plotpes',
@@ -601,42 +577,34 @@ def analysis(**changes):
     return Analysis(**fields)
 
 
-@pytest.fixture
-def analysis_jobscript(tmp_path):
-    path = tmp_path / 'analysis.sh'
-    path.write_bytes(ANALYSIS_TEMPLATE)
-    return path
-
-
-def test_write_analysis(tmp_path, analysis_jobscript):
+def test_write_analysis(tmp_path):
     run = tmp_path / 'run'
-    path = write_analysis(run, analysis(), analysis_jobscript, python='/opt/venv/bin/python')
+    path = write_analysis(run, analysis(), ANALYSIS_TEMPLATE, python='/opt/venv/bin/python')
     assert path == run / 'jobs' / 'Cu111_Al111.plotpes.1' and is_analysis(path)
     assert not (path / MANIFEST_FILE).exists()
-    assert analysis_jobscript.read_bytes() == ANALYSIS_TEMPLATE
-    text = (path / JOBSCRIPT_FILE).read_bytes()
+    text = (path / JOBSCRIPT_FILE).read_text(encoding='utf-8')
     assert text.startswith(ANALYSIS_TEMPLATE)
-    words = shlex.split(text[len(ANALYSIS_TEMPLATE):].decode())
+    words = shlex.split(text[len(ANALYSIS_TEMPLATE):])
     assert words[:3] == ['/opt/venv/bin/python', '-m', 'xinterface.cli.analysis_job']
     assert words[:3] == shlex.split(analysis_line(path / ANALYSIS_FILE, '/opt/venv/bin/python'))[:3]
     assert Path(words[3]) == (path / ANALYSIS_FILE).resolve() and len(words) == 4
     read, run_found = read_analysis(path / ANALYSIS_FILE)
-    # The digest is the one of the jobscript of [execution.analysis], as copied.
-    assert read == analysis(jobscript_digest=store.bytes_digest(ANALYSIS_TEMPLATE))
+    # The digest is the one of the jobscript of cluster.analysis, as copied.
+    assert read == analysis(jobscript_digest=store.bytes_digest(ANALYSIS_TEMPLATE.encode()))
     assert read.number == 1 and run_found == run.resolve()
     data = json.loads((path / ANALYSIS_FILE).read_text())
     assert data['schema_version'] == 2 and data['walltime'] == 1800
     assert group_walltime(path) == 1800
 
 
-def test_write_analysis_errors(tmp_path, analysis_jobscript):
+def test_write_analysis_errors(tmp_path):
     run = tmp_path / 'run'
-    with pytest.raises(JobError, match='jobscript .*missing.sh of the analyses not found'):
-        write_analysis(run, analysis(), tmp_path / 'missing.sh')
+    with pytest.raises(JobError, match='the jobscript of the analyses is empty'):
+        write_analysis(run, analysis(), '')
     assert not (run / 'jobs').exists()
-    write_analysis(run, analysis(), analysis_jobscript)
+    write_analysis(run, analysis(), ANALYSIS_TEMPLATE)
     with pytest.raises(JobError, match='already exists'):
-        write_analysis(run, analysis(), analysis_jobscript)
+        write_analysis(run, analysis(), ANALYSIS_TEMPLATE)
 
 
 @pytest.mark.parametrize('changes, message', [
@@ -662,8 +630,8 @@ def test_analysis_errors(changes, message):
     (lambda d: d.pop('step'), 'missing step'),
     (lambda d: d.pop('walltime'), 'missing walltime'),
 ])
-def test_analysis_file_errors(tmp_path, analysis_jobscript, edit, message):
-    path = write_analysis(tmp_path / 'run', analysis(), analysis_jobscript) / ANALYSIS_FILE
+def test_analysis_file_errors(tmp_path, edit, message):
+    path = write_analysis(tmp_path / 'run', analysis(), ANALYSIS_TEMPLATE) / ANALYSIS_FILE
     data = json.loads(path.read_text())
     edit(data)
     path.write_text(json.dumps(data))
@@ -671,31 +639,16 @@ def test_analysis_file_errors(tmp_path, analysis_jobscript, edit, message):
         read_analysis(path)
 
 
-def test_read_analysis_checks_the_directory(tmp_path, analysis_jobscript):
-    path = write_analysis(tmp_path / 'run', analysis(), analysis_jobscript)
+def test_read_analysis_checks_the_directory(tmp_path):
+    path = write_analysis(tmp_path / 'run', analysis(), ANALYSIS_TEMPLATE)
     moved = path.parent / 'Cu111_Al111.plotpes.2'
     path.rename(moved)
     with pytest.raises(JobError, match="analysis of the group 'Cu111_Al111.plotpes.1' found in"):
         read_analysis(moved / ANALYSIS_FILE)
 
 
-def test_analysis_jobscript_relative_to_the_settings_file():
-    settings = example_settings()
-    # Without [execution.analysis], the jobscript of [execution].
-    assert analysis_jobscript_path(settings) == jobscript_path(settings) == Path('jobscript.sh')
-    settings = example_settings(analysis={'jobscript': 'analysis.sh'})
-    assert analysis_jobscript_path(settings) == Path('analysis.sh')
-    settings.source = EXAMPLES / 'interface.toml'
-    assert analysis_jobscript_path(settings) == EXAMPLES / 'analysis.sh'
-    settings.execution.analysis.jobscript = '/abs/analysis.sh'
-    assert analysis_jobscript_path(settings) == Path('/abs/analysis.sh')
-    # [execution.analysis] with options of the submission only: the jobscript of [execution].
-    settings = example_settings(analysis={'submit_options': ['--gres=gpu:1']})
-    assert analysis_jobscript_path(settings) == jobscript_path(settings) == Path('jobscript.sh')
-
-
-def test_the_options_of_the_user_follow_the_walltime_and_the_name(tmp_path, analysis_jobscript):
-    path = write_analysis(tmp_path / 'run', analysis(), analysis_jobscript)
+def test_the_options_of_the_user_follow_the_walltime_and_the_name(tmp_path):
+    path = write_analysis(tmp_path / 'run', analysis(), ANALYSIS_TEMPLATE)
     scheduler = JobScheduler('slurm', dry_run=True)
     assert submit_jobs(path, scheduler, 1, options=['--gres=gpu:1', '--mem=0']) == [None]
     assert scheduler.commands == [(['sbatch', '--time=00:30:00',
@@ -704,8 +657,8 @@ def test_the_options_of_the_user_follow_the_walltime_and_the_name(tmp_path, anal
 
 
 @pytest.mark.parametrize('count', [1, 4])
-def test_an_analysis_runs_one_job(tmp_path, analysis_jobscript, count, caplog):
-    path = write_analysis(tmp_path / 'run', analysis(), analysis_jobscript)
+def test_an_analysis_runs_one_job(tmp_path, count, caplog):
+    path = write_analysis(tmp_path / 'run', analysis(), ANALYSIS_TEMPLATE)
     assert most_jobs(path) == 1
     scheduler = JobScheduler('slurm', dry_run=True)
     assert submit_jobs(path, scheduler, count) == [None]
@@ -718,8 +671,8 @@ def test_an_analysis_runs_one_job(tmp_path, analysis_jobscript, count, caplog):
     assert (reduced in caplog.text) == (count > 1)
 
 
-def test_most_jobs(run_dir, jobscript, tmp_path):
-    assert most_jobs(write_job(run_dir, manifest(), jobscript)) == 3
+def test_most_jobs(run_dir, tmp_path):
+    assert most_jobs(write_job(run_dir, manifest(), TEMPLATE)) == 3
     assert group_walltime(layout.job_dir(run_dir, 'pes_scf')) == 86400
     with pytest.raises(JobError, match='manifest.json not found: write the group first'):
         most_jobs(tmp_path / 'empty')

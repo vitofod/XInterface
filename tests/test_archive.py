@@ -302,13 +302,11 @@ def test_new_attempt_after_archiving(calc, tmp_path):
     calc('finished')
     fake = tmp_path / 'fake.py'
     fake.write_text(FAKE_ENGINE)
-    jobscript = tmp_path / 'job.sh'
-    jobscript.write_text('#!/bin/bash\n')
     manifest = Manifest(name='pes_scf', scheduler='slurm',
                         run_command=f'{shlex.quote(sys.executable)} {shlex.quote(str(fake))}',
                         walltime=86400, max_seconds_margin=600,
                         calculations=(Launch(SYSTEM, CALC_ID, 2, 'unchanged', 1),))
-    manifest_path = write_job(calc.run_dir, manifest, jobscript) / MANIFEST_FILE
+    manifest_path = write_job(calc.run_dir, manifest, '#!/bin/bash\n') / MANIFEST_FILE
     environ = {'SLURM_JOB_ID': '4522', 'SLURM_RESTART_COUNT': '1'}
     assert Worker(manifest_path, environ=environ).run() == [(SYSTEM, CALC_ID, 'taken')]
     assert archive(calc) == 1

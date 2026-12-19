@@ -48,7 +48,7 @@ from xinterface.core.store import Record
 from xinterface.core.store.atomic import read_json, write_text
 from xinterface.core.structures import StructureError, read_structure
 from xinterface.engines.qe.density import (DENSITY_PLOT_NUM, DensityError, read_filplot,
-                                              structure_differences)
+                                           structure_differences)
 from xinterface.engines.qe.ppi import pp_output_problem
 from xinterface.engines.qe.results import Parsed, parse_output
 from xinterface.engines.qe.status import pw_status

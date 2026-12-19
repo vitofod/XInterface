@@ -51,7 +51,7 @@ from pathlib import Path
 from xinterface.core import store
 from xinterface.execution import layout
 from xinterface.execution.jobs import (MANIFEST_FILE, SUBMITTED_FILE, Launch, Manifest,
-                                          read_manifest, submit_jobs, write_job)
+                                       read_manifest, submit_jobs, write_job)
 from xinterface.execution.scheduler import JobScheduler
 
 SYSTEM = 'check'

@@ -264,7 +264,7 @@ def check_head(heads, head):
     if head is None:
         if len(heads) > 1:
             raise ValueError(f'the model has {len(heads)} heads ({", ".join(heads)}): write the '
-                             'one to use as head in the kwargs of [mlip]')
+                             'one to use as head in the kwargs of mlip')
         return heads[0]
     if head not in heads:
         raise ValueError(f'head {head!r} is not a head of the model; its heads: '

@@ -9,7 +9,7 @@ script: this module writes what LAMMPS reads and reads what it wrote. It imports
 LAMMPS (``lmp -in input.lammps -log log.lammps``, with the plugins and the options of the build
 of the model) belongs to the configuration of the machine.
 
-- ``write_input`` writes ``input.lammps`` and ``structure.data`` from the ``[mlip]`` settings
+- ``write_input`` writes ``input.lammps`` and ``structure.data`` from the ``mlip`` settings
   and the structure of the calculation; ``lammps_input`` and ``lammps_data`` give their text.
 - ``lammps_status`` tells from the log how LAMMPS ended; ``parse_result`` turns the output into
   the results of the record, with the keys and the units of ``engines/qe/results.py`` (eV,
@@ -269,7 +269,7 @@ def lammps_input(calculation, mlip, structure, max_seconds=None):
     calculation : {'scf', 'relax'}
         ``'scf'`` is a single point: the energy, forces and stress of the structure.
     mlip : xinterface.core.settings.schema.MlipParams
-        The ``[mlip]`` settings. ``path`` is written as it is; ``kwargs`` must be empty, because
+        The ``mlip`` settings. ``path`` is written as it is; ``kwargs`` must be empty, because
         they are the arguments of the loaders of ASE and LAMMPS has none.
     structure : pymatgen.core.structure.Structure
         The structure of the calculation, with the constraints (``if_pos``) it relaxes with. A

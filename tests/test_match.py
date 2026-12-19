@@ -13,7 +13,6 @@ write, no write when the matching fails); formula and name.
 import json
 import logging
 import shutil
-import tomllib
 import types
 
 import numpy as np
@@ -24,6 +23,7 @@ from cli_helpers import EXAMPLE, SYSTEM, write_run
 from xinterface.cli.main import main
 from xinterface.cli.run import build_orchestrator, load_run
 from xinterface.core.settings.loader import settings_from_dict
+from xinterface.core.settings.yaml_file import read_yaml
 from xinterface.core.store import StoreError, SystemDocument, SystemWriter, read_system
 from xinterface.core.store.legacy import LegacyStore
 from xinterface.core.structures import read_structure
@@ -39,12 +39,12 @@ ENTRIES = [('structure', 'init', 'interface'), ('structure', 'init', 'bot_slab')
 
 
 def match_run(tmp_path, replace=None, name='run'):
-    """A run of the example with steps = ["match"] and its two slabs as JSON files.
+    """A run of the example with steps: [match] and its two slabs as JSON files.
 
-    ``replace`` maps texts of ``config.toml`` to their replacements.
+    ``replace`` maps texts of ``config.yaml`` to their replacements.
     """
     run_dir = write_run(tmp_path, steps=('match',), name=name)
-    config = run_dir / 'config.toml'
+    config = run_dir / 'config.yaml'
     text = config.read_text(encoding='utf-8')
     (run_dir / 'slabs').mkdir()
     dicts = golden_cases.slab_dicts()
@@ -59,7 +59,7 @@ def match_run(tmp_path, replace=None, name='run'):
 
 
 def edit_config(run_dir, old, new):
-    config = run_dir / 'config.toml'
+    config = run_dir / 'config.yaml'
     text = config.read_text(encoding='utf-8')
     assert old in text
     config.write_text(text.replace(old, new), encoding='utf-8')
@@ -196,15 +196,15 @@ def test_orchestrator_completes_a_step_already_done(run_copy):
 # --- done and current ----------------------------------------------------------------
 
 @pytest.mark.parametrize('old, new', [
-    ('max_length_tol = 0.02', 'max_length_tol = 0.03'),
-    ('# max_angle_tol = 0.4 ', 'max_angle_tol = 0.3 '),
-    ('bulk_modulus = 76.0', 'bulk_modulus = 75.0'),
-    ('set_bm = true', 'set_bm = false'),
+    ('max_length_tol: 0.02', 'max_length_tol: 0.03'),
+    ('# max_angle_tol: 0.4 ', 'max_angle_tol: 0.3 '),
+    ('bulk_modulus: 76.0', 'bulk_modulus: 75.0'),
+    ('set_bm: true', 'set_bm: false'),
 ])
 def test_done_no_more_when_the_settings_change(run_copy, old, new):
-    if old == 'set_bm = true':
-        edit_config(run_copy, 'bulk_modulus = 140.0', '')
-        edit_config(run_copy, 'bulk_modulus = 76.0', '')
+    if old == 'set_bm: true':
+        edit_config(run_copy, 'bulk_modulus: 140.0', '')
+        edit_config(run_copy, 'bulk_modulus: 76.0', '')
     edit_config(run_copy, old, new)
     assert not get_step('match').done(run_copy, SYSTEM)
 
@@ -272,7 +272,7 @@ def test_document_with_other_ids_is_an_error(run_copy):
 
 
 def test_nothing_written_when_the_matching_does_not_converge(tmp_path):
-    run_dir = match_run(tmp_path, {'max_area = 160.0': 'max_area = 0.0'})
+    run_dir = match_run(tmp_path, {'max_area: 160.0': 'max_area: 0.0'})
     with pytest.raises(InterfaceMatchError, match='Matching not converged'):
         get_step('match').analyse(run_dir, SYSTEM, [])
     assert not (system_dir(run_dir) / 'system.json').exists()
@@ -289,8 +289,8 @@ def test_slabs_of_the_wrong_system_are_an_error(run_copy):
 # --- matching ------------------------------------------------------------------------
 
 def matching_parameters(**given):
-    """Complete matching parameters of the example with ``[interface.inter_params]`` = ``given``."""
-    data = tomllib.loads(EXAMPLE.read_text(encoding='utf-8'))
+    """Complete matching parameters of the example with ``interface.inter_params`` = ``given``."""
+    data = read_yaml(EXAMPLE)
     data['interface']['inter_params'] = given
     return step.match_parameters(settings_from_dict(data))[1]
 
@@ -422,8 +422,8 @@ def test_done_no_more_when_the_rule_of_the_positions_changes(run_copy, monkeypat
 
 def test_formula_and_name_of_the_settings(tmp_path):
     run_dir = match_run(tmp_path, {
-        '# formula = "Cu"\n# name = "Cu-fcc"': 'formula = "Cu"\nname = "Cu-fcc"',
-        'id = "Al111"': 'id = "Al111"\nformula = "Al"\nname = "Al-fcc"'})
+        '# formula: Cu\n      # name: Cu-fcc': 'formula: Cu\n      name: Cu-fcc',
+        'id: Al111': 'id: Al111\n      formula: Al\n      name: Al-fcc'})
     inputs = step.match_inputs(load_run(run_dir))
     assert inputs.ids == {'mid': SYSTEM, 'formula': 'Cu_Al', 'name': 'Cu-fcc_Al-fcc',
                           'miller': [[1, 1, 1], [1, 1, 1]]}

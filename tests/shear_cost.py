@@ -23,7 +23,7 @@ that ``plotpes`` writes and measures what the analysis of ``shear`` does with it
 
 The parameters of the string method are the recommended ones; ``--npts``, ``--h``,
 ``--nstepmax``, ``--tol`` and ``--mep-delta`` change them, to show their effect on the
-cost (they are the settings ``[interface.shear.mep]``). An interface whose matrix would
+cost (they are the settings ``interface.shear.mep``). An interface whose matrix would
 exceed ``--max-gib`` is only counted. The BLAS libraries run on one thread, as in the
 golden cases: on a node with more threads the solution is faster, and the numbers can
 differ in the last digits.

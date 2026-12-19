@@ -15,15 +15,15 @@ The step decides whether a calculation also gives the charge density (the
 charge analysis does): then it has a pp.x input too (``ppi.density_input``,
 with the ``prefix`` and ``outdir`` of pw.x), its record has ``density`` and
 its fingerprint the post-processing; the energy model is the same. Such a
-calculation requires ``[execution] pp_command`` and a ``disk_io`` with which
+calculation requires ``cluster.pp_command`` and a ``disk_io`` with which
 pw.x writes the charge density (``ppi.disk_io_problem``); the other
 calculations are not checked.
 
 ``single_input`` gives the input and the extxyz of the single calculation of
-``[structure]``: structure and constraints of the file and of the settings
-(``load_structure``), ``K_POINTS`` of ``[k_points]`` and every ``&CONTROL``
+``structure``: structure and constraints of the file and of the settings
+(``load_structure``), ``K_POINTS`` of ``kpoints`` and every ``&CONTROL``
 key as written in the settings, ``calculation``, ``prefix`` and ``outdir``
-included.
+included, after ``pseudo_dir``.
 
 ``input_differences`` compares an input prepared earlier with the one the
 settings give now: equal, different only in keys of class ``'attempt'`` or
@@ -41,12 +41,12 @@ from xinterface.core.settings import SettingsError
 from xinterface.core.store import Engine, Record
 from xinterface.core.store.record import split_calc_id
 from xinterface.core.structures import (calc_type_if_pos, extxyz_text, load_structure,
-                                           structure_differences, with_if_pos)
+                                        structure_differences, with_if_pos)
 
 from .keys import key_class, normal_key
 from .model import ENGINE, PROGRAM, energy_model, input_fingerprint
 from .ppi import density_input, disk_io_problem
-from .pwi import kpoints_card, pw_input, workflow_input
+from .pwi import kpoints_card, pseudo_dir_entry, pw_input, workflow_input
 
 # Classes of the keys that a difference of input leaves to the attempts.
 ATTEMPT_CLASSES = ('attempt', 'resource')
@@ -65,9 +65,10 @@ class InputDifference:
         Equal; different only in keys of ``ATTEMPT_CLASSES``; different
         elsewhere.
     keys : tuple of (str, str or None, str or None)
-        For ``'attempt'``: each key that differs (``namelists.<NAME>.<key>``),
-        the value on disk and the value requested now, as written in the
-        files, None where the key is absent.
+        For ``'attempt'``: each key that differs, with its name in the
+        settings (``qe.<namelist>.<key>``, ``pseudo_dir``), the value on disk
+        and the value requested now, as written in the files, None where the
+        key is absent.
     """
 
     kind: str
@@ -77,6 +78,13 @@ class InputDifference:
         """One sentence per key of ``keys``, e.g. ``... max_seconds: requested 3600, kept 300``."""
         return tuple(f'{key}: requested {"absent" if new is None else new}, kept '
                      f'{"absent" if kept is None else kept}' for key, kept, new in self.keys)
+
+
+def _settings_name(namelist, key):
+    """Name in the settings of a key of an input: ``qe.control.nstep``, or ``pseudo_dir``."""
+    if normal_key(key) == 'pseudo_dir':
+        return 'pseudo_dir'
+    return f'qe.{namelist.lower()}.{key}'
 
 
 def _split(text):
@@ -91,7 +99,7 @@ def _split(text):
         elif namelist is not None:
             match = _ENTRY.fullmatch(line)
             if match and key_class(match.group(1)) in ATTEMPT_CLASSES:
-                apart[f'namelists.{namelist}.{match.group(1)}'] = match.group(2)
+                apart[_settings_name(namelist, match.group(1))] = match.group(2)
                 continue
         lines.append(line)
     return lines, apart
@@ -155,7 +163,7 @@ def with_resources(kept, new):
     text : str
         The input ``kept`` with those keys.
     keys : tuple of (str, str or None, str or None)
-        Each key changed (``namelists.<NAME>.<key>``), with its value in
+        Each key changed, with its name in the settings and its value in
         ``kept`` and in ``new`` as written, None where the key is absent.
     """
     wanted, have = _resource_lines(new), _resource_lines(kept)
@@ -180,7 +188,7 @@ def with_resources(kept, new):
     def value(lines, place):
         return lines[place][1] if place in lines else None
 
-    keys = tuple((f'namelists.{name}.{key}', value(have, (name, key)), value(wanted, (name, key)))
+    keys = tuple((_settings_name(name, key), value(have, (name, key)), value(wanted, (name, key)))
                  for name, key in dict.fromkeys([*have, *wanted])
                  if value(have, (name, key)) != value(wanted, (name, key)))
     return '\n'.join(out) + ('\n' if kept.endswith('\n') else ''), keys
@@ -259,7 +267,7 @@ def qe_calculation(system, calc_id, calc_type, structure, kpoints, settings, pre
         As ``workflow_input`` and ``ppi.density_input``.
     SettingsError
         As ``energy_model``; for a calculation that gives the charge density,
-        also without ``[execution] pp_command``, or with a ``disk_io`` with
+        also without ``cluster.pp_command``, or with a ``disk_io`` with
         which pw.x writes no charge density (``ppi.disk_io_problem``).
     StructureError
         If the structure cannot be written as extxyz.
@@ -268,12 +276,12 @@ def qe_calculation(system, calc_id, calc_type, structure, kpoints, settings, pre
     model = energy_model(settings)
     pp = None
     if density_file is not None:
-        problem = disk_io_problem(settings.namelists.CONTROL, settings.qe.version)
+        problem = disk_io_problem(settings.qe.control, settings.qe.version)
         if problem is not None:
-            raise SettingsError('namelists.CONTROL', f'{calc_id} gives the charge density: '
+            raise SettingsError('qe.control', f'{calc_id} gives the charge density: '
                                 f'{problem}', settings.source)
-        if settings.execution is None or settings.execution.pp_command is None:
-            raise SettingsError('execution.pp_command', f'required: {calc_id} gives the charge '
+        if settings.cluster is None or settings.cluster.pp_command is None:
+            raise SettingsError('cluster.pp_command', f'required: {calc_id} gives the charge '
                                 'density, which pp.x writes after pw.x', settings.source)
         pp = density_input(prefix, outdir, density_file)
     step, label = split_calc_id(calc_id)
@@ -288,7 +296,7 @@ def qe_calculation(system, calc_id, calc_type, structure, kpoints, settings, pre
 
 @dataclass(frozen=True)
 class SingleInput:
-    """The input of the single calculation of ``[structure]`` and the extxyz of its structure.
+    """The input of the single calculation of ``structure`` and the extxyz of its structure.
 
     Attributes
     ----------
@@ -307,12 +315,12 @@ class SingleInput:
 
 
 def single_input(settings):
-    """The pw.x input of the single calculation of ``[structure]``, nothing written.
+    """The pw.x input of the single calculation of ``structure``, nothing written.
 
     Parameters
     ----------
     settings : xinterface.core.settings.Settings
-        With ``[structure]``, every placeholder filled.
+        With ``structure``, every placeholder filled.
 
     Returns
     -------
@@ -325,13 +333,13 @@ def single_input(settings):
     StructureError
         If the structure cannot be read or its constraints resolved.
     PwInputError
-        As ``pw_input`` and ``kpoints_card`` (``kdens`` with
-        ``material_type='auto'``).
+        As ``pw_input``, ``kpoints_card`` (``kdens`` with
+        ``material_type='auto'``) and ``pseudo_dir_entry``.
     """
     settings.require_complete()
     loaded = load_structure(settings)
-    card = kpoints_card(settings.k_points, loaded.structure)
-    pw = pw_input(loaded.structure, settings.atomic_species, settings.namelists, card,
-                  loaded.constraints)
+    card = kpoints_card(settings.kpoints, loaded.structure)
+    pw = pw_input(loaded.structure, settings.atomic_species, settings.qe, card,
+                  loaded.constraints, pseudo_dir_entry(settings))
     shown = with_if_pos(loaded.structure, loaded.constraints)
     return SingleInput(pw, extxyz_text(shown), loaded)

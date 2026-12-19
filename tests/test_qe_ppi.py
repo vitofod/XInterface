@@ -75,10 +75,10 @@ def test_disk_io_problem_of_qe_7_3(value, problem, version):
 @pytest.mark.parametrize('value', ['nowf', 'minimal', 'none'])
 def test_disk_io_problem_without_a_known_release(version, given, value):
     found = ppi.disk_io_problem({'disk_io': value}, version)
-    assert found == (f"disk_io = {value!r}: with [qe] version {given}, disk_io = 'nowf' or "
+    assert found == (f"disk_io = {value!r}: with qe.version {given}, disk_io = 'nowf' or "
                      "'minimal' or 'none' are refused, as pw.x writes no charge density with "
                      "them in some release (7.1: 'nowf' and 'none'; 7.2: 'nowf' and 'none'; "
-                     "7.3: 'minimal' and 'none'), and pp.x reads it; give [qe] version")
+                     "7.3: 'minimal' and 'none'), and pp.x reads it; give qe.version")
     assert ppi.disk_io_problem({'disk_io': 'low'}, version) is None
 
 

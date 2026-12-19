@@ -220,7 +220,7 @@ def start(run_dir, factory, scheduler, factory_args=(), python=None, timeout=STA
     factory : str
         ``"module:function"`` building the orchestrator from the directory.
     scheduler : str
-        Scheduler of ``[execution]``, whose submission command must be found.
+        Scheduler of ``cluster``, whose submission command must be found.
     factory_args : sequence of str, optional
         Arguments given to the factory after the directory, written in the
         command of the background process.

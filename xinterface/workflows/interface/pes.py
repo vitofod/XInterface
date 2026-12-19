@@ -8,8 +8,8 @@ function of the lateral position of the top slab on the bottom one. It is
 sampled at the high-symmetry points of the interface written by ``match``
 (``highsym.inter_unique``): one pw.x calculation per point, with the top slab
 shifted laterally by the point and placed at ``interface_distance`` (of
-``[interface.inter_params]``) from the bottom one. Two steps compute it, each
-run when listed in ``[interface].steps``, also both, neither by default:
+``interface.inter_params``) from the bottom one. Two steps compute it, each
+run when listed in ``interface.steps``, also both, neither by default:
 
 - ``pes``: the PES relaxed along z. Each point is a ``relax`` in which the
   atoms move only along z, the hydrogen atoms in every direction (``calc_type``
@@ -17,7 +17,7 @@ run when listed in ``[interface].steps``, also both, neither by default:
   document;
 - ``pes_scf``: the static PES, one ``scf`` per point (``calc_type``
   ``slab_from_scratch``). Calculations ``pes_scf/<point>``, entry ``pes_scf``.
-  With ``short = true`` in ``[interface.pes_scf]`` the two slabs are first
+  With ``short = true`` in ``interface.pes_scf`` the two slabs are first
   reduced to their layers next to the interface: ``layers`` of the bottom
   and of the top slab, by default ``SHORT_LAYERS_111`` for a (111) slab and
   ``SHORT_LAYERS_OTHER`` for the others.
@@ -29,7 +29,7 @@ are missing or not current. The structure, the constraints and the k-point
 grid of each point are those of the vendored workflow code
 (``generate_pes_inputs``, which stacks the slabs with ``apply_interface_shifts``
 and sets up the calculation with ``VaspInputSet``), with the grid from
-``[k_points].kdens``; the input of the engine is written from them
+``kpoints.kdens``; the input of the engine is written from them
 (``preparation.workflow_calculation``). An MLIP takes the structure and the
 constraints; it has no k-points, and the grid, made with the default density
 of the vendored code, is not used.
@@ -72,7 +72,7 @@ and of ``InterfaceWF.calculate_pes`` (``highput/workflows/interface.py``
 :125-217). The two steps are the two values of ``-pt`` of TribChem's command
 line (``set_pes``, ``core/cli/calc_interface_cli.py:172-199``), which ran one
 PES per invocation, ``pes`` by default (DEV-37). Differences: ``comp_params``
-is ``{'kdens': [k_points].kdens}`` (DEV-35); the layers of the reduced slabs
+is ``{'kdens': kpoints.kdens}`` (DEV-35); the layers of the reduced slabs
 are those of the bottom and of the top slab, and the default rule takes the
 Miller indices of the slab below and of the one above, where TribChem's
 command line took them in the order of the slabs given (DEV-38, A81); the
@@ -104,15 +104,15 @@ from pymatgen.io.vasp.sets import BadInputSetWarning
 from xinterface.core.settings import SettingsError
 from xinterface.core.settings.schema import SHORT_LAYERS_111, SHORT_LAYERS_OTHER
 from xinterface.core.store import (PrerequisiteError, Provenance, StoreError, SystemWriter,
-                                      check_energy_model, check_prerequisites, is_done,
-                                      read_record, read_system)
+                                   check_energy_model, check_prerequisites, is_done,
+                                   read_record, read_system)
 from xinterface.core.store.legacy import TASKS, LegacyStore
 from xinterface.execution.layout import system_dir
 from xinterface.execution.orchestrator import Step
 from xinterface.execution.preparation import workflow_calculation
 from xinterface.vendored.highput.database.dbtools import read_one_entry
 from xinterface.vendored.highput.utils.manipulate_struct import (ManipulateStruct,
-                                                                     generate_pes_inputs)
+                                                                 generate_pes_inputs)
 from xinterface.vendored.highput.utils.tasktools import read_default_params, select_struct_func
 from xinterface.vendored.highput.utils.vasp_tools import VaspInputSet
 from xinterface.vendored.physics.base.solidstate import get_cell_info
@@ -232,7 +232,7 @@ def short_layers(bot_slab, top_slab, given=None):
     bot_slab, top_slab : pymatgen.core.surface.Slab
         The slabs of the interface, as stacked by ``match``.
     given : list of int, optional
-        ``layers`` of ``[interface.pes_scf]``.
+        ``layers`` of ``interface.pes_scf``.
 
     Returns
     -------
@@ -253,7 +253,7 @@ def short_layers(bot_slab, top_slab, given=None):
         miller = getattr(slab, 'miller_index', None)
         if miller is None:
             raise PrerequisiteError('the slabs of the interface have no Miller indices: give '
-                                    'layers in [interface.pes_scf]')
+                                    'layers in interface.pes_scf')
         layers.append(SHORT_LAYERS_111 if tuple(miller) == (1, 1, 1) else SHORT_LAYERS_OTHER)
     return layers
 
@@ -271,7 +271,7 @@ def pes_inputs(run_dir, system, settings, name):
         Directory of the run.
     system : str
     settings : xinterface.core.settings.Settings
-        With an ``[interface]`` table.
+        With ``interface``.
     name : str
         ``pes`` or ``pes_scf``.
 
@@ -283,7 +283,7 @@ def pes_inputs(run_dir, system, settings, name):
     ------
     SettingsError
         With pw.x, if the k-points are not given by their density
-        (``[k_points] mode = "kdens"``): the cell of the interface is known
+        (``kpoints mode = "kdens"``): the cell of the interface is known
         only after the matching.
     PrerequisiteError
         If the document of the system or an entry of ``match`` is missing.
@@ -300,8 +300,8 @@ def pes_inputs(run_dir, system, settings, name):
     the settings instead of the document (DEV-35).
     """
     calc_type = CALC_TYPES[name]
-    if settings.engine == 'qe' and settings.k_points.mode != 'kdens':
-        raise SettingsError('k_points.mode', f'the step {name} takes the k-point grid from its '
+    if settings.engine == 'qe' and settings.kpoints.mode != 'kdens':
+        raise SettingsError('kpoints.mode', f'the step {name} takes the k-point grid from its '
                             'density (mode = "kdens"): the cell of the interface is known only '
                             'after the matching', settings.source)
     params, inter_params, _ = match_parameters(settings)
@@ -327,7 +327,7 @@ def pes_inputs(run_dir, system, settings, name):
     if name == 'pes_scf' and settings.interface.pes_scf.short:
         layers = short_layers(bot_slab, top_slab, settings.interface.pes_scf.layers)
     # An MLIP has no k-points: the grid of the default density is made and not used.
-    comp_params = {'kdens': settings.k_points.kdens} if settings.engine == 'qe' else {}
+    comp_params = {'kdens': settings.kpoints.kdens} if settings.engine == 'qe' else {}
     interface_distance = inter_params['interface_distance']
 
     # The vendored code prints, and pymatgen warns about the POTCAR functional

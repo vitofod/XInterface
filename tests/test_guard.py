@@ -36,7 +36,7 @@ def test_missing_submission_command(monkeypatch, jobscript):
             JobScheduler('slurm').submit_job(jobscript)
     message = str(error.value)
     assert message.startswith("Command 'sbatch' not found: calculations run only on an HPC machine")
-    assert "scheduler 'slurm' of [execution]" in message
+    assert "with the scheduler 'slurm' of the settings" in message
     assert isinstance(error.value.__cause__, JobSchedulerError)
 
 

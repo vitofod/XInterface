@@ -31,8 +31,8 @@ from xinterface.execution import layout
 from xinterface.execution.archive import archive_attempt
 from xinterface.execution.jobs import MANIFEST_FILE, Launch, Manifest, read_manifest, write_job
 from xinterface.execution.worker import (Worker, WorkerError, job_id_from_environment,
-                                            read_input, restart_count_from_environment,
-                                            with_value)
+                                         read_input, restart_count_from_environment,
+                                         with_value)
 
 posix_only = pytest.mark.skipif(os.name != 'posix' or not Path('/bin/bash').exists(),
                                 reason='the worker launches the engine with /bin/bash')
@@ -127,8 +127,6 @@ def run(tmp_path):
     fake = tmp_path / 'fake_engine.py'
     fake.write_text(FAKE_ENGINE)
     log = tmp_path / 'engine.log'
-    jobscript = tmp_path / 'job.sh'
-    jobscript.write_text('#!/bin/bash\n')
     run_dir = tmp_path / 'run'
 
     fake_pp = tmp_path / 'fake_pp.py'
@@ -165,7 +163,7 @@ def run(tmp_path):
         manifest = Manifest(name=name, scheduler='slurm', run_command=command, walltime=WALLTIME,
                             max_seconds_margin=MARGIN, calculations=tuple(calcs),
                             pp_command=pp_command)
-        return write_job(run_dir, manifest, jobscript) / MANIFEST_FILE
+        return write_job(run_dir, manifest, '#!/bin/bash\n') / MANIFEST_FILE
 
     build.run_dir, build.log = run_dir, log
     return build
@@ -529,7 +527,7 @@ def test_new_attempt_clears_the_results_and_archives_the_final_structure(run):
         name='again', scheduler='slurm', run_command=read_manifest(manifest)[0].run_command,
         walltime=WALLTIME, max_seconds_margin=MARGIN,
         calculations=(Launch(SYSTEM, 'pes_scf/aa', 2, 'unchanged', 1, {}, {}),)),
-        run.run_dir.parent / 'job.sh') / MANIFEST_FILE
+        '#!/bin/bash\n') / MANIFEST_FILE
     Worker(second, clock=Clock(0.0)).run()
     record = record_of(run, 'aa')
     assert record.status == store.Status('crashed', None, 'n/a', None)

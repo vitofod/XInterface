@@ -9,10 +9,10 @@ help of the command (the first line in the list of the commands),
 ``bind_function`` ties it to its parser. Three class attributes tell
 ``main`` what to do before ``run``:
 
-- ``loads_run``: open the run, i.e. read and validate ``<run>/config.toml``
+- ``loads_run``: open the run, i.e. read and validate ``<run>/config.yaml``
   (``check`` reads the settings itself, ``stop`` needs only the pid file);
 - ``hpc``: look for the submission command of the scheduler of
-  ``[execution]`` (``core.guard``): away from the HPC machine the command
+  ``cluster`` (``core.guard``): away from the HPC machine the command
   stops there, before writing anything;
 - ``locks_run``: hold the lock of the run (``execution.lock``) for the whole
   command, and log also in ``<run>/cli.log``.
@@ -79,7 +79,7 @@ def positive_int(value):
 def add_run_argument(parser):
     """``-r/--run DIR``: the folder of the run, the current one by default."""
     parser.add_argument('-r', '--run', default='.', metavar='DIR',
-                        help='folder of the run, with its config.toml')
+                        help='folder of the run, with its config.yaml')
 
 
 class CustomFormatter(argparse.RawDescriptionHelpFormatter,

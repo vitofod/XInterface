@@ -15,8 +15,9 @@ lives in ``<run>/jobs/<name>/`` (see ``layout.py``):
   the user, walltime of the step, time margin). The calculations of a group
   share one engine: pw.x runs them one at a time, ``mlip-torchsim`` all at
   once with one command (``worker.py``);
-- ``jobscript.sh``: the jobscript of the user, copied unchanged, with one
-  line added at the end that starts the worker on the manifest;
+- ``jobscript.sh``: the jobscript of the user (``cluster.calculations``),
+  unchanged, with one line added at the end that starts the worker on the
+  manifest;
 - ``submitted.json``: the ids of the jobs submitted so far and, while a
   submission runs, the time it started (``pending``). A ``pending`` left by
   an interruption tells that a job may exist without its id;
@@ -25,7 +26,7 @@ lives in ``<run>/jobs/<name>/`` (see ``layout.py``):
   submitted and its launches no longer count for any calculation.
 
 The jobscript of the user is never changed. The jobs of a group differ only
-by their ids. The walltime of the step (``[execution.<step>]``) and the name
+by their ids. The walltime of the step (``cluster.steps.<step>``) and the name
 of the job (``job_name``: ``<step>_<name>``, the name of the jobscript after
 the step) go to the submission command of each job, e.g. ``sbatch
 --time=12:00:00 --job-name=ppes_testFe``, which overrides a time limit and a
@@ -35,13 +36,13 @@ A group can also hold, instead of calculations, the analysis of one step of
 one system that needs a compute node (e.g. the interpolation of a potential
 energy surface, too large for the login node where the orchestrator runs).
 Such a group has ``analysis.json`` in place of ``manifest.json`` (system,
-step, scheduler, walltime, digest of its jobscript: the one of
-``[execution.analysis]``, else the one of ``[execution]``) and
-runs one job; the line added to its jobscript starts the analysis
-(``ANALYSIS_MODULE``), which leaves its outcome in ``outcome.json``. Its name
-is ``<system>.<step>.<k>`` as for the groups of calculations, and a group of
-a later ``k`` replaces it. The workers, the reconciliation of the
-calculations and the replacements read only the groups with a manifest.
+step, scheduler, walltime, digest of its jobscript: ``cluster.analysis``, else
+``cluster.calculations``) and runs one job; the line added to its jobscript
+starts the analysis (``ANALYSIS_MODULE``), which leaves its outcome in
+``outcome.json``. Its name is ``<system>.<step>.<k>`` as for the groups of
+calculations, and a group of a later ``k`` replaces it. The workers, the
+reconciliation of the calculations and the replacements read only the groups
+with a manifest.
 
 Each calculation of a manifest names the attempt the group runs: its number
 ``n``, why it runs (``LAUNCH_KINDS``), the level of the remedies and the
@@ -70,13 +71,11 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from xinterface.core.guard import NotOnHPCError, hpc_only
-from xinterface.core.settings.schema import (ANALYSIS_JOB_STEPS, DEFAULT_WALLTIME,
-                                                ENGINE_RESOURCES, ENGINES,
-                                                slurm_time_min_option)
+from xinterface.core.settings.schema import (DEFAULT_WALLTIME, DIRECTIVES, ENGINE_RESOURCES,
+                                             ENGINES, slurm_time_min_option)
 from xinterface.core.store.atomic import check_json_value, read_json, write_json
 from xinterface.core.store.fingerprint import bytes_digest, check_fingerprint
 from xinterface.core.store.record import check_keys, check_name, read_record, split_calc_id
-
 from xinterface.engines.base import adapter
 
 from .layout import PP_INPUT_FILE, calc_dir, job_dir, system_dir
@@ -276,9 +275,8 @@ class Manifest:
         The attempt to run for each calculation, in the order the workers
         take them; each calculation once.
     jobscript_digest : str or None, optional
-        ``file_digest`` of the jobscript of the user, which sets the
-        resources of the jobs; ``write_job`` sets it from the jobscript it
-        copies.
+        Digest of the jobscript of the user (``jobscript_digest``), which sets
+        the resources of the jobs; ``write_job`` sets it.
     pp_command : str or None, optional
         Command of pp.x up to the input file, run after pw.x in the
         calculations that give the charge density; required when the group
@@ -288,7 +286,7 @@ class Manifest:
         of their records: it tells the worker how to run them. ``'qe'`` by
         default, and for a manifest of version 4.
     resources : dict, optional
-        Resources of the engine (``[execution.engines.<engine>]``, e.g.
+        Resources of the engine (``cluster.engines.<engine>``, e.g.
         ``max_active`` and ``max_atoms`` of ``mlip-torchsim``), None where
         not given; empty for ``qe``.
 
@@ -352,7 +350,7 @@ class Manifest:
 
     @classmethod
     def from_execution(cls, name, calculations, execution, walltime, engine='qe'):
-        """Manifest of a group from the ``[execution]`` settings.
+        """Manifest of a group from the ``cluster`` settings.
 
         Parameters
         ----------
@@ -360,14 +358,14 @@ class Manifest:
             Name of the group.
         calculations : iterable of Launch
             The attempt to run for each calculation.
-        execution : xinterface.core.settings.schema.ExecutionParams
-            Settings of ``[execution]``.
+        execution : xinterface.core.settings.schema.ClusterParams
+            Settings of ``cluster``.
         walltime : int
             Walltime of the jobs, in seconds: the one of the step
-            (``ExecutionParams.walltime_of``).
+            (``ClusterParams.walltime_of``).
         engine : str, optional
             Engine of the calculations (``Settings.engine``); its resources
-            are those of ``[execution.engines.<engine>]``.
+            are those of ``cluster.engines.<engine>``.
         """
         return cls(name=name, scheduler=execution.scheduler, run_command=execution.run_command,
                    walltime=walltime, max_seconds_margin=execution.max_seconds_margin,
@@ -431,18 +429,6 @@ def read_manifest(path):
     return manifest, path.parent.parent.parent
 
 
-def jobscript_path(settings):
-    """Jobscript of ``[execution]``, relative to the folder of the settings file.
-
-    Without a settings file (settings built from a dict) a relative path is
-    relative to the current directory.
-    """
-    path = Path(settings.execution.jobscript)
-    if not path.is_absolute() and settings.source is not None:
-        path = Path(settings.source).parent / path
-    return path
-
-
 def slurm_seconds(value):
     """Seconds of a time limit of Slurm, as ``--time`` takes it.
 
@@ -472,7 +458,7 @@ def slurm_seconds(value):
     return ((days * 24 + hours) * 60 + minutes) * 60 + seconds
 
 
-def jobscript_time(path):
+def jobscript_time(text):
     """``--time`` of the ``#SBATCH`` lines of a jobscript of Slurm, in seconds.
 
     As ``sbatch``, the ``#SBATCH`` lines are read up to the first line that
@@ -486,13 +472,11 @@ def jobscript_time(path):
 
     Raises
     ------
-    OSError
-        If the jobscript cannot be read.
     ValueError
         If a ``--time`` is not a time limit of Slurm (``slurm_seconds``).
     """
     found = None
-    for words in _sbatch_lines(path):
+    for words in _sbatch_lines(text):
         for i, word in enumerate(words):
             if word.startswith('--time='):
                 found = word[len('--time='):]
@@ -503,22 +487,17 @@ def jobscript_time(path):
     return None if found is None else slurm_seconds(found)
 
 
-def jobscript_time_min(path):
+def jobscript_time_min(text):
     """Whether the ``#SBATCH`` lines of a jobscript of Slurm give a ``--time-min``.
 
     With it Slurm may give a job less than the time limit that the submission
     asks for, and the worker counts on the walltime of its step. The lines are
     read as ``jobscript_time`` reads them.
-
-    Raises
-    ------
-    OSError
-        If the jobscript cannot be read.
     """
-    return any(slurm_time_min_option(word) for words in _sbatch_lines(path) for word in words)
+    return any(slurm_time_min_option(word) for words in _sbatch_lines(text) for word in words)
 
 
-def jobscript_qos(path):
+def jobscript_qos(text):
     """``--qos`` of the ``#SBATCH`` lines of a jobscript of Slurm.
 
     The lines are read as ``jobscript_time`` reads them: a line that starts
@@ -529,14 +508,9 @@ def jobscript_qos(path):
     -------
     str or None
         None if the jobscript gives no QoS.
-
-    Raises
-    ------
-    OSError
-        If the jobscript cannot be read.
     """
     found = None
-    for words in _sbatch_lines(path):
+    for words in _sbatch_lines(text):
         for i, word in enumerate(words):
             if word.startswith('--qos='):
                 found = word[len('--qos='):]
@@ -553,7 +527,7 @@ def _sets_slurm_qos(option):
     return re.split(r'[=\s]', option, maxsplit=1)[0] == '--qos' or option.startswith('-q')
 
 
-def qos_notes(execution, steps, jobscript, analysis_jobscript):
+def qos_notes(execution, steps):
     """Warnings on an ``#SBATCH --qos`` in the jobscripts of a run, for ``check`` and ``start``.
 
     The QoS of a jobscript holds for the jobs of every step that uses it and
@@ -562,46 +536,42 @@ def qos_notes(execution, steps, jobscript, analysis_jobscript):
 
     Parameters
     ----------
-    execution : xinterface.core.settings.schema.ExecutionParams
+    execution : xinterface.core.settings.schema.ClusterParams
+        The settings ``cluster``, with the jobscripts.
     steps : iterable of str
         Steps of the run.
-    jobscript, analysis_jobscript : path-like or None
-        Jobscript of the calculations and of the analyses in a job
-        (``jobscript_path``, ``analysis_jobscript_path``).
 
     Returns
     -------
     list of str
         One warning for each jobscript with a QoS, naming the steps it holds
-        for; none without Slurm. A jobscript that cannot be read is left to
-        the writing of the jobs, which reports it.
+        for; none without Slurm.
     """
     if execution.scheduler != 'slurm':
         return []
     users = {}
     for step in execution.job_steps(list(steps)):
-        path = analysis_jobscript if step in ANALYSIS_JOB_STEPS else jobscript
-        if path is not None and not any(map(_sets_slurm_qos, execution.options_of(step))):
-            users.setdefault(Path(path), []).append(step)
+        if not any(map(_sets_slurm_qos, execution.options_of(step))):
+            users.setdefault(execution.jobscript_of(step), []).append(step)
     notes = []
-    for path, names in users.items():
+    for name, names in users.items():
         try:
-            qos = jobscript_qos(path)
-        except (OSError, ValueError):
+            qos = jobscript_qos(execution.jobscripts()[name])
+        except ValueError:
             continue
         if qos is not None:
-            notes.append(f'{path} has an #SBATCH --qos={qos}: it holds for the jobs of '
+            notes.append(f'{name} has an #SBATCH --qos={qos}: it holds for the jobs of '
                          f'{", ".join(names)}, which give no --qos in their submit_options; a QoS '
-                         'for short tests belongs in [execution.<step>].submit_options of the '
+                         'for short tests belongs in cluster.steps.<step>.submit_options of the '
                          'steps that need it')
     return notes
 
 
-def _sbatch_lines(path):
+def _sbatch_lines(text):
     """Words of each ``#SBATCH`` line of a jobscript, up to the first line that is neither blank
     nor a comment, where ``sbatch`` stops reading them."""
     lines = []
-    for line in Path(path).read_text(encoding='utf-8').splitlines():
+    for line in text.splitlines():
         if line.strip() and not line.lstrip().startswith('#'):
             break
         if line.startswith('#SBATCH'):
@@ -609,7 +579,7 @@ def _sbatch_lines(path):
     return lines
 
 
-def jobscript_name(path):
+def jobscript_name(text):
     """``--job-name`` of the ``#SBATCH`` lines of a jobscript of Slurm.
 
     The lines are read as ``jobscript_time`` reads them; ``--job-name=N``,
@@ -620,14 +590,9 @@ def jobscript_name(path):
     -------
     str or None
         None if the jobscript gives no name.
-
-    Raises
-    ------
-    OSError
-        If the jobscript cannot be read.
     """
     found = None
-    for words in _sbatch_lines(path):
+    for words in _sbatch_lines(text):
         for i, word in enumerate(words):
             if word.startswith('--job-name='):
                 found = word[len('--job-name='):]
@@ -641,11 +606,9 @@ def jobscript_name(path):
 # A placeholder of an example jobscript left in a jobscript, e.g. <venv> or <account>; a
 # redirection of the shell (< file, <<EOF) has no closing ">" right after the name.
 _PLACEHOLDER = re.compile(r'<[A-Za-z][A-Za-z0-9_.-]*>')
-# Directives of the schedulers: the comment lines read for placeholders.
-_DIRECTIVES = ('#SBATCH', '#PBS', '#BSUB', '#$')
 
 
-def jobscript_placeholders(path):
+def jobscript_placeholders(text):
     """Placeholders like ``<venv>`` left in a jobscript, for ``check``.
 
     The lines of commands and of directives of the schedulers are read, not
@@ -655,18 +618,13 @@ def jobscript_placeholders(path):
     -------
     list of tuple
         ``(line number, placeholder)`` for each one found, counted from 1.
-
-    Raises
-    ------
-    OSError
-        If the jobscript cannot be read.
     """
     found = []
-    for number, line in enumerate(Path(path).read_text(encoding='utf-8').splitlines(), 1):
-        text = line.strip()
-        if text.startswith('#') and not text.startswith(_DIRECTIVES):
+    for number, line in enumerate(text.splitlines(), 1):
+        line = line.strip()
+        if line.startswith('#') and not line.startswith(DIRECTIVES):
             continue
-        found += [(number, match) for match in _PLACEHOLDER.findall(text)]
+        found += [(number, match) for match in _PLACEHOLDER.findall(line)]
     return found
 
 
@@ -703,21 +661,20 @@ def job_name(path, scheduler):
     """
     path = Path(path)
     step, system = group_step(path)
-    base = jobscript_name(path / JOBSCRIPT_FILE) if scheduler == 'slurm' else None
+    base = jobscript_name((path / JOBSCRIPT_FILE).read_text(encoding='utf-8')) \
+        if scheduler == 'slurm' else None
     return f'{step}_{base or system}'
 
 
-def walltime_notes(execution, steps, jobscripts):
+def walltime_notes(execution, steps):
     """Warnings on the walltimes of the jobs of a run, for ``check`` and ``start``.
 
     Parameters
     ----------
-    execution : xinterface.core.settings.schema.ExecutionParams
-        Settings of ``[execution]``.
+    execution : xinterface.core.settings.schema.ClusterParams
+        The settings ``cluster``, with the jobscripts.
     steps : iterable of str
         Steps of the run.
-    jobscripts : iterable of path-like
-        Jobscripts of the run (``jobscript_path``, ``analysis_jobscript_path``).
 
     Returns
     -------
@@ -725,31 +682,28 @@ def walltime_notes(execution, steps, jobscripts):
         The steps without a walltime, which get ``DEFAULT_WALLTIME``; with
         Slurm, the jobscripts with a ``--time``, which the walltime of the
         step overrides, and those with a ``--time-min``, which does not let
-        the jobs count on the walltime. A jobscript that cannot be read is
-        left to the writing of the jobs, which reports it.
+        the jobs count on the walltime.
     """
     notes = []
     missing = execution.missing_walltimes(list(steps))
     if missing:
-        notes.append(f'no walltime in [execution.<step>] for {", ".join(missing)}: their jobs '
+        notes.append(f'no walltime in cluster.steps.<step> for {", ".join(missing)}: their jobs '
                      f'get {DEFAULT_WALLTIME}')
     if execution.scheduler == 'slurm':
-        for path in jobscripts:
+        for name, text in execution.jobscripts().items():
             try:
-                found = jobscript_time(path)
-            except OSError:
-                continue
+                found = jobscript_time(text)
             except ValueError:
                 found = None
             if found is not None:
-                notes.append(f'{path} has an #SBATCH --time: the walltime of each step in '
-                             '[execution.<step>] replaces it')
+                notes.append(f'{name} has an #SBATCH --time: the walltime of each step in '
+                             'cluster.steps.<step> replaces it')
             try:
-                time_min = jobscript_time_min(path)
-            except (OSError, ValueError):
+                time_min = jobscript_time_min(text)
+            except ValueError:
                 continue
             if time_min:
-                notes.append(f'{path} has an #SBATCH --time-min: Slurm may give the jobs less '
+                notes.append(f'{name} has an #SBATCH --time-min: Slurm may give the jobs less '
                              'than the walltime of the step, which the workers count on; remove '
                              'it')
     return notes
@@ -780,8 +734,9 @@ def write_job(run_dir, manifest, jobscript, python=None):
         Directory of the run.
     manifest : Manifest
         Calculations of the group and how to run them.
-    jobscript : path-like
-        Jobscript of the user; it is copied, never changed.
+    jobscript : str
+        Text of the jobscript of the user (``cluster.calculations``), written
+        unchanged before the line of the worker.
     python : str or None, optional
         Python interpreter of the worker (see ``worker_line``).
 
@@ -796,7 +751,7 @@ def write_job(run_dir, manifest, jobscript, python=None):
         If a calculation has no prepared input of the engine of the group
         (``input.pwi`` for pw.x), one that gives the charge density has no
         ``input.ppi`` or the manifest no ``pp_command``, the jobscript is
-        missing or the group already exists.
+        empty or the group already exists.
     """
     input_file = adapter(manifest.engine).input_file
     missing = [f'{c.system}/{c.calc_id}' for c in manifest.calculations
@@ -807,17 +762,15 @@ def write_job(run_dir, manifest, jobscript, python=None):
     names = ', '.join(f'{c.system}/{c.calc_id}' for c in density)
     if density and manifest.pp_command is None:
         raise JobError('calculations that give the charge density, and no pp_command in '
-                       f'[execution] to run pp.x: {names}')
+                       f'cluster to run pp.x: {names}')
     missing = [f'{c.system}/{c.calc_id}' for c in density
                if not (calc_dir(run_dir, c.system, c.calc_id) / PP_INPUT_FILE).is_file()]
     if missing:
         raise JobError(f'calculations that give the charge density without {PP_INPUT_FILE} in '
                        f'{run_dir}: {", ".join(missing)}')
-    jobscript = Path(jobscript)
-    if not jobscript.is_file():
-        raise JobError(f'jobscript {jobscript} not found')
-    template = jobscript.read_bytes()
-    manifest = replace(manifest, jobscript_digest=bytes_digest(template))
+    if not jobscript.strip():
+        raise JobError('cluster.calculations, the jobscript of the calculations, is empty')
+    manifest = replace(manifest, jobscript_digest=jobscript_digest(jobscript))
 
     path = job_dir(run_dir, manifest.name)
     try:
@@ -826,8 +779,13 @@ def write_job(run_dir, manifest, jobscript, python=None):
         raise JobError(f'group of jobs {path} already exists') from None
     write_json(path / MANIFEST_FILE, manifest.to_dict())
     line = worker_line(path / MANIFEST_FILE, python)
-    (path / JOBSCRIPT_FILE).write_bytes(template + os.fsencode(f'\n{line}\n'))
+    (path / JOBSCRIPT_FILE).write_bytes(jobscript.encode() + os.fsencode(f'\n{line}\n'))
     return path
+
+
+def jobscript_digest(text):
+    """Digest of the text of a jobscript of the user, without the line added to it."""
+    return bytes_digest(text.encode())
 
 
 def _gives_density(run_dir, launch):
@@ -858,11 +816,10 @@ class Analysis:
         Scheduler the job runs under.
     walltime : int
         Walltime of the job, in seconds, passed to the submission command:
-        the one of the step (``ExecutionParams.walltime_of``).
+        the one of the step (``ClusterParams.walltime_of``).
     jobscript_digest : str or None, optional
-        ``file_digest`` of the jobscript of the analyses
-        (``analysis_jobscript_path``), which sets the resources of the job;
-        ``write_analysis`` sets it from the jobscript it copies.
+        Digest of the jobscript of the analyses (``jobscript_digest``), which
+        sets the resources of the job; ``write_analysis`` sets it.
 
     Raises
     ------
@@ -944,27 +901,6 @@ def read_analysis(path):
     return analysis, path.parent.parent.parent
 
 
-def analysis_jobscript_path(settings):
-    """Jobscript of the analyses in a job, relative to the folder of the settings file.
-
-    Returns
-    -------
-    pathlib.Path or None
-        The one of ``[execution.analysis]`` if it gives one, else the one of
-        ``[execution]`` (``jobscript_path``); None without ``[execution]``. Without a settings
-        file a relative path is relative to the current directory.
-    """
-    execution = settings.execution
-    if execution is None:
-        return None
-    if execution.analysis is None or execution.analysis.jobscript is None:
-        return jobscript_path(settings)
-    path = Path(execution.analysis.jobscript)
-    if not path.is_absolute() and settings.source is not None:
-        path = Path(settings.source).parent / path
-    return path
-
-
 def analysis_line(analysis_path, python=None):
     """Line added to the jobscript of an analysis: the analysis started on its group.
 
@@ -989,9 +925,10 @@ def write_analysis(run_dir, analysis, jobscript, python=None):
         Directory of the run.
     analysis : Analysis
         The step analysed and how the job runs.
-    jobscript : path-like
-        Jobscript of the analyses (``analysis_jobscript_path``); it is
-        copied, never changed.
+    jobscript : str
+        Text of the jobscript of the analyses (``cluster.analysis``, else
+        ``cluster.calculations``), written unchanged before the line of the
+        analysis.
     python : str or None, optional
         Python interpreter of the job (see ``analysis_line``).
 
@@ -1003,13 +940,12 @@ def write_analysis(run_dir, analysis, jobscript, python=None):
     Raises
     ------
     JobError
-        If the jobscript is missing or the group already exists.
+        If the jobscript is empty or the group already exists.
     """
-    jobscript = Path(jobscript)
-    if not jobscript.is_file():
-        raise JobError(f'jobscript {jobscript} of the analyses not found')
-    template = jobscript.read_bytes()
-    analysis = replace(analysis, jobscript_digest=bytes_digest(template))
+    if not jobscript.strip():
+        raise JobError('the jobscript of the analyses is empty: give cluster.analysis or '
+                       'cluster.calculations')
+    analysis = replace(analysis, jobscript_digest=jobscript_digest(jobscript))
     path = job_dir(run_dir, analysis.name)
     try:
         path.mkdir(parents=True)
@@ -1017,7 +953,7 @@ def write_analysis(run_dir, analysis, jobscript, python=None):
         raise JobError(f'group of jobs {path} already exists') from None
     write_json(path / ANALYSIS_FILE, analysis.to_dict())
     line = analysis_line(path / ANALYSIS_FILE, python)
-    (path / JOBSCRIPT_FILE).write_bytes(template + os.fsencode(f'\n{line}\n'))
+    (path / JOBSCRIPT_FILE).write_bytes(jobscript.encode() + os.fsencode(f'\n{line}\n'))
     return path
 
 
@@ -1114,13 +1050,13 @@ def submit_jobs(path, scheduler, count, now=None, options=None):
     scheduler : xinterface.execution.scheduler.JobScheduler
         Scheduler of the jobs.
     count : int
-        Number of workers chosen by the user (``groups`` of ``[execution]``).
+        Number of workers chosen by the user (``groups`` of ``cluster``).
     now : callable or None, optional
         Time of a submission that starts, as an ISO 8601 string; the local
         time by default.
     options : list of str or None, optional
         Options of the submission command given after the walltime and the
-        name, as they are (``ExecutionParams.options_of``).
+        name, as they are (``ClusterParams.options_of``).
 
     Returns
     -------

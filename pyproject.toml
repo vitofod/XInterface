@@ -21,8 +21,10 @@ dependencies = [
     'pymatgen==2024.6.10',
     # Same version as Xsorb, whose ASE calculator uses private ASE symbols.
     'ase==3.26.0',
-    # TOML settings into dataclasses, as in Xsorb.
+    # Settings into dataclasses, as in Xsorb.
     'dacite>=1.8.1',
+    # Settings in YAML, as in XBulk and XSurf.
+    'PyYAML>=6.0',
 ]
 # Licence still to be decided; third-party licences are listed in NOTICE.
 classifiers = [

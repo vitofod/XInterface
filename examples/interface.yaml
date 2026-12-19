@@ -1,0 +1,254 @@
+# Author: Vito Foderà
+# Created: 2026-10-23
+#
+# Settings of the interface workflow: complete example, to copy as config.yaml of a run.
+#
+# The numbers are illustrative, not recommended values. An entry left empty counts as not
+# given, and a key left out takes its default. pseudo_dir, pseudos, starting_magnetization,
+# kpoints and qe have the names of XBulk and XSurf: the same lines serve in the three files.
+# Field reference: docs/configuration.md.
+
+interface:
+  # Steps to run, required: any of match, pes, pes_scf, plotpes, plotpes_scf, shear, adhesion,
+  # ppes, charge. Each runs once the steps it needs are done; between steps that are ready, the
+  # order of this list decides. pes is the potential energy surface relaxed along z, pes_scf the
+  # static one: two steps, run when listed, also both. plotpes interpolates pes and plotpes_scf
+  # interpolates pes_scf; shear reads the interpolation of plotpes. These three and match are
+  # analysed in a job of their own (cluster.analysis) or by hand ("xinterface analyse plotpes"),
+  # where there is enough memory and CPU time.
+  steps: [match, pes, pes_scf, plotpes, plotpes_scf, shear, adhesion, ppes, charge]
+  engine: qe                       # Engine of every step that runs calculations, one per run:
+                                   # qe (pw.x) or mlip-torchsim (the MLIP of mlip, in batches on
+                                   # one GPU; not with charge, which needs the charge density of
+                                   # pw.x). With mlip-torchsim the sections of pw.x below are
+                                   # not read: leave them out.
+  set_bm: true                     # Strain weights = bulk moduli of the two materials.
+
+  # The two slabs. id names a slab (letters, digits, "-" and ".", no "_"); the system is
+  # <id1>_<id2>, here Cu111_Al111, the folder systems/Cu111_Al111. The slab on top is the one
+  # whose formula and Miller indices come first alphabetically (here Al(111)), whatever the
+  # order of this list. formula and name are given for both slabs or for neither: here the
+  # interface takes Cu_Al and Cu111-Al111 from the slabs.
+  slabs:
+    - file: slabs/Cu111.extxyz
+      id: Cu111
+      # formula: Cu
+      # name: Cu-fcc               # Tells apart homonyms.
+      miller: [1, 1, 1]
+      bulk_modulus: 140.0          # GPa; or the results file of XBulk, whose B0 is read:
+                                   # ../XBulk/Cu/Cu_results.txt
+      # kpoints: 8 8 1             # With kpoints: auto only, for a slab file without k-points.
+    - file: slabs/Al111.extxyz
+      id: Al111
+      miller: [1, 1, 1]
+      bulk_modulus: 76.0           # GPa
+
+  inter_params:                    # Missing keys take the defaults (docs/configuration.md).
+    max_area: 160.0                # angstrom^2; enlarged, with the length and area ratio
+                                   # tolerances, at every new attempt of the matching.
+    interface_distance: 2.0        # angstrom
+    # max_angle_tol: 0.4           # Default; the same value at every attempt.
+    max_length_tol: 0.02
+    max_area_ratio_tol: 0.05
+    best_match: area               # The only criterion: the match of smallest area.
+
+  # Static PES (step pes_scf): complete slabs, or slabs reduced to their layers next to the
+  # interface. The relaxed PES (step pes) always uses the complete slabs and has no section.
+  pes_scf:
+    short: false                   # Default: complete slabs.
+    # layers: [3, 2]               # With short: true, layers kept in the bottom and in the top
+                                   # slab; by default 3 for a (111) slab, 2 for the others.
+
+  # Adhesion (step adhesion): the surface that gives the minimum and the maximum, and the slabs
+  # of the four calculations. One choice for the whole run; the step waits for the surface that
+  # it names.
+  adhesion:
+    pes: pes                       # Default: pes (relaxed along z); or the static one, pes_scf.
+    type: regular                  # Default: regular; or short, only on the static surface with
+                                   # the reduced slabs of pes_scf above.
+
+  # Perpendicular PES (step ppes): the interface relaxed by the adhesion (of the kind chosen in
+  # adhesion) with the top slab moved along z, rigidly, one calculation per shift. One site per
+  # run: change site and run again to compute the other.
+  ppes:
+    site: min_site                 # Default: min_site or max_site, the interface at the minimum
+                                   # or at the maximum of the surface.
+    # shifts: [-0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0]
+                                   # Default, angstrom: 16 values from -0.75 to 3, a step of 0.25.
+    fit: none                      # Default: none (energies only) or uber (also g, in eV per
+                                   # cell, and l, in angstrom, with their deviations).
+
+  # Charge displacement (step charge): the charge density of the interface relaxed by the
+  # adhesion and of its two slabs, in the same cell, computed by pp.x after each pw.x (it needs
+  # cluster.pp_command). One site per run. With engine qe only.
+  charge:
+    site: min_site                 # Default: min_site or max_site.
+    # operations: ["-", "-"]       # Default: the interface minus the bottom slab minus the top
+                                   # slab; each one "+" or "-". Changing them computes nothing.
+
+  # Shear strength (step shear): three minimum energy paths of the surface that plotpes
+  # interpolated (the relaxed one), from the best straight line, the axis x and the axis y of
+  # the cell. The values below are the recommended ones, which are also the defaults; the step
+  # tells which parameters of a run differ. Changing any of them computes the shear strength
+  # again.
+  shear:
+    delta: 0.01                    # Step (angstrom) of the derivative along each path, which
+                                   # gives the force and the shear strength.
+    seed: 0                        # Seed of the noise of the best straight line (0 to 4294967295).
+    mep:                           # String method, the same for the three paths.
+      npts: 101                    # Points of the string (at least 6).
+      extent: [1.5, 1.5]           # Extent of the starting string along x and y, in lengths of
+                                   # the cell.
+      h: 0.01                      # Time step.
+      nstepmax: 99999              # Maximum number of steps.
+      tol: 1.0e-8                  # Mean displacement of the string that stops it.
+      delta: 1.0e-4                # Step (angstrom) of the derivative of the surface inside the
+                                   # method; not the delta above.
+
+# --- pw.x only (engine: qe) ---------------------------------------------------------------
+# The template of every pw.x input of the workflow. With engine: mlip-torchsim these sections
+# are not read; "xinterface check" lists those given.
+
+pseudo_dir: /path/to/pseudo        # Folder of the UPF files on the machine that runs pw.x; a
+                                   # relative one starts at this file, and variables such as
+                                   # $WORK are expanded.
+pseudos:                           # The species, in the order of ATOMIC_SPECIES. auto instead
+  Cu: Cu.UPF                       # of a name: the UPF file that the slab files name, when they
+  Al: Al.UPF                       # are inputs or outputs of pw.x.
+masses: {Cu: 63.546, Al: 26.982}   # amu, optional: those of the slab files, or the standard ones.
+starting_magnetization: {Cu: 0.5, Al: 0.5}   # Optional, with nspin: 2.
+
+# K-points of every calculation, in one of three forms:
+#   kpoints: {kdens: 7.5}          a density: k-points per 1/angstrom of each reciprocal vector
+#   kpoints: 6 6 1 0 0 0           a grid on the cell of the interface, with its shifts
+#   kpoints: auto                  the highest density of the grids of the two slabs, on the cell
+#                                  of the interface
+kpoints: {kdens: 7.5}
+
+# The namelists are written as given: any key of pw.x, and keys left out take the defaults of
+# pw.x. calculation, prefix, outdir, title and restart_mode are set by the code for every
+# calculation, and max_seconds by the worker: do not give them here.
+qe:
+  version: 7.2                     # Required: the pw.x of the HPC, 7.1 | 7.2 | 7.3, compared with
+                                   # the output.
+  control:
+    nstep: 150                     # Relax; recommended 150, at most 250. Raised by the relaunches.
+    tstress: false
+    tprnfor: true
+    disk_io: low
+    etot_conv_thr: 1.0e-4          # Ry
+    forc_conv_thr: 1.0e-3          # Ry/bohr
+  system:
+    ecutwfc: 50.0                  # Ry
+    ecutrho: 400.0                 # Ry
+    occupations: smearing
+    degauss: 0.01                  # Ry
+    smearing: mv
+    nspin: 2
+    vdw_corr: none
+    # Grimme-D2 instead; the other keys are optional, as in pw.x. The index of london_c6 and
+    # london_rvdw is the position of the species in pseudos.
+    # vdw_corr: grimme-d2
+    # london_s6: 0.75
+    # london_rcut: 200.0           # bohr
+    # london_c6(1): 159.927        # Ry*bohr^6 (pw.x value for Ar)
+    # london_rvdw(1): 3.014        # bohr (pw.x value for Ar)
+  electrons:
+    electron_maxstep: 200
+    conv_thr: 1.0e-6               # Ry
+    mixing_mode: local-TF
+    mixing_beta: 0.4               # Recommended 0.4, at least 0.1. Lowered by the relaunches.
+
+# --- MLIP only (engine: mlip-torchsim) ------------------------------------------------------
+# The MLIP model of every calculation of the run; not read with qe.
+# mlip:
+#   type: MACE                     # DP | MACE | MACE_MP, written whole; mlip-torchsim takes MACE.
+#   path: /path/to/mace-omat-0-medium.model   # Absolute, on the machine that runs the calculations.
+#   version: 0.3.17                # Required: the version of mace-torch expected on the HPC,
+#                                  # compared with the one found.
+#   kwargs: {default_dtype: float64, head: Omat24}   # Passed to the model as written. device is
+#                                  # cuda and cannot be given; default_dtype is required.
+#   fmax: 0.01                     # Default: eV/angstrom.
+#   maxsteps: 500                  # Default: steps of each optimizer of a relaxation.
+
+# --- execution on the HPC -------------------------------------------------------------------
+
+cluster:
+  scheduler: slurm                 # Default: slurm | pbs | torque | lsf | sge | htcondor | condor.
+  run_command: mpirun -np 32 pw.x -nk 4
+                                   # pw.x up to the input file. With mlip-torchsim, the python of
+                                   # the environment of the MLIP, e.g. /path/to/mlip-env/bin/python;
+                                   # "xinterface check" prints the line each job runs.
+  # pp_command: mpirun -np 32 pp.x
+                                   # Required by the step charge: pp.x after pw.x, in the same job.
+
+  # Jobscript of the calculations (pw.x and pp.x, or the MLIP): resources and environment only.
+  # Every job gets a copy of this text, with the line that starts the worker added at its end:
+  # no line that runs pw.x here, and no walltime, which is the one of the step below.
+  calculations: |
+    #!/bin/bash
+    #SBATCH --job-name=CuAl
+    #SBATCH --nodes=1
+    #SBATCH --ntasks-per-node=32
+    #SBATCH --account=my_account
+    #SBATCH --partition=my_partition
+    module purge
+    module load quantum-espresso
+    source /path/to/venv/bin/activate
+
+  # Jobscript of the analyses (match, plotpes, plotpes_scf, shear), each in a job of its own:
+  # they run Python only, on one task, and the interpolation of a large cell may need tens of
+  # GiB. Optional: without it they use the jobscript of the calculations.
+  analysis: |
+    #!/bin/bash
+    #SBATCH --job-name=CuAl
+    #SBATCH --nodes=1
+    #SBATCH --ntasks-per-node=1
+    #SBATCH --mem=64G
+    #SBATCH --account=my_account
+    #SBATCH --partition=my_partition
+    source /path/to/venv/bin/activate
+
+  groups: 10                       # Jobs (workers) per group of the steps without groups of their
+                                   # own below; never more than the calculations. Optional: else
+                                   # --groups, or asked in a terminal.
+  polling_interval: 1800           # Default: seconds between two checks of the jobs.
+  max_seconds_margin: 600          # Default: seconds kept free at the end of the walltime, from
+                                   # which pw.x gets max_seconds; below the walltime of every
+                                   # step that runs calculations.
+  job_report_wait: 3600            # Default: seconds a submitted job may stay unreported by the
+                                   # scheduler.
+  # max_jobs: 4                    # Most jobs of this run in the scheduler at the same time (a
+                                   # queue that limits the jobs of a user, e.g. a debug QoS): the
+                                   # others are submitted at the next checks. Default: no limit.
+  # max_walltime: 24:00:00         # Default: longest walltime of the machine. A calculation
+                                   # stopped at its time limit runs again with the walltime of its
+                                   # step doubled, never above this.
+
+  # The jobs of each step. walltime, HH:MM:SS (hours may pass 24), is given to the submission of
+  # every job of the step (sbatch --time, qsub -l walltime or h_rt, bsub -W; none with HTCondor),
+  # in place of a --time of the jobscripts. A step without a walltime gets 24:00:00, with a
+  # warning: a queue with a shorter limit refuses those jobs. groups: jobs (workers) per group of
+  # the step, for the steps that run calculations; match, plotpes, plotpes_scf and shear run in
+  # one job each. submit_options: options given as they are to the command that submits each job
+  # of the step, over the lines of the jobscript that set the same thing, e.g. the queue of one
+  # step: pes: {walltime: 00:30:00, submit_options: [--qos=debug]}. Not --time. The jobs are
+  # named <step>_<name>, <name> being the --job-name of the jobscript (else the system).
+  steps:
+    match: {walltime: 00:30:00}
+    pes: {walltime: 12:00:00, groups: 6}
+    pes_scf: {walltime: 04:00:00}
+    plotpes: {walltime: 00:30:00}
+    plotpes_scf: {walltime: 00:30:00}
+    shear: {walltime: 00:30:00}
+    adhesion: {walltime: 12:00:00, groups: 4}
+    ppes: {walltime: 04:00:00}
+    charge: {walltime: 04:00:00, groups: 1}
+
+  # Resources of the MLIP engine (engine: mlip-torchsim only): how the calculations of a job
+  # share its GPU. Outside the fingerprint: changing them computes nothing again.
+  # engines:
+  #   mlip-torchsim:
+  #     max_active: 32             # Most calculations running at once. Default: all.
+  #     max_atoms: 4000            # Most atoms in one call of the model at the start. Default: no
+  #                                # bound (halved when the GPU runs out of memory).

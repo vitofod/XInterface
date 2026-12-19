@@ -6,7 +6,7 @@
 A command goes through these steps, each one before the next:
 
 1. its arguments are parsed; an error of use exits with code 2;
-2. the run is opened, read only: ``<run>/config.toml`` read and validated;
+2. the run is opened, read only: ``<run>/config.yaml`` read and validated;
 3. a command that submits looks for the submission command of the scheduler
    (``core.guard``): away from the HPC machine it stops here;
 4. a command that changes the run takes the lock of the run

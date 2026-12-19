@@ -4,7 +4,7 @@
 """Registry of the types of MLIP model and of the ASE calculator that loads each one.
 
 A calculation with a machine-learned interatomic potential (MLIP) is described by three
-settings of ``[mlip]``: ``type``, the family of the model; ``path``, the file of the model on
+settings of ``mlip``: ``type``, the family of the model; ``path``, the file of the model on
 the machine that runs the calculation; ``kwargs``, the keyword arguments of the function that
 loads it. The registry maps each type to its loader and turns the three settings into the
 description of the call (``ase_calculator_call``; ``torchsim_model_call`` for the TorchSim
@@ -82,7 +82,7 @@ class ModelError(ValueError):
     Parameters
     ----------
     key : str
-        Key of ``[mlip]`` at fault: ``'type'``, ``'path'`` or ``'kwargs'``.
+        Key of ``mlip`` at fault: ``'type'``, ``'path'`` or ``'kwargs'``.
     message : str
         What is wrong.
     """
@@ -99,10 +99,10 @@ class ModelType:
     Attributes
     ----------
     name : str
-        Value of ``[mlip] type``.
+        Value of ``mlip.type``.
     package : str
         Package that contains the loader, as pip names it: the one whose installed version
-        ``[mlip] version`` is compared with.
+        ``mlip.version`` is compared with.
     ase_factory : str
         Importable name of the function that returns the ASE calculator, ``'module:function'``.
     path_argument : str or None
@@ -179,7 +179,7 @@ def get_model_type(type_name):
     Parameters
     ----------
     type_name : str
-        Name as written in ``[mlip] type``: the whole name, with its case.
+        Name as written in ``mlip.type``: the whole name, with its case.
 
     Returns
     -------

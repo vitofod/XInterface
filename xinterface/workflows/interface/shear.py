@@ -24,8 +24,8 @@ which the largest derivative of the PES is the smallest, with a small random noi
 the string to the MEP. The force along the path is minus the derivative of the PES
 along its tangent, and the shear strength is its largest absolute value, in GPa
 (J/m^2 per angstrom times 10). The parameters of the string method are the settings
-``[interface.shear.mep]``, and the step of the derivative of the force and the seed of
-the noise ``[interface.shear]``. The analysis writes, in the entry ``shearstr``:
+``interface.shear.mep``, and the step of the derivative of the force and the seed of
+the noise ``interface.shear``. The analysis writes, in the entry ``shearstr``:
 
 - ``along_<string>.nstep`` and ``.tol``: the index of the last step of the string
   method (the steps done minus one) and the mean displacement of the string in it;
@@ -51,7 +51,7 @@ with its position ``x``, ``y`` in angstrom and the six columns above: ``lxy`` in
 table is the one the shear strength is computed from, not computed again.
 
 The noise of ``bs_line`` is drawn with the global generator of NumPy, which is seeded
-with ``[interface.shear] seed`` before each string and restored at the end, so that
+with ``interface.shear.seed`` before each string and restored at the end, so that
 the analysis can be repeated and does not change the numbers that the program draws
 elsewhere.
 
@@ -67,7 +67,7 @@ measures it.
 
 Where it runs: never in the orchestrator, on the login node
 (``Step.manual_analysis``). The orchestrator submits it in a job of its own on a compute
-node, with the jobscript of ``[execution.analysis]`` or else of ``[execution]``, and
+node, with the jobscript of ``cluster.analysis`` or else of ``cluster.calculations``, and
 follows the job, which runs ``analyse`` of this step (``cli/analysis_job.py``) without
 taking the lock of the run. The user may also run ``xinterface analyse shear`` on a
 machine with enough memory; that command takes the lock of the run, so it runs with the
@@ -122,7 +122,7 @@ from monty.json import jsanitize
 
 from xinterface.core.settings.schema import SHEAR_DELTA, SHEAR_MEP
 from xinterface.core.store import (PrerequisiteError, Provenance, StoreError, SystemWriter,
-                                      check_prerequisites, is_done, read_system)
+                                   check_prerequisites, is_done, read_system)
 from xinterface.core.store.legacy import LegacyStore
 from xinterface.execution.layout import system_dir
 from xinterface.execution.orchestrator import Step
@@ -235,13 +235,13 @@ def mep_arguments(params):
     Parameters
     ----------
     params : ShearParams
-        ``[interface.shear]``.
+        ``interface.shear``.
 
     Returns
     -------
     dict
         ``npts``, ``extent``, ``h``, ``nstepmax``, ``tol`` and ``delta`` of
-        ``[interface.shear.mep]``, ``extent`` as a new list.
+        ``interface.shear.mep``, ``extent`` as a new list.
     """
     mep = params.mep
     return {'npts': mep.npts, 'extent': list(mep.extent), 'h': mep.h, 'nstepmax': mep.nstepmax,
@@ -254,7 +254,7 @@ def not_recommended(params):
     Parameters
     ----------
     params : ShearParams
-        ``[interface.shear]``.
+        ``interface.shear``.
 
     Returns
     -------
@@ -315,7 +315,7 @@ def unconverged_warning(result, params):
     ----------
     result : ShearResult
     params : ShearParams
-        ``[interface.shear]``.
+        ``interface.shear``.
 
     Returns
     -------
@@ -388,7 +388,7 @@ def shear_provenance(inputs, params):
     ----------
     inputs : ShearInputs
     params : ShearParams
-        ``[interface.shear]``.
+        ``interface.shear``.
 
     Returns
     -------
@@ -411,7 +411,7 @@ def compute_shear(inputs, params):
     ----------
     inputs : ShearInputs
     params : ShearParams
-        ``[interface.shear]``.
+        ``interface.shear``.
 
     Returns
     -------
@@ -528,7 +528,7 @@ def shear_output(system, params, result, now=None, stamp=None):
     system : str
         Name of the system.
     params : ShearParams
-        ``[interface.shear]``.
+        ``interface.shear``.
     result : ShearResult
     now : datetime.datetime or None, optional
         Time written in the header; the current local time by default.
@@ -546,8 +546,8 @@ def shear_output(system, params, result, now=None, stamp=None):
     lines = [*header('Shear strength of the interface', system, 'shear', now, stamp),
              '#',
              '# Parameters',
-             f'#   [interface.shear]      delta = {params.delta!r}, seed = {params.seed!r}',
-             '#   [interface.shear.mep]  ' + ', '.join(f'{k} = {v!r}' for k, v in mep.items()),
+             f'#   interface.shear      delta: {params.delta!r}, seed: {params.seed!r}',
+             '#   interface.shear.mep  ' + ', '.join(f'{k}: {v!r}' for k, v in mep.items()),
              f'#   string method {METHOD}; PES pes.energy.pes_jm2 of {result.points} points, '
              f'interpolated with radial basis functions on {result.centres} centres (the points '
              f'replicated {REPLICATE_OF[0]} x {REPLICATE_OF[1]})',

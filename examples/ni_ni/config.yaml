@@ -1,0 +1,206 @@
+# Author: Vito Foderà
+# Created: 2026-12-09
+#
+# Settings of the tutorial (docs/tutorial.md): a Ni(111) slab on a Ni(111) slab, with the nine
+# steps of the interface workflow and Quantum ESPRESSO. Field reference: docs/configuration.md.
+#
+# The values are those of a test run on one node with four GPUs; they are not recommended
+# values. Two kinds of value are yours to change: the placeholders (an empty text here, and
+# the <...> of the two jobscripts), which "xinterface check" lists, and the values of the
+# machine (modules, partition, number of tasks, walltimes), which it cannot judge.
+
+interface:
+  # Steps to run, required: any of match, pes, pes_scf, plotpes, plotpes_scf, shear, adhesion,
+  # ppes, charge. Each runs once the steps it needs are done; between steps that are ready, the
+  # order of this list decides. For a first run write only [match]: see the tutorial.
+  steps: [match, pes, pes_scf, plotpes, plotpes_scf, shear, adhesion, ppes, charge]
+  engine: qe                       # Engine of the steps that run calculations.
+  set_bm: true                     # Strain weights = bulk moduli of the two materials.
+
+  # The two slabs, here the same file twice. id names a slab (letters, digits, "-" and ".", no
+  # "_"); the system is <id1>_<id2>, here Ni111_Ni111, the folder systems/Ni111_Ni111. The slab
+  # on top is the one whose formula and Miller indices come first alphabetically, whatever the
+  # order of this list. formula and name are given for both slabs or for neither: here the
+  # interface takes Ni_Ni and Ni111-Ni111 from the slabs.
+  slabs:
+    - file: Ni_111_2x2.pwi         # Relative to this file.
+      id: Ni111
+      miller: [1, 1, 1]
+      bulk_modulus: 173.8          # GPa, or the results file of XBulk: Ni_results.txt
+    - file: Ni_111_2x2.pwi
+      id: Ni111
+      miller: [1, 1, 1]
+      bulk_modulus: 173.8
+
+  inter_params:                    # Missing keys take the defaults (docs/configuration.md).
+    max_area: 160.0                # angstrom^2; enlarged, with the length and area ratio
+                                   # tolerances, at every new attempt of the matching.
+    interface_distance: 2.2        # angstrom
+    max_length_tol: 0.02
+    max_area_ratio_tol: 0.05
+    best_match: area               # The only criterion: the match of smallest area.
+
+  # Static PES (step pes_scf): complete slabs, or slabs reduced to their layers next to the
+  # interface. The relaxed PES (step pes) always uses the complete slabs.
+  pes_scf:
+    short: false                   # Default: complete slabs.
+
+  # Adhesion (step adhesion): the surface that gives the minimum and the maximum. One choice for
+  # the whole run; the step waits for the surface that it names.
+  adhesion:
+    pes: pes                       # Default: pes (relaxed along z) or pes_scf (static).
+    type: regular                  # Default: regular.
+
+  # Perpendicular PES (step ppes): the interface relaxed by the adhesion with the top slab moved
+  # along z, rigidly, one calculation per shift. One site per run: change site and run again to
+  # compute the other.
+  ppes:
+    site: min_site                 # Default: min_site or max_site.
+    shifts: [-0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0]
+                                   # angstrom; these are the defaults. Keep the shift 0: the fit is
+                                   # referred to the lowest energy, and the PPES to the adhesion
+                                   # energy at the shift 0.
+    fit: uber                      # none (energies only) or uber (also g, in eV per cell, and l,
+                                   # in angstrom, with their deviations).
+
+  # Charge displacement (step charge): the charge density of the interface relaxed by the
+  # adhesion and of its two slabs, in the same cell, computed by pp.x after each pw.x (it needs
+  # cluster.pp_command). One site per run.
+  charge:
+    site: min_site                 # Default: min_site or max_site.
+
+  # Shear strength (step shear): three minimum energy paths on the surface that plotpes
+  # interpolated. These values are the defaults.
+  shear:
+    delta: 0.01
+    seed: 0
+    mep:                           # String method, the same for the three paths.
+      npts: 101
+      extent: [1.5, 1.5]
+      h: 0.01
+      nstepmax: 99999
+      tol: 1.0e-8
+      delta: 1.0e-4
+
+# The pw.x inputs of the workflow: pseudo_dir, pseudos, starting_magnetization, kpoints and qe
+# are written as in XBulk and XSurf.
+pseudo_dir: ""                     # PLACEHOLDER: the folder with the UPF files, on the machine
+                                   # that runs pw.x.
+pseudos: {Ni: Ni.pbe-n-rrkjus_psl.0.1.UPF}   # The name of the file in pseudo_dir.
+starting_magnetization: {Ni: 0.5}
+
+# K-points: a density, as here (k-points per 1/angstrom of each reciprocal vector); or a grid
+# on the cell of the interface, 4 4 1 0 0 0; or auto, the highest density of the grids of the two
+# slabs, on the cell of the interface.
+kpoints: {kdens: 3}
+
+# The keys of the namelists are written as given, and those left out take the defaults of pw.x.
+# calculation, prefix, outdir, title and restart_mode are set by the code: do not give them.
+qe:
+  version: 7.2                     # Required: 7.1 | 7.2 | 7.3, compared with the output.
+  control:
+    nstep: 150                     # Relax; recommended 150, at most 250. Raised by the relaunches.
+    tstress: false
+    tprnfor: false
+    disk_io: low
+    etot_conv_thr: 1.0e-4          # Ry
+    forc_conv_thr: 1.0e-3          # Ry/bohr
+  system:
+    ecutwfc: 60.0                  # Ry
+    ecutrho: 480.0                 # Ry
+    occupations: smearing
+    degauss: 0.01                  # Ry
+    smearing: mv
+    nspin: 2
+    vdw_corr: none
+  electrons:
+    electron_maxstep: 200
+    conv_thr: 1.0e-6               # Ry
+    mixing_mode: local-TF
+    mixing_beta: 0.5               # Recommended 0.4, at least 0.1. Lowered by the relaunches of an
+                                   # SCF not converged; 0.3 or less becomes 0.5 in the relaunch
+                                   # after a stop at the time limit.
+
+cluster:
+  scheduler: slurm
+  run_command: mpirun -np 4 --map-by socket:PE=8 --rank-by core pw.x -nk 2
+                                   # Must agree with the jobscript: 4 tasks of 8 cores.
+  pp_command: mpirun -np 4 pp.x    # Required by the step charge: pp.x after pw.x, in the same job.
+
+  # Jobscript of the calculations (pw.x, pp.x): resources and environment only. Every job gets a
+  # copy of this text with the line that starts the worker added, and the walltime of its step:
+  # no --time here, and no line that runs pw.x. Replace everything marked <...> and check the
+  # other lines against your machine.
+  calculations: |
+    #!/bin/bash
+    #SBATCH --job-name=Ni
+    #SBATCH --nodes=1
+    #SBATCH --ntasks-per-node=4        # as in run_command: mpirun -np 4
+    #SBATCH --cpus-per-task=8          # as OMP_NUM_THREADS
+    #SBATCH --exclusive
+    #SBATCH --gres=gpu:4               # a GPU build of QE; remove the line for a CPU build
+    #SBATCH --account=<account>
+    #SBATCH --partition=<partition>
+    #SBATCH --output=job.%j.out
+    #SBATCH --error=job.%j.err
+
+    export OMP_NUM_THREADS=8
+    export OMP_PLACES=cores
+    export OMP_PROC_BIND=close
+
+    module purge
+    module load <quantum-espresso>
+
+    source <path-to-the-environment>/bin/activate
+
+  # Jobscript of the analyses (match, plotpes, plotpes_scf, shear), each in a job of its own on a
+  # compute node: they run Python only, so no module of QE and fewer resources. A QoS here holds
+  # for every analysis: give a short queue in the submit_options of the steps that fit in it.
+  analysis: |
+    #!/bin/bash
+    #SBATCH --job-name=Ni
+    #SBATCH --nodes=1
+    #SBATCH --ntasks-per-node=1
+    #SBATCH --cpus-per-task=32
+    #SBATCH --exclusive
+    #SBATCH --gres=gpu:1               # only where the partition asks for a GPU on every job
+    #SBATCH --account=<account>
+    #SBATCH --partition=<partition>
+    #SBATCH --output=job.%j.out
+    #SBATCH --error=job.%j.err
+
+    module purge
+
+    source <path-to-the-environment>/bin/activate
+
+  groups: 2                        # Jobs (workers) per group of the steps without groups of their
+                                   # own below; never more than the calculations.
+  polling_interval: 1800           # Seconds between two checks of the jobs.
+  max_seconds_margin: 600          # Seconds kept free at the end of the walltime, from which pw.x
+                                   # gets max_seconds; below the walltime of every step that runs
+                                   # calculations.
+  job_report_wait: 3600            # Seconds a submitted job may stay unreported by the scheduler.
+  # max_jobs: 4                    # Most jobs of this run in the scheduler at the same time (a
+                                   # queue that limits the jobs of a user): the others are
+                                   # submitted at the next checks. Default: no limit.
+  # max_walltime: 24:00:00         # Longest walltime of the machine (default): a calculation
+                                   # stopped at its time limit runs again with the walltime of its
+                                   # step doubled, never above this.
+
+  # The jobs of each step: walltime is given to the submission of every job of the step (sbatch
+  # --time). Here 30 minutes, the limit of a test queue, are enough for this system on four GPUs;
+  # on a queue without that limit take more generous values. A step without a walltime gets
+  # 24:00:00, which a short queue refuses. groups: jobs (workers) per group of the step, for the
+  # steps that run calculations. submit_options: options given as they are to the command that
+  # submits each job of the step, e.g. the queue of one step:
+  #   pes: {walltime: 00:30:00, groups: 1, submit_options: [--qos=<qos>]}
+  steps:
+    match: {walltime: 00:30:00}
+    pes: {walltime: 00:30:00, groups: 1}
+    pes_scf: {walltime: 00:30:00, groups: 1}
+    plotpes: {walltime: 00:30:00}
+    plotpes_scf: {walltime: 00:30:00}
+    shear: {walltime: 00:30:00}
+    adhesion: {walltime: 00:30:00, groups: 1}
+    ppes: {walltime: 00:30:00, groups: 1}
+    charge: {walltime: 00:30:00, groups: 1}

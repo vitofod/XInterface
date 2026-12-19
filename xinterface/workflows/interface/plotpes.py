@@ -7,7 +7,7 @@ Each step interpolates one of the two potential energy surfaces (PES) of the
 interface over the whole plane, from the energies of its high-symmetry
 points: ``plotpes`` the PES relaxed along z (entry ``pes``), ``plotpes_scf``
 the static one (entry ``pes_scf``). A run requests one, the other or both in
-``[interface].steps``; neither is a default. They run no calculation: the
+``interface.steps``; neither is a default. They run no calculation: the
 analysis reads the document of the system and writes into it.
 
 The analysis reads, from the entries written by ``match`` and by the PES step:
@@ -53,8 +53,8 @@ points (64 atoms) would need about 88 GiB.
 
 Where it runs: never in the orchestrator, on the login node
 (``Step.manual_analysis``). The orchestrator submits it in a job of its own
-on a compute node, with the jobscript of ``[execution.analysis]`` or else of
-``[execution]``, and follows the job, which runs ``analyse`` of this step
+on a compute node, with the jobscript of ``cluster.analysis`` or else of
+``cluster.calculations``, and follows the job, which runs ``analyse`` of this step
 (``cli/analysis_job.py``) without taking the lock of the run. The user may
 also run ``xinterface analyse plotpes`` or ``analyse plotpes_scf`` on a
 machine with enough memory; that command takes the lock of the run, so it
@@ -107,7 +107,7 @@ import matplotlib.pyplot as plt
 from monty.json import jsanitize
 
 from xinterface.core.store import (PrerequisiteError, Provenance, StoreError, SystemWriter,
-                                      check_prerequisites, is_done, read_system)
+                                   check_prerequisites, is_done, read_system)
 from xinterface.core.store.legacy import LegacyStore
 from xinterface.execution.layout import system_dir
 from xinterface.execution.orchestrator import Step

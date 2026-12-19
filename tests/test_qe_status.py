@@ -17,7 +17,7 @@ import pytest
 from xinterface.core.store import Status
 from xinterface.engines.qe import status as qe
 from xinterface.engines.qe.status import (PwError, PwOutputError, pw_status, read_pw_status,
-                                             record_status)
+                                          record_status)
 
 ERROR_RULE = ' ' + '%' * 78
 

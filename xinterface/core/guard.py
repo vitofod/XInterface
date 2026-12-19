@@ -4,7 +4,7 @@
 """Guard against running calculations away from the HPC machine.
 
 Calculations run only on an HPC machine with the scheduler of
-``[execution]``. Inputs are prepared and outputs analysed anywhere, but a
+``cluster``. Inputs are prepared and outputs analysed anywhere, but a
 submission needs the commands of that scheduler. ``hpc_only`` turns the
 error of a missing scheduler command into ``NotOnHPCError``, which says so;
 every other error passes unchanged. ``require_scheduler`` looks for the
@@ -52,7 +52,7 @@ def hpc_only(scheduler_name):
         raise
 
 
-_ADVICE = ('calculations run only on an HPC machine with the scheduler {!r} of [execution]; '
+_ADVICE = ('calculations run only on an HPC machine with the scheduler {!r} of the settings; '
            'inputs can be prepared and outputs analysed here')
 
 

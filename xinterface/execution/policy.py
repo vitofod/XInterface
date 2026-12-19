@@ -38,8 +38,8 @@ at ``max_seconds``, or the job at its walltime, Slurm ``TIMEOUT``). The
 time may simply have been too short, or the SCF too slow. Each unchanged
 relaunch gets twice the walltime of its step for each attempt that stopped
 so in a row (``time_limit_stops``, ``Decision.doublings``): 4 h, then 8 h,
-then 16 h, at most ``max_walltime`` of ``[execution]`` and never less than
-the walltime of the step (``ExecutionParams.relaunch_walltime``); the
+then 16 h, at most ``cluster.max_walltime`` and never less than
+the walltime of the step (``ClusterParams.relaunch_walltime``); the
 orchestrator writes these launches in groups of their own. At level 1, a
 ``mixing_beta`` of the user of at most 0.3 becomes 0.5
 (``time_limit_values``), with the effective values kept in
@@ -173,9 +173,9 @@ class LaunchSetup:
     Attributes
     ----------
     run_command : str
-        Command of pw.x (``run_command`` of ``[execution]``).
+        Command of pw.x (``cluster.run_command``).
     jobscript_digest : str or None
-        ``file_digest`` of the jobscript of ``[execution]``, which sets the
+        Digest of the jobscript ``cluster.calculations``, which sets the
         resources of the jobs; None when it cannot be read.
     """
 
@@ -204,7 +204,7 @@ class Decision:
         For an unchanged ``launch``, the attempts that stopped at their time
         limit in a row before it (``time_limit_stops``): its walltime is that
         of its step doubled as many times
-        (``ExecutionParams.relaunch_walltime``). 0 for any other.
+        (``ClusterParams.relaunch_walltime``). 0 for any other.
     """
 
     system: str

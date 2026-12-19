@@ -13,7 +13,7 @@ the exchange and imports no MLIP library:
 - ``batch_of`` and ``write_batch`` make ``batch.json``, with the call that creates the TorchSim
   model (``registry.torchsim_model_call``, which refuses a model without ``default_dtype``),
   the DFT-D3 added to it (the ``dispersion`` of the energy model of the calculations, when
-  ``[mlip.dispersion]`` is given), the resources of the batch and the jobs;
+  ``mlip.dispersion`` is given), the resources of the batch and the jobs;
 - the states and the results of each calculation are read from its ``result.json``, which has
   the format of ``ase_run.py``, with ``ase_job.ase_status`` and ``ase_job.parse_result``.
 
@@ -54,7 +54,7 @@ def job_of(calculation, mlip, max_seconds=None):
     calculation : {'scf', 'relax'}
         ``'scf'`` is a single point.
     mlip : xinterface.core.settings.schema.MlipParams
-        The ``[mlip]`` settings.
+        The ``mlip`` settings.
     max_seconds : float, optional
         Time budget of the calculation, counted from the start of the executor of the batch
         (the loading of the model included); None for none.
@@ -86,7 +86,7 @@ def batch_of(mlip, job_paths, max_active=None, max_atoms=None):
     Parameters
     ----------
     mlip : xinterface.core.settings.schema.MlipParams
-        The ``[mlip]`` settings: one model for the batch. Only ``type``, ``path``, ``kwargs``
+        The ``mlip`` settings: one model for the batch. Only ``type``, ``path``, ``kwargs``
         and ``dispersion`` are read.
     job_paths : iterable of path-like
         The ``job.json`` of the calculations, written as absolute paths.

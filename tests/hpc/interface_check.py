@@ -8,7 +8,7 @@ machine, and its folder is copied where this script runs (the machine is not nee
 
     python interface_check.py report RUN [--sacct FILE]
 
-``RUN`` is the folder of the run (``config.toml``, ``orchestrator.json``,
+``RUN`` is the folder of the run (``config.yaml``, ``orchestrator.json``,
 ``systems/``, ``jobs/``). Nothing is written, in ``RUN`` or elsewhere, and nothing is
 run: no program, no scheduler, no calculation. ``FILE`` is the output of
 ``sacct -P -j <ids> -o JobID,JobName,State,ExitCode,Elapsed,Timelimit,ReqMem,MaxRSS,NodeList``,
@@ -24,7 +24,7 @@ a behaviour other than the one the package gives. The exit status is 1 when a ve
 Topics, one verdict each unless said otherwise:
 
 ``steps``
-    The steps of ``[interface]``: state in ``orchestrator.json``, entries of ``system.json``
+    The steps of ``interface``: state in ``orchestrator.json``, entries of ``system.json``
     done and current, and, apart, the files of their analysis with the stamp of the
     provenance saved (``export_problems``). A run made before the files of the later
     versions (the PDF of the figure of the PES, ``shear.output`` and the figures of the
@@ -35,7 +35,7 @@ Topics, one verdict each unless said otherwise:
     For each step with calculations: complete, parsed, observed (version, pseudopotentials) as
     expected, one energy model for the step, final structure written, charge density ``ok``.
 ``spin``
-    ``nspin`` and ``starting_magnetization(i)`` of the inputs against ``[[atomic_species]]``.
+    ``nspin`` and ``starting_magnetization(i)`` of the inputs against ``pseudos``.
 ``slabs``
     The slab files as the workflow reads them: path, rotation and data dropped.
 ``pes``, ``pes_scf``
@@ -59,14 +59,14 @@ Topics, one verdict each unless said otherwise:
 ``accounting``
     The states of the jobs in the file of ``sacct``.
 
-A run with an MLIP (``[interface] engine = "mlip-torchsim"``) has no spin polarization, no
+A run with an MLIP (``engine: mlip-torchsim``) has no spin polarization, no
 magnetization and no ``charge``: ``spin`` and ``magnetization`` are ``not observed``; the
 energy of each point of the PES is compared with the one of its ``result.json``, in eV; the
 adhesion has no k-points. ``calculations <step>`` names the device the executor found, and
 ``batches`` reads the logs of the batches (``jobs/*/batch_*/torchsim_run.log``): a call of the
 model halved because the GPU ran out of memory is a ``note``. ``model files`` checks that every
 calculation observed the same SHA-256 of the model file, of the file of the tables of D3 (with
-``[mlip.dispersion]``) and the same head: two values are a ``PROBLEM`` (a file replaced during
+``mlip.dispersion``) and the same head: two values are a ``PROBLEM`` (a file replaced during
 the run).
 """
 
@@ -383,7 +383,7 @@ def check_batches(rep):
     if halved:
         rep.findings.add('note', 'batches', f'{text}; {len(halved)} calls halved for the GPU '
                          f'memory, max_atoms down to {min(int(m) for m in halved)} '
-                         '([execution.engines.mlip-torchsim] max_atoms avoids them)')
+                         '(cluster.engines.mlip-torchsim.max_atoms avoids them)')
     else:
         rep.findings.add('ok', 'batches', f'{text}; no call ran out of GPU memory')
 
@@ -457,7 +457,7 @@ def check_magnetization(rep):
     """
     from xinterface.engines.qe.results import read_pw_values
     from xinterface.workflows.interface.magnetization import (interface_problems,
-                                                                 magnetizations, spread_problems)
+                                                              magnetizations, spread_problems)
 
     def of(calc_id, record):
         pair = magnetizations(record)
@@ -1153,8 +1153,8 @@ def walltime_differences(rep):
         file cannot be read, not compared.
     """
     from xinterface.execution.jobs import (ANALYSIS_FILE, ANALYSIS_VERSION, MANIFEST_FILE,
-                                              MANIFEST_VERSION, SUBMITTED_FILE, JobError,
-                                              group_walltime, is_analysis)
+                                           MANIFEST_VERSION, SUBMITTED_FILE, JobError,
+                                           group_walltime, is_analysis)
 
     differences, older, unreadable, compared = [], [], [], 0
     for path in sorted((rep.run_dir / 'jobs').glob(f'*/{SUBMITTED_FILE}')):
@@ -1301,7 +1301,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sub = parser.add_subparsers(dest='command', required=True)
     p = sub.add_parser('report', help='what the files of a run tell, with verdicts (read only)')
-    p.add_argument('run', help='folder of the run (config.toml, orchestrator.json, systems/)')
+    p.add_argument('run', help='folder of the run (config.yaml, orchestrator.json, systems/)')
     p.add_argument('--sacct', default=None, help='output of "sacct -P -j <ids> -o JobID,JobName,'
                    'State,ExitCode,Elapsed,Timelimit,ReqMem,MaxRSS,NodeList"')
     args = parser.parse_args(argv)

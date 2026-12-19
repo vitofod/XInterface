@@ -157,7 +157,7 @@ ERROR_ADVICE = (
     ('c_bands', 'too many bands are not converged',
      'the diagonalization of the bands did not converge, which happens with slabs whose SCF '
      'converges with difficulty; a larger smearing (degauss) and more bands (nbnd), in '
-     '[namelists.SYSTEM] of config.toml, often help: choose the values, then '
+     'qe.system of config.yaml, often help: choose the values, then '
      '"prepare <step> --replace"'),
 )
 

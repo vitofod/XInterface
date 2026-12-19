@@ -3,7 +3,7 @@
 
 """The engine ``mlip-torchsim``: the MLIP calculations of a workflow, in batches on one GPU.
 
-Every calculation of the run uses the model of ``[mlip]``, evaluated by TorchSim; the
+Every calculation of the run uses the model of ``mlip``, evaluated by TorchSim; the
 calculations of a group of jobs run in one process, the executor of batches
 (``torchsim_run.py``), each in its own directory with its own files, states and results
 (``torchsim_job.py``). This module is what the execution of the workflow needs of the engine,
@@ -24,9 +24,9 @@ from the last structure it reached (``start_structure_text``), with the constrai
 ``structure_in.extxyz``, which never changes.
 
 Energy model (``energy_model``): ``backend`` (``'torchsim'``), and ``type``, ``path``,
-``kwargs`` and ``version`` of ``[mlip]``, with mandatory cuEquivariance and its convolution
+``kwargs`` and ``version`` of ``mlip``, with mandatory cuEquivariance and its convolution
 method. ``kwargs`` holds ``default_dtype`` and ``enable_cueq=True``. The model also includes
-DFT-D3 when configured in ``[mlip.dispersion]``. The files of the model and of the
+DFT-D3 when configured in ``mlip.dispersion``. The files of the model and of the
 tables of D3 are not digested here: they are on the machine that runs the calculations. The
 executor observes the version of the package of the model, written in ``observed`` with as
 many components as the version expected (``observed_version``) and compared; the other values
@@ -57,7 +57,7 @@ from xinterface.core.store import Engine, Record
 from xinterface.core.store.fingerprint import fingerprint
 from xinterface.core.store.record import Status, split_calc_id
 from xinterface.core.structures import (calc_type_if_pos, extxyz_text, read_extxyz_text,
-                                           structure_differences, with_if_pos)
+                                        structure_differences, with_if_pos)
 from xinterface.core.structures.model import IF_POS
 from xinterface.engines.qe.prepare import InputDifference
 from xinterface.engines.qe.pwi import calculation_for
@@ -97,7 +97,7 @@ def energy_model(settings):
     -------
     dict
         Backend, model, effective options and required convolution method. With
-        ``[mlip.dispersion]``, also ``dispersion``: the DFT-D3 as the executor creates it
+        ``mlip.dispersion``, also ``dispersion``: the DFT-D3 as the executor creates it
         (``registry.torchsim_dispersion_call``: model, parameters, cutoff, file of the
         tables). Without it the key is absent.
     """
@@ -226,7 +226,7 @@ def mlip_calculation(system, calc_id, calc_type, structure, settings):
         Structure of the vendored ``VaspInputSet`` for ``calc_type``, with its
         ``selective_dynamics``.
     settings : xinterface.core.settings.Settings
-        With ``[mlip]``.
+        With ``mlip``.
 
     Returns
     -------
@@ -319,7 +319,7 @@ def command(run_command):
     Parameters
     ----------
     run_command : str
-        ``[execution] run_command``: the Python of the environment of the MLIP.
+        ``cluster.run_command``: the Python of the environment of the MLIP.
     """
     return (f'{run_command} {shlex.quote(str(BATCH_EXECUTOR_PATH))} {BATCH_FILE} '
             f'>> {BATCH_LOG_FILE} 2>&1')

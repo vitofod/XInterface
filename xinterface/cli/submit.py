@@ -22,7 +22,7 @@ preparation.
 
 A step without calculations whose analysis needs a compute node (plotpes,
 plotpes_scf, shear) is analysed in a job of its own, with the jobscript of
-[execution.analysis] or else of [execution]: the command writes and submits
+cluster.analysis or else of cluster.calculations: the command writes and submits
 that job, and run again follows it; once the job is over the step is
 completed from its entries, or failed with the state of the job.
 
@@ -39,7 +39,7 @@ Example:
         parser.add_argument('step', choices=INTERFACE_STEPS, help='step to submit')
         parser.add_argument('--groups', type=positive_int, metavar='M',
                             help='jobs (workers) per group; by default those of '
-                                 '[execution.<step>], else of [execution]')
+                                 'cluster.steps.<step>, else of cluster')
 
     def run(self, args, run_dir, settings):
         from xinterface.workflows.interface.registry import get_step

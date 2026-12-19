@@ -217,7 +217,7 @@ def _read_xyz(path, frame, cell):
                              'with format = "extxyz"')
     if cell is None:
         raise StructureError('a plain XYZ file has no cell: give it in the settings '
-                             '([structure.cell] source = "config")')
+                             '(structure.cell.source: config)')
     atoms = _frame(path, 'xyz', frame)
     atoms.cell, atoms.pbc = np.asarray(cell, float), True
     return to_structure(atoms)
@@ -255,7 +255,7 @@ def _read_extxyz(path, frame, cell):
         atoms.cell, atoms.pbc = np.asarray(cell, float), True
     elif not atoms.pbc.all() or atoms.cell.rank != 3:
         raise StructureError('no periodic cell in the file (Lattice and pbc="T T T"): '
-                             'give it in the settings ([structure.cell] source = "config")')
+                             'give it in the settings (structure.cell.source: config)')
     given = atoms.arrays.pop(CONSTRAINT_GIVEN, None)
     structure = to_structure(atoms)
     if IF_POS in structure.site_properties:

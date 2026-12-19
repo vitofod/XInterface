@@ -23,7 +23,7 @@ in the background: the matching of large slabs passes the CPU time of a login
 node, the interpolation of a large PES needs much memory, and the string
 method of the shear strength takes long. The orchestrator, or "submit",
 analyses them in a job of their own on a compute node, with the jobscript of
-[execution.analysis] or else of [execution]; this command analyses them by
+cluster.analysis or else of cluster.calculations; this command analyses them by
 hand, where there is enough memory and CPU time (e.g. in an interactive job),
 with the orchestrator stopped or ended (it holds the run). It is refused while
 the job of the step may still run, according to the last query of the scheduler. The

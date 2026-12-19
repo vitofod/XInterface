@@ -17,9 +17,9 @@ import sys
 import pytest
 
 from xinterface.engines.mlip.registry import (MODEL_TYPES, ModelError, ModelType,
-                                                 ase_calculator_call, check_model,
-                                                 get_model_type, register_model_type,
-                                                 torchsim_model_call)
+                                              ase_calculator_call, check_model,
+                                              get_model_type, register_model_type,
+                                              torchsim_model_call)
 
 PATH = '/leonardo/models/mace-omat-0-medium.model'
 TYPES = ('DP', 'MACE', 'MACE_MP')

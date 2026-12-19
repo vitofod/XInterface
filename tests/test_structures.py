@@ -19,7 +19,6 @@ import contextlib
 import copy
 import io
 import json
-import tomllib
 from pathlib import Path
 
 import ase.io
@@ -37,6 +36,7 @@ import golden_cases
 from xinterface.core import structures as st
 from xinterface.core.settings import settings_from_dict
 from xinterface.core.settings.schema import ConstraintsParams, Override
+from xinterface.core.settings.yaml_file import read_yaml
 from xinterface.core.structures import slab as slab_module
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -152,7 +152,7 @@ def test_detect_format_unknown():
 
 
 def test_format_json_in_the_settings():
-    data = tomllib.loads((ROOT / 'examples' / 'single_input.toml').read_text())
+    data = read_yaml(ROOT / 'examples' / 'single_input.yaml')
     data['structure']['format'] = 'json'
     assert settings_from_dict(data).structure.format == 'json'
 
@@ -769,10 +769,10 @@ def test_workflow_slab_database_path(tmp_path):
 # --- settings -------------------------------------------------------------------
 
 def single_settings(tmp_path, structure):
-    data = tomllib.loads((ROOT / 'examples' / 'single_input.toml').read_text())
+    data = read_yaml(ROOT / 'examples' / 'single_input.yaml')
     data['structure'].update(structure)
     settings = settings_from_dict(data)
-    settings.source = tmp_path / 'settings.toml'
+    settings.source = tmp_path / 'settings.yaml'
     return settings
 
 
@@ -803,11 +803,11 @@ def test_load_structure_placeholder(tmp_path):
 def test_load_workflow_slabs(tmp_path):
     poscar(tmp_path, file='bottom.vasp')
     write(tmp_path, 'top.json', json.dumps(golden_cases.slab_dicts()['pt111']))
-    data = tomllib.loads((ROOT / 'examples' / 'interface.toml').read_text())
+    data = read_yaml(ROOT / 'examples' / 'interface.yaml')
     data['interface']['slabs'][0]['file'] = 'bottom.vasp'
     data['interface']['slabs'][1]['file'] = 'top.json'
     settings = settings_from_dict(data)
-    settings.source = tmp_path / 'settings.toml'
+    settings.source = tmp_path / 'settings.yaml'
     bottom, top = st.load_workflow_slabs(settings)
     assert (bottom.path, top.path) == ('custom_slab', 'database')
     assert isinstance(bottom.slab, Slab) and list(bottom.slab.miller_index) == [1, 1, 1]

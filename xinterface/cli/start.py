@@ -13,7 +13,7 @@ FACTORY = 'xinterface.cli.run:daemon_factory'
 
 
 class CLICommand(CLICommandBase):
-    """start the orchestrator of the steps of [interface].steps in the background
+    """start the orchestrator of the steps of interface.steps in the background
 
 The orchestrator runs on this machine (the login node of the HPC machine),
 detached from the terminal, and holds the run until it ends: every
@@ -41,7 +41,7 @@ Example:
     def add_arguments(self, parser):
         parser.add_argument('--groups', type=positive_int, metavar='M',
                             help='jobs (workers) per group of every step; by default those of '
-                                 '[execution.<step>], else of [execution]')
+                                 'cluster.steps.<step>, else of cluster')
         parser.add_argument('--dry-run', action='store_true',
                             help='check the first pass on a copy of the run, submitting nothing')
 

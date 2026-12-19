@@ -17,11 +17,12 @@ from xinterface.cli import analysis_job
 from xinterface.core.store import Provenance, SystemWriter, read_system
 from xinterface.execution import layout
 from xinterface.execution.jobs import (ANALYSIS_FILE, OUTCOME_FILE, WITHDRAWN_FILE, Analysis,
-                                          write_analysis)
+                                       write_analysis)
 from xinterface.execution.lock import RunLock
 from xinterface.execution.orchestrator import Step
 
 SYSTEM = 'Cu111_Al111'
+JOBSCRIPT = '#!/bin/bash\n#SBATCH --mem=200G\n'
 GROUP = f'{SYSTEM}.plotpes.1'
 START, END = '2026-11-08T10:00:00+01:00', '2026-11-08T10:02:00+01:00'
 
@@ -64,10 +65,8 @@ def run_dir(tmp_path):
     """A run whose pes is done, with the group of the analysis of plotpes."""
     run = tmp_path / 'run'
     write_entry(run, 'pes')
-    jobscript = tmp_path / 'analysis.sh'
-    jobscript.write_text('#!/bin/bash\n#SBATCH --mem=200G\n')
     write_analysis(run, Analysis(name=GROUP, system=SYSTEM, step='plotpes', scheduler='slurm',
-                                 walltime=1800), jobscript)
+                                 walltime=1800), JOBSCRIPT)
     return run
 
 
@@ -110,10 +109,10 @@ def test_a_step_already_done_is_not_analysed(run_dir):
     assert step.calls == ['done']
 
 
-def test_a_group_replaced_by_a_later_one(run_dir, tmp_path):
+def test_a_group_replaced_by_a_later_one(run_dir):
     later = f'{SYSTEM}.plotpes.2'
     write_analysis(run_dir, Analysis(name=later, system=SYSTEM, step='plotpes',
-                                     scheduler='slurm', walltime=1800), tmp_path / 'analysis.sh')
+                                     scheduler='slurm', walltime=1800), JOBSCRIPT)
     step = JobStep()
     outcome = run_job(run_dir, step)
     assert (outcome['result'], outcome['error']) == \

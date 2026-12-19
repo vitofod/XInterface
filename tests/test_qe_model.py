@@ -6,7 +6,7 @@
 The classes of the pw.x keys, the energy model and the fingerprint of a
 calculation, and the records whose energy model is not fully known: never
 reused, never combined. The settings are those of
-``tests/data/qe/example_relax.toml``.
+``tests/data/qe/example_relax.yaml``.
 """
 
 import dataclasses
@@ -18,7 +18,7 @@ from ase.io.espresso_namelist.keys import ALL_KEYS
 from xinterface.core import store
 from xinterface.core import structures as st
 from xinterface.core.settings import load_settings
-from xinterface.core.settings.schema import QE_VERSIONS, QEParams, Species
+from xinterface.core.settings.schema import QE_VERSIONS, KPoints, Species
 from xinterface.engines.qe import keys, status
 from xinterface.engines.qe.model import energy_model, fingerprint_data, input_fingerprint
 from xinterface.engines.qe.pwi import KPointsCard, pw_input
@@ -28,16 +28,16 @@ UPF = 'C.pbe-n-kjpaw_psl.1.0.0.UPF'
 
 
 def example(version='7.2'):
-    """Settings of the example, with [qe]."""
-    settings = load_settings(DATA / 'example_relax.toml')
-    settings.qe = QEParams(version)
+    """Settings of the example, with ``qe.version``."""
+    settings = load_settings(DATA / 'example_relax.yaml')
+    settings.qe.version = version
     return settings
 
 
 def written(settings, if_pos=None):
     loaded = st.load_structure(settings)
-    k = settings.k_points
-    return pw_input(loaded.structure, settings.atomic_species, settings.namelists,
+    k = settings.kpoints
+    return pw_input(loaded.structure, settings.atomic_species, settings.qe,
                     KPointsCard(k.mode, tuple(k.grid), tuple(k.offset)),
                     loaded.constraints if if_pos is None else if_pos)
 
@@ -119,8 +119,7 @@ def test_energy_model_without_starting_magnetization():
 
 def test_energy_model_of_the_k_points_settings():
     settings = example()
-    settings.k_points = dataclasses.replace(settings.k_points, mode='kdens', grid=None, offset=None,
-                                            kdens=7.5)
+    settings.kpoints = KPoints('kdens', kdens=7.5)
     assert energy_model(settings)['k_points'] == {'mode': 'kdens', 'kdens': 7.5,
                                                   'gamma_for_unshifted_1x1x1': True}
 
@@ -128,8 +127,8 @@ def test_energy_model_of_the_k_points_settings():
 def test_energy_model_is_the_same_for_scf_and_relax():
     relax = example()
     scf = example()
-    scf.namelists.CONTROL['calculation'] = 'scf'
-    scf.namelists.CONTROL['etot_conv_thr'] = 1e-5
+    scf.qe.control['calculation'] = 'scf'
+    scf.qe.control['etot_conv_thr'] = 1e-5
     assert energy_model(scf) == energy_model(relax)
     assert fingerprint(scf) != fingerprint(relax)
 
@@ -145,7 +144,7 @@ def test_energy_model_is_the_same_for_scf_and_relax():
 def test_attempt_and_resource_keys_out_of_the_fingerprint(namelist, key, value):
     settings = example()
     before = fingerprint(settings)
-    getattr(settings.namelists, namelist)[key] = value
+    settings.qe.namelist(namelist)[key] = value
     assert fingerprint(settings) == before
 
 
@@ -160,25 +159,25 @@ def test_attempt_and_resource_keys_out_of_the_fingerprint(namelist, key, value):
 def test_model_and_input_keys_in_the_fingerprint(namelist, key, value, model):
     settings = example()
     before, model_before = fingerprint(settings), canonical_model(settings)
-    getattr(settings.namelists, namelist)[key] = value
+    settings.qe.namelist(namelist)[key] = value
     assert fingerprint(settings) != before
     assert (canonical_model(settings) != model_before) == model
 
 
 def test_keys_compared_without_case_and_blanks():
     settings = example()
-    settings.namelists.SYSTEM['london_c6(1)'] = 1.0
+    settings.qe.system['london_c6(1)'] = 1.0
     before = fingerprint(settings)
-    settings.namelists.SYSTEM = {{'ecutwfc': 'ECUTWFC', 'london_c6(1)': 'London_C6( 1 )'}.get(k, k): v
-                                 for k, v in settings.namelists.SYSTEM.items()}
+    settings.qe.system = {{'ecutwfc': 'ECUTWFC', 'london_c6(1)': 'London_C6( 1 )'}.get(k, k): v
+                          for k, v in settings.qe.system.items()}
     assert fingerprint(settings) == before
 
 
 def test_ions_of_an_scf_not_in_the_fingerprint():
     settings = example()
-    settings.namelists.CONTROL['calculation'] = 'scf'
+    settings.qe.control['calculation'] = 'scf'
     before = fingerprint(settings)
-    settings.namelists.IONS['bfgs_ndim'] = 3
+    settings.qe.ions['bfgs_ndim'] = 3
     assert fingerprint(settings) == before
 
 
@@ -186,7 +185,7 @@ def test_ions_of_an_scf_not_in_the_fingerprint():
     (lambda s: setattr(s.qe, 'version', '7.3'), True),
     (lambda s: setattr(s.atomic_species[0], 'starting_magnetization', 0.2), True),
     (lambda s: setattr(s.atomic_species[0], 'pseudopotential', 'C.UPF'), True),
-    (lambda s: setattr(s.k_points, 'grid', [6, 6, 1]), True),
+    (lambda s: setattr(s.kpoints, 'grid', [6, 6, 1]), True),
     (lambda s: setattr(s.atomic_species[0], 'mass', 12.0), False),
     (lambda s: s.atomic_species.append(Species('H', 1.008, 'H.UPF')), True),
 ])
@@ -206,7 +205,7 @@ def test_structure_and_constraints_in_the_fingerprint():
     loaded = st.load_structure(settings)
     moved = loaded.structure.copy()
     moved.translate_sites([0], [0.0, 0.0, 0.01], frac_coords=False)
-    shifted = pw_input(moved, settings.atomic_species, settings.namelists,
+    shifted = pw_input(moved, settings.atomic_species, settings.qe,
                        KPointsCard('automatic', (8, 8, 1), (0, 0, 0)), loaded.constraints)
     assert input_fingerprint(shifted, model) != input_fingerprint(pw, model)
 

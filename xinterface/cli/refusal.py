@@ -14,9 +14,9 @@ above the limit of the queue) is not repeated by itself. Each group submits
 its own copy of the jobscript, jobs/<group>/jobscript.sh: fix the cause
 there, keeping its last line (the worker), and in the jobscript of the run
 for the next groups; a walltime is fixed in the section of the step,
-[execution.<step>]. Then this command lets the next "submit" or pass of the
+cluster.steps.<step>. Then this command lets the next "submit" or pass of the
 orchestrator submit the jobs of the group still missing. When none of its jobs
-was submitted, the group takes the walltime of its step in [execution.<step>]
+was submitted, the group takes the walltime of its step in cluster.steps.<step>
 as it is now.
 
 Example:
@@ -48,7 +48,7 @@ Example:
             if execution.walltime_of(step) != group_walltime(path):
                 set_group_walltime(path, execution.walltime_of(step))
                 value = execution.walltime_given(step) or f'{DEFAULT_WALLTIME} (default)'
-                print(f'group {args.group}: walltime {value}, from [execution.{step}] now')
+                print(f'group {args.group}: walltime {value}, from cluster.steps.{step} now')
         manager.clear_refusal(args.group)
         print(f'group {args.group}: it is submitted again by the next "submit" or pass of the '
               'orchestrator')

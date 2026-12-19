@@ -11,15 +11,15 @@ card and the constraints of the atoms. The file holds, in this order:
   ``&IONS``. The keys of the settings are written as given: spelling, case
   and order are kept, keys left out take the pw.x defaults, and no value is
   checked. The keys set by the caller (``control``: in the workflows
-  ``calculation``, ``prefix`` and ``outdir``) open ``&CONTROL``; ``ibrav =
-  0``, ``nat`` and ``ntyp`` open ``&SYSTEM``, and the
+  ``calculation``, ``prefix`` and ``outdir``, then ``pseudo_dir``) open
+  ``&CONTROL``; ``ibrav = 0``, ``nat`` and ``ntyp`` open ``&SYSTEM``, and the
   ``starting_magnetization(i)`` of the species close it;
 - ``ATOMIC_SPECIES``: every species of the settings, in their order, with the
   mass and the UPF file given there, whether the structure has atoms of it or
   not, so that the index ``i`` of ``starting_magnetization(i)`` or
   ``london_c6(i)`` names the same species in every calculation;
 - ``K_POINTS``: ``automatic`` with grid and offsets, or ``gamma``
-  (``kpoints_card``: from ``[k_points]``, with ``kdens`` the grid of the
+  (``kpoints_card``: from ``kpoints``, with ``kdens`` the grid of the
   workflows, ``mesh_from_density``; ``vasp_grid``: from the k-points of the
   workflow code);
 - ``CELL_PARAMETERS angstrom``: the cell of the structure;
@@ -153,7 +153,7 @@ def grid_card(grid, offset, gamma_for_unshifted_1x1x1=True):
 
 
 def kpoints_card(k_points, structure=None, material_type='auto'):
-    """``K_POINTS`` card of ``[k_points]``.
+    """``K_POINTS`` card of ``kpoints``.
 
     Parameters
     ----------
@@ -182,10 +182,10 @@ def kpoints_card(k_points, structure=None, material_type='auto'):
         grid, offset = k_points.grid, k_points.offset
     elif k_points.mode == 'kdens':
         if structure is None:
-            raise PwInputError('k_points.mode = "kdens" needs the structure')
+            raise PwInputError('kpoints: kdens needs the structure')
         grid, offset = mesh_from_density(structure, k_points.kdens, material_type)
     else:
-        raise PwInputError(f'k_points.mode = {k_points.mode!r}: only automatic, gamma, kdens')
+        raise PwInputError(f'kpoints: {k_points.mode!r} is not a grid, gamma or a density')
     return grid_card(grid, offset, k_points.gamma_for_unshifted_1x1x1)
 
 
@@ -292,7 +292,7 @@ def fortran_value(value, where='value'):
     ----------
     value : bool, int, float or str
     where : str, optional
-        TOML path of the value, for the error messages.
+        Path of the value in the settings, for the error messages.
 
     Returns
     -------
@@ -335,7 +335,7 @@ def namelist_lines(name, entries, where):
     entries : iterable of (str, object)
         Keys and values, written in this order.
     where : str
-        TOML path of the namelist, for the error messages.
+        Path of the namelist in the settings, for the error messages.
 
     Returns
     -------
@@ -357,7 +357,7 @@ def namelist_lines(name, entries, where):
     return lines
 
 
-def pw_input(structure, species, namelists, k_points, if_pos, control=None):
+def pw_input(structure, species, qe, k_points, if_pos, control=None):
     """The pw.x input of one calculation.
 
     Parameters
@@ -365,17 +365,17 @@ def pw_input(structure, species, namelists, k_points, if_pos, control=None):
     structure : pymatgen.core.structure.Structure
         Cell, atoms in the order to write, QE labels in ``site.label``.
     species : sequence of xinterface.core.settings.schema.Species
-        ``[[atomic_species]]``, in the order of ``ATOMIC_SPECIES``; it must
-        hold every label of the structure.
-    namelists : xinterface.core.settings.schema.Namelists
-        ``[namelists]``, written as given.
+        ``Settings.atomic_species``, in the order of ``ATOMIC_SPECIES``; it
+        must hold every label of the structure.
+    qe : xinterface.core.settings.schema.QEParams
+        ``qe``, whose namelists are written as given.
     k_points : KPointsCard
     if_pos : AppliedConstraints or sequence of tuple of int
         The three pw.x flags of every atom (0 fixed, 1 free).
     control : dict, optional
         ``&CONTROL`` keys set by the caller, written first; none of them may
-        be in ``namelists.CONTROL``. ``calculation`` given here decides the
-        kind of calculation, otherwise the one of ``namelists.CONTROL``, and
+        be in ``qe.control``. ``calculation`` given here decides the
+        kind of calculation, otherwise the one of ``qe.control``, and
         ``scf``, the pw.x default, when neither gives it.
 
     Returns
@@ -391,15 +391,15 @@ def pw_input(structure, species, namelists, k_points, if_pos, control=None):
         per atom, or a value cannot be written.
     """
     control = dict(control or {})
-    given = {key_name(key): key for key in namelists.CONTROL}
+    given = {key_name(key): key for key in qe.control}
     for key in control:
         if key_name(key) in given:
-            raise PwInputError(f'namelists.CONTROL.{given[key_name(key)]}: set for this '
+            raise PwInputError(f'qe.control.{given[key_name(key)]}: set for this '
                                'calculation, it cannot also be given in the settings')
-    for key in namelists.SYSTEM:
+    for key in qe.system:
         if key_name(key) in SYSTEM_KEYS:
-            raise PwInputError(f'namelists.SYSTEM.{key}: written from the structure and the species')
-    calculation = control.get('calculation', namelists.get('CONTROL', 'calculation', 'scf'))
+            raise PwInputError(f'qe.system.{key}: written from the structure and the species')
+    calculation = control.get('calculation', qe.get('CONTROL', 'calculation', 'scf'))
     if calculation not in CALCULATIONS:
         raise PwInputError(f'calculation = {calculation!r}: only {", ".join(CALCULATIONS)}')
 
@@ -409,28 +409,28 @@ def pw_input(structure, species, namelists, k_points, if_pos, control=None):
 
     changes = []
     control_entries = list(control.items())
-    for key, value in namelists.CONTROL.items():
+    for key, value in qe.control.items():
         if calculation == 'scf' and key_name(key) == 'nstep' and '(' not in key and value != 1:
-            changes.append(f'namelists.CONTROL.{key} = {value!r} written as 1: an scf '
+            changes.append(f'qe.control.{key} = {value!r} written as 1: an scf '
                            'calculation makes a single step')
             value = 1
         control_entries.append((key, value))
     system_entries = [('ibrav', 0), ('nat', len(structure)), ('ntyp', len(species))]
-    system_entries += list(namelists.SYSTEM.items())
+    system_entries += list(qe.system.items())
     system_entries += [(f'starting_magnetization({i})', s.starting_magnetization)
                        for i, s in enumerate(species, 1) if s.starting_magnetization is not None]
 
     written = [('CONTROL', control_entries), ('SYSTEM', system_entries),
-               ('ELECTRONS', list(namelists.ELECTRONS.items()))]
+               ('ELECTRONS', list(qe.electrons.items()))]
     if calculation == 'relax':
-        written.append(('IONS', list(namelists.IONS.items())))
-    elif namelists.IONS:
-        changes.append(f'namelists.IONS ({", ".join(namelists.IONS)}) not written: an scf '
+        written.append(('IONS', list(qe.ions.items())))
+    elif qe.ions:
+        changes.append(f'qe.ions ({", ".join(qe.ions)}) not written: an scf '
                        'calculation does not move the atoms')
 
     species_lines = ['ATOMIC_SPECIES']
-    for i, s in enumerate(species):
-        mass = fortran_value(s.mass, f'atomic_species[{i}].mass')
+    for s in species:
+        mass = fortran_value(s.mass, f'masses.{s.label}')
         species_lines.append(f'{s.label} {mass} {s.pseudopotential}')
     cell_lines = ['CELL_PARAMETERS angstrom']
     cell_lines += [f'{a:.14f} {b:.14f} {c:.14f}' for a, b, c in structure.lattice.matrix]
@@ -443,7 +443,7 @@ def pw_input(structure, species, namelists, k_points, if_pos, control=None):
 
     lines = []
     for name, entries in written:
-        lines += namelist_lines(name, entries, f'namelists.{name}')
+        lines += namelist_lines(name, entries, f'qe.{name.lower()}')
     for _, card in cards:
         lines.append('\n')
         lines += [f'{line}\n' for line in card]
@@ -482,6 +482,23 @@ def calculation_for(calc_type):
     return CALC_TYPES[calc_type]
 
 
+def pseudo_dir_entry(settings):
+    """``&CONTROL`` entry of ``pseudo_dir``, empty when the settings do not give it.
+
+    Raises
+    ------
+    PwInputError
+        If a variable of the path is not defined on this machine: pw.x would
+        look for a folder with that name.
+    """
+    if not settings.pseudo_dir:
+        return {}
+    if '$' in settings.pseudo_dir:
+        raise PwInputError(f'pseudo_dir: {settings.pseudo_dir} has a variable not defined on this '
+                           'machine; write the inputs where it is defined, or give the whole path')
+    return {'pseudo_dir': settings.pseudo_dir}
+
+
 def workflow_input(structure, kpoints, calc_type, settings, prefix, outdir):
     """The pw.x input of a calculation of the workflow.
 
@@ -495,7 +512,8 @@ def workflow_input(structure, kpoints, calc_type, settings, prefix, outdir):
     calc_type : str
         One of ``CALC_TYPES``.
     settings : xinterface.core.settings.Settings
-        Species, namelists and ``k_points.gamma_for_unshifted_1x1x1``.
+        Species, namelists, ``pseudo_dir`` and
+        ``kpoints.gamma_for_unshifted_1x1x1``.
     prefix, outdir : str
         ``prefix`` and ``outdir`` of the calculation.
 
@@ -508,12 +526,14 @@ def workflow_input(structure, kpoints, calc_type, settings, prefix, outdir):
     Raises
     ------
     PwInputError
-        As ``calculation_for``, ``vasp_grid`` and ``pw_input``.
+        As ``calculation_for``, ``vasp_grid``, ``pseudo_dir_entry`` and
+        ``pw_input``.
     """
     calculation = calculation_for(calc_type)
-    card = grid_card(*vasp_grid(kpoints), settings.k_points.gamma_for_unshifted_1x1x1)
-    control = {'calculation': calculation, 'prefix': prefix, 'outdir': outdir}
-    return pw_input(structure, settings.atomic_species, settings.namelists, card,
+    card = grid_card(*vasp_grid(kpoints), settings.kpoints.gamma_for_unshifted_1x1x1)
+    control = {'calculation': calculation, 'prefix': prefix, 'outdir': outdir,
+               **pseudo_dir_entry(settings)}
+    return pw_input(structure, settings.atomic_species, settings.qe, card,
                     calc_type_if_pos(structure), control)
 
 
@@ -523,18 +543,17 @@ def _integer(value):
 
 def _check_species(species, labels):
     seen = set()
-    for i, s in enumerate(species):
-        for name in ('label', 'pseudopotential'):
-            text = getattr(s, name)
+    for s in species:
+        for text in (s.label, s.pseudopotential):
             if not isinstance(text, str) or not text or text.split() != [text]:
-                raise PwInputError(f'atomic_species[{i}].{name}: {text!r} cannot be written in '
+                raise PwInputError(f'pseudos.{s.label}: {text!r} cannot be written in '
                                    'ATOMIC_SPECIES (empty, or with blanks)')
         if s.label in seen:
-            raise PwInputError(f'atomic_species[{i}].label: {s.label!r} is given twice')
+            raise PwInputError(f'pseudos.{s.label}: the species is given twice')
         seen.add(s.label)
     unknown = sorted(set(labels) - seen)
     if unknown:
-        raise PwInputError(f'labels of the structure not in atomic_species: {", ".join(unknown)}')
+        raise PwInputError(f'labels of the structure not in pseudos: {", ".join(unknown)}')
 
 
 def _if_pos(if_pos, n):

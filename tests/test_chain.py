@@ -45,7 +45,7 @@ def test_upstream_steps_follow_the_graph(run_dir, step, upstream):
 
 
 def test_upstream_of_the_adhesion_is_the_surface_of_the_settings(run_dir):
-    edit_config(run_dir, 'pes = "pes"', 'pes = "pes_scf"')
+    edit_config(run_dir, 'pes: pes', 'pes: pes_scf')
     assert names(chain.upstream_steps(adhesion.AdhesionStep(), run_dir)) == ['pes_scf', 'match']
 
 
@@ -57,7 +57,7 @@ def test_everything_upstream_done(run_dir):
 
 
 def test_match_not_current_is_reported_first(run_dir):
-    edit_config(run_dir, 'max_area = 160.0', 'max_area = 150.0')
+    edit_config(run_dir, 'max_area: 160.0', 'max_area: 150.0')
     assert not chain.upstream_done(adhesion.AdhesionStep(), run_dir, SYSTEM)
     # The surface is not done either, since match is not; the farthest comes first, once.
     assert chain.not_done_upstream(adhesion.AdhesionStep(), run_dir, SYSTEM) == ['match', 'pes']
@@ -69,7 +69,7 @@ def test_match_not_current_is_reported_first(run_dir):
 
 
 def test_only_the_surface_not_current(run_dir):
-    edit_config(run_dir, 'short = false', 'short = true')
+    edit_config(run_dir, 'short: false', 'short: true')
     assert chain.not_done_upstream(plotpes.StaticPlotPesStep(), run_dir, SYSTEM) == ['pes_scf']
     # The relaxed surface has no table of its own: it stays done.
     assert chain.not_done_upstream(plotpes.RelaxedPlotPesStep(), run_dir, SYSTEM) == []
@@ -77,7 +77,7 @@ def test_only_the_surface_not_current(run_dir):
 
 
 def test_the_step_itself_is_not_asked(run_dir):
-    edit_config(run_dir, 'short = false', 'short = true')
+    edit_config(run_dir, 'short: false', 'short: true')
     # The static surface is not done, but the steps upstream of it are.
     assert not pes.StaticPesStep().done(run_dir, SYSTEM)
     assert chain.not_done_upstream(pes.StaticPesStep(), run_dir, SYSTEM) == []

@@ -10,7 +10,6 @@ never stored in the repository.
 """
 
 import re
-import tomllib
 import warnings
 from pathlib import Path
 
@@ -19,8 +18,9 @@ import pytest
 from pymatgen.core import Lattice, Structure
 
 from xinterface.core.settings import settings_from_dict
+from xinterface.core.settings.yaml_file import read_yaml
 from xinterface.core.structures import (FORMATS, StructureError, detect_format, read_structure,
-                                           read_workflow_slab)
+                                        read_workflow_slab)
 from xinterface.core.structures.model import IF_POS, QE_SPECIES
 from xinterface.engines.qe import results as qe
 from xinterface.engines.qe.pwo import pwo_structure, read_pwo_structure
@@ -244,7 +244,7 @@ def test_a_given_cell_replaces_the_printed_one(tmp_path):
 
 
 def test_the_settings_accept_the_pwo_format():
-    data = tomllib.loads((ROOT / 'examples' / 'single_input.toml').read_text())
+    data = read_yaml(ROOT / 'examples' / 'single_input.yaml')
     data['structure']['format'] = 'pwo'
     assert settings_from_dict(data).structure.format == 'pwo'
 

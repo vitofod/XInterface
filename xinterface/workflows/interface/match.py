@@ -3,7 +3,7 @@
 
 """Step ``match`` of the interface workflow: the interface of two slabs.
 
-The step runs no calculation. From the two slabs of ``[interface]`` it builds
+The step runs no calculation. From the two slabs of ``interface`` it builds
 the interface cell and the high-symmetry points of the two facing surfaces,
 and writes them in the document of the system:
 
@@ -18,7 +18,7 @@ and writes them in the document of the system:
 The work goes in this order:
 
 1. inputs (``match_inputs``): the slabs (``read_workflow_slab``); the
-   matching parameters: the keys of ``[interface.inter_params]``, then the
+   matching parameters: the keys of ``interface.inter_params``, then the
    defaults of the workflow (``INTER_PARAMS_DEFAULTS``: ``max_area`` 160.0,
    ``interface_distance`` 2.0, ``max_angle_tol`` 0.4), then those of the
    matching; with ``set_bm`` the strain weights are the bulk moduli of the
@@ -61,9 +61,10 @@ Where it runs: never in the orchestrator, on the login node
 (``Step.manual_analysis``). The matching of two large slabs takes more CPU time
 than a login node may give a process (10 minutes on some machines), and the
 process would be killed. The orchestrator submits the step in a job of its own
-on a compute node, with the jobscript of ``[execution.analysis]`` or else of
-``[execution]`` and the walltime of ``[execution.match]``, and follows the job,
-which runs ``analyse`` of this step (``cli/analysis_job.py``); the steps after
+on a compute node, with the jobscript of ``cluster.analysis`` or else of
+``cluster.calculations`` and the walltime of ``cluster.steps.match``, and
+follows the job, which runs ``analyse`` of this step
+(``cli/analysis_job.py``); the steps after
 it wait for that job. The user may also run ``xinterface analyse match``
 where there is enough CPU time, e.g. in an interactive job; that command takes
 the lock of the run, so it runs with the orchestrator stopped or ended.
@@ -112,17 +113,17 @@ from xinterface.execution.layout import system_dir
 from xinterface.execution.orchestrator import Step
 from xinterface.vendored.highput.utils.errors import InterfaceMatchError
 from xinterface.vendored.highput.utils.manipulate_struct import (ManipulateStruct,
-                                                                     generate_interface_ids,
-                                                                     recenter_aligned_slabs,
-                                                                     slab_to_structure)
+                                                                 generate_interface_ids,
+                                                                 recenter_aligned_slabs,
+                                                                 slab_to_structure)
 from xinterface.vendored.highput.utils.tasktools import get_miller_str, read_default_params
 from xinterface.vendored.physics.base.solidstate import get_cell_info
 from xinterface.vendored.physics.tribology.highsym import (assign_replicate_points,
-                                                               get_interface_hs, get_slab_hs,
-                                                               pbc_hs_points,
-                                                               remove_equivalent_shifts)
+                                                           get_interface_hs, get_slab_hs,
+                                                           pbc_hs_points,
+                                                           remove_equivalent_shifts)
 from xinterface.vendored.physics.tribology.interface_matcher import (InterfaceMatcher,
-                                                                         flip_slab)
+                                                                     flip_slab)
 
 from .outputs import analysis_stamp, header, place, staged, written_by
 
@@ -186,7 +187,7 @@ class MatchInputs:
     Attributes
     ----------
     slabs : list of WorkflowSlab
-        The two slabs, in the order of ``[[interface.slabs]]``.
+        The two slabs, in the order of ``interface.slabs``.
     files : list of pathlib.Path
         Their files.
     params : dict
@@ -283,7 +284,7 @@ def match_parameters(settings):
     Parameters
     ----------
     settings : xinterface.core.settings.Settings
-        With an ``[interface]`` table.
+        With ``interface``.
 
     Returns
     -------
@@ -307,7 +308,7 @@ def match_parameters(settings):
     ``InterfaceMatchError.check_inputs`` (``run.py:991``), then fills
     ``inter_params`` with ``read_default_params`` (``run.py:1085-1087``) and
     sets the strain weights (``set_bulk_modulus``, ``run.py:1098-1150``). The
-    bulk moduli are those of ``[[interface.slabs]]`` instead of the database
+    bulk moduli are those of ``interface.slabs`` instead of the database
     (``bm_custom`` not ported). ``check_inputs`` refuses formula without
     name, and the reverse, although ``generate_interface_ids`` could make the
     name from the formula (A75); the settings check it earlier, with the
@@ -368,7 +369,7 @@ def match_inputs(settings):
     Parameters
     ----------
     settings : xinterface.core.settings.Settings
-        With an ``[interface]`` table.
+        With ``interface``.
 
     Returns
     -------

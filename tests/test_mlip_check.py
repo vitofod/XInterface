@@ -102,9 +102,9 @@ def test_prepare_uses_identical_inputs_and_one_variable_per_case(prepared_run, t
 def prepared_d3_run(prepared_run, tmp_path):
     run = tmp_path / 'run'
     shutil.copytree(prepared_run, run)
-    config = run / 'config.toml'
+    config = run / 'config.yaml'
     config.write_text(config.read_text(encoding='utf-8') +
-                      '\n[mlip.dispersion]\nparameters = "/models/tables.pt"\n', encoding='utf-8')
+                      '  dispersion: {parameters: /models/tables.pt}\n', encoding='utf-8')
     return run
 
 
@@ -521,7 +521,7 @@ def interface_document(symbol='Ni', zero_first_ppes=False):
 def write_run(root, engine, document, config=''):
     system = root / 'systems' / 'sample'
     system.mkdir(parents=True)
-    (root / 'config.toml').write_text(f'[interface]\nengine = "{engine}"\n{config}',
+    (root / 'config.yaml').write_text(f'interface:\n  engine: {engine}\n{config}',
                                       encoding='utf-8')
     dump(system / 'system.json', {'document': document})
     return str(root)
@@ -557,7 +557,7 @@ def test_compare_verdict_depends_on_energy_differences_and_ignores_force_residua
 
 
 def test_compare_fits_a_ppes_written_without_the_fit(tmp_path, capsys):
-    # fit = "none" in the settings of a run: the entry has the energies and no 'uber'.
+    # fit: none in the settings of a run: the entry has the energies and no 'uber'.
     qe = interface_document()
     mlip = copy.deepcopy(qe)
     del mlip['ppes']['regular']['energy']['min_site']['uber']
@@ -603,7 +603,7 @@ def test_compare_reads_the_tol_that_the_run_asked_for_the_string(tmp_path, capsy
     qe = interface_document()
     mlip = copy.deepcopy(qe)
     mlip['shearstr']['along_x'].update(nstep=99998, tol=3e-6)
-    assert compare_runs(tmp_path, qe, mlip, '[interface.shear.mep]\ntol = 1e-5\n') == 0
+    assert compare_runs(tmp_path, qe, mlip, '  shear: {mep: {tol: 1e-5}}\n') == 0
     assert capsys.readouterr().out.splitlines()[-1].endswith(': yes')
 
 

@@ -7,7 +7,7 @@ The calculation itself is run by the executor ``ase_run.py``, a script of the Py
 of the MLIP that never imports the workflow. This module is the workflow's half of the exchange
 and imports no MLIP library, so it runs wherever the workflow does:
 
-- ``job_of`` and ``write_job`` make the ``job.json`` that the executor reads, from the ``[mlip]``
+- ``job_of`` and ``write_job`` make the ``job.json`` that the executor reads, from the ``mlip``
   settings. The call that creates the calculator comes from the registry
   (``registry.ase_calculator_call``), which refuses a MACE model without ``default_dtype``;
 - ``ase_status`` tells from ``result.json`` how the executor ended;
@@ -118,7 +118,7 @@ def job_of(calculation, mlip, max_seconds=None):
     calculation : {'scf', 'relax'}
         ``'scf'`` is a single point.
     mlip : xinterface.core.settings.schema.MlipParams
-        The ``[mlip]`` settings. ``kwargs`` go to the loader as written, without defaults.
+        The ``mlip`` settings. ``kwargs`` go to the loader as written, without defaults.
     max_seconds : float, optional
         Time budget of the execution, model loading included; None for none.
 

@@ -17,7 +17,7 @@ import pytest
 
 from xinterface.execution import scheduler as scheduler_module
 from xinterface.execution.scheduler import (JobScheduler, JobSchedulerError, JobState,
-                                               JobSubmissionError)
+                                            JobSubmissionError)
 
 
 class FakeRun:

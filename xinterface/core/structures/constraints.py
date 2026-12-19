@@ -158,7 +158,7 @@ def resolve_if_pos(structure, params):
     ----------
     structure : pymatgen.core.structure.Structure
     params : xinterface.core.settings.schema.ConstraintsParams
-        The ``[structure.constraints]`` table; atoms are counted from 1 in its
+        The section ``structure.constraints``; atoms are counted from 1 in its
         overrides.
 
     Returns

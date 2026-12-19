@@ -133,13 +133,13 @@ from pathlib import Path
 
 from xinterface.core.guard import hpc_only
 from xinterface.core.store import (Attempt, AttemptFile, DensityRun, Status, file_digest,
-                                      read_record, write_record)
+                                   read_record, write_record)
 from xinterface.engines.mlip.ase_run import RESULT_FILE
 from xinterface.engines.mlip.torchsim_engine import BATCH_LOG_FILE
 from xinterface.engines.qe.ppi import PROGRAM as PP_PROGRAM
 from xinterface.engines.qe.results import Parsed
 from xinterface.engines.qe.status import (PwOutputError, error_advice, read_pw_status,
-                                             record_status, version_warning)
+                                          record_status, version_warning)
 
 from .archive import ENGINE_FILES, RESTART_COUNT_KEY, read_claim, released_in_part
 from .batch import NOT_STARTED_EXIT_CODES, finish_attempt
@@ -484,7 +484,7 @@ class Reconciler:
         Job manager of the run, after its cycle.
     polling_interval : int
         Seconds between two queries that confirm a preemption
-        (``polling_interval`` of ``[execution]``).
+        (``polling_interval`` of ``cluster``).
     """
 
     def __init__(self, run_dir, manager, polling_interval):
@@ -675,7 +675,7 @@ class Reconciler:
                         f'batch_{attempt.job_id or "local"}_*/{BATCH_LOG_FILE}'))]
             return outcome, (f'{EXECUTOR_NOT_STARTED}: exit code {attempt.exit_code} of bash, '
                              f'{NOT_STARTED_EXIT_CODES[attempt.exit_code]}; check run_command '
-                             f'of [execution]; log: {", ".join(logs) or "not found"}')
+                             f'of cluster; log: {", ".join(logs) or "not found"}')
         if reason == EXECUTOR_ERROR:
             result = path / (attempt.output.path if attempt.output is not None else RESULT_FILE)
             try:

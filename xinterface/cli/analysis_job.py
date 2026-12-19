@@ -6,17 +6,15 @@
 Some analyses need more memory and time than the login node, where the
 orchestrator runs, can give (``Step.manual_analysis``, e.g. the matching
 of two large slabs or the interpolation of a potential energy surface). With
-the jobscript of ``[execution.analysis]``, or else of ``[execution]``, the
-orchestrator writes
-for such a step a group of jobs with
-``analysis.json`` (``execution/jobs.py``) and submits it; the last line of
-its jobscript is::
+the jobscript of ``cluster.analysis``, or else of ``cluster.calculations``, the
+orchestrator writes for such a step a group of jobs with ``analysis.json``
+(``execution/jobs.py``) and submits it; the last line of its jobscript is::
 
     <python> -m xinterface.cli.analysis_job <run>/jobs/<group>/analysis.json
 
 This module is that line. It:
 
-1. reads the group and the run (``<run>/config.toml``) and takes the step
+1. reads the group and the run (``<run>/config.yaml``) and takes the step
    from the registry of the steps;
 2. exits without analysing if the group was withdrawn, if a later group of
    the same step exists (a ``retry`` replaced it), or if the step is already

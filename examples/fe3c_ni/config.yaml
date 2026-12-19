@@ -1,0 +1,142 @@
+# Author: Vito Foderà
+# Created: 2026-10-23
+#
+# Settings of a run of the interface workflow on a large cell: Fe3C(010) on Ni(111), with
+# Quantum ESPRESSO. The comments tell what is particular of this run; examples/interface.yaml
+# explains every key, and docs/configuration.md is their reference. The values are not
+# recommended values. Replace the <...> of the two jobscripts and pseudo_dir.
+
+interface:
+  steps: [match, pes, pes_scf, plotpes, plotpes_scf, shear, adhesion, ppes, charge]
+  engine: qe
+  set_bm: true                     # Strain weights = bulk moduli of the two materials.
+  slabs:                           # Two outputs of pw.x: the masses and the k-points of the slabs
+    - file: Fe3C_2x2_010_2lyr.pwo  # can be read there.
+      id: Fe3C010
+      miller: [0, 1, 0]
+      bulk_modulus: 220            # GPa, or the results file of XBulk: Fe3C_results.txt
+    - file: Ni_111_2x2.pwo
+      id: Ni111
+      miller: [1, 1, 1]
+      bulk_modulus: 173.8
+  inter_params:
+    max_area: 100.0                # angstrom^2
+    interface_distance: 2.0        # angstrom
+    max_length_tol: 0.02
+    max_area_ratio_tol: 0.05
+    best_match: area
+  pes_scf:
+    short: false
+  adhesion:
+    pes: pes
+    type: regular
+  ppes:
+    site: min_site
+    # Denser than the default next to the minimum, for the fit.
+    shifts: [-0.75, -0.5, -0.25, -0.15, -0.05, 0.0, 0.05, 0.15, 0.25, 0.5, 0.75, 1.0, 1.25, 1.75, 2.25, 2.75, 3.0]
+    fit: uber
+  charge:
+    site: min_site
+  shear:                           # The defaults.
+    delta: 0.01
+    seed: 0
+    mep: {npts: 101, extent: [1.5, 1.5], h: 0.01, nstepmax: 99999, tol: 1.0e-8, delta: 1.0e-4}
+
+pseudo_dir: /path/to/PSEUDO
+pseudos:
+  Fe: Fe.pbe-sp-van_ak.UPF
+  C: C.pbe-n-rrkjus_psl.1.0.0.UPF
+  Ni: Ni.pbe-n-rrkjus_psl.0.1.UPF
+starting_magnetization: {Fe: 0.4, C: 0.001, Ni: 0.5}
+
+kpoints: {kdens: 3}                # or auto, from the k-points of the two slabs
+
+qe:
+  version: 7.2
+  control:
+    nstep: 150
+    tstress: false
+    tprnfor: false
+    disk_io: low
+    etot_conv_thr: 1.0e-4          # Ry
+    forc_conv_thr: 1.0e-3          # Ry/bohr
+  system:
+    ecutwfc: 60.0                  # Ry
+    ecutrho: 480.0                 # Ry
+    occupations: smearing
+    degauss: 0.01                  # Ry
+    smearing: mv
+    nspin: 2
+    vdw_corr: none
+  electrons:
+    electron_maxstep: 200
+    conv_thr: 1.0e-6               # Ry
+    mixing_mode: local-TF
+    mixing_beta: 0.5
+
+cluster:
+  scheduler: slurm
+  run_command: mpirun -np 4 --map-by socket:PE=8 --rank-by core pw.x -nk 2
+  pp_command: mpirun -np 4 pp.x
+
+  # Jobscript of the calculations (pw.x, pp.x): resources and environment only.
+  calculations: |
+    #!/bin/bash
+    #SBATCH --job-name=Fe3C-Ni
+    #SBATCH --nodes=1
+    #SBATCH --ntasks-per-node=4
+    #SBATCH --cpus-per-task=8
+    #SBATCH --exclusive
+    #SBATCH --gres=gpu:4
+    #SBATCH --account=<account>
+    #SBATCH --partition=<partition>
+    #SBATCH --output=job.%j.out
+    #SBATCH --error=job.%j.err
+
+    export OMP_NUM_THREADS=8
+    export OMP_PLACES=cores
+    export OMP_PROC_BIND=close
+
+    module purge
+    module load <quantum-espresso>
+
+    source <path-to-the-environment>/bin/activate
+
+  # Jobscript of the analyses (match, plotpes, plotpes_scf, shear): Python only, but with the
+  # memory that the interpolation of this cell needs.
+  analysis: |
+    #!/bin/bash
+    #SBATCH --job-name=Fe3C-Ni
+    #SBATCH --nodes=1
+    #SBATCH --ntasks-per-node=1
+    #SBATCH --cpus-per-task=32
+    #SBATCH --exclusive
+    #SBATCH --gres=gpu:1           # only where the partition asks for a GPU on every job
+    #SBATCH --account=<account>
+    #SBATCH --partition=<partition>
+    #SBATCH --output=job.%j.out
+    #SBATCH --error=job.%j.err
+
+    module purge
+
+    source <path-to-the-environment>/bin/activate
+
+  groups: 1
+  polling_interval: 600            # seconds
+  max_seconds_margin: 300          # seconds
+  job_report_wait: 1200            # seconds
+
+  # The analyses of a large cell take long: on this interface (480 positions of the PES in the
+  # cell, match/match.output) the interpolation of plotpes_scf did not end in 30 minutes, and its
+  # matrix may reach 36 GiB (docs/interface.md, Cost). Lower their walltime once a run has
+  # measured it. A step that fits in a short queue can ask for it in its submit_options.
+  steps:
+    match: {walltime: 00:30:00}
+    pes: {walltime: 24:00:00, groups: 8}
+    pes_scf: {walltime: 12:00:00, groups: 4}
+    plotpes: {walltime: 04:00:00}
+    plotpes_scf: {walltime: 04:00:00}
+    shear: {walltime: 04:00:00}
+    adhesion: {walltime: 08:00:00, groups: 2}
+    ppes: {walltime: 08:00:00, groups: 4}
+    charge: {walltime: 00:30:00, groups: 1}   # e.g. submit_options: [--qos=debug]

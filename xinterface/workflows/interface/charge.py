@@ -11,11 +11,11 @@ same cell, each of which also gives the charge density (pw.x, then pp.x, see
 their atoms where they are in the interface. Their ids are ``charge/<site>_<part>``,
 with ``<part>`` one of ``interface``, ``bot_slab`` and ``top_slab`` (``LABELS``), so that
 the two sites live side by side. The kind of interface, ``regular`` or ``short``, is the
-one of ``[interface.adhesion]`` (D56); a run covers one site and one kind, and the
+one of ``interface.adhesion`` (D56); a run covers one site and one kind, and the
 results of the other site or kind stay in the document. Everything is moved by half a
 cell along z, so that the contact plane of the slabs, at z = 0 in the interface, is in
 the middle of the cell. The k-point grid of each calculation is that of the vendored
-workflow code (``VaspInputSet``), with the grid from ``[k_points].kdens``
+workflow code (``VaspInputSet``), with the grid from ``kpoints.kdens``
 (``mode = "kdens"``); the pw.x and pp.x inputs are written from it
 (``preparation.workflow_calculation`` with ``density=True``).
 
@@ -54,7 +54,7 @@ the units of a CHGCAR). With ``<kind>`` and ``<site>`` as above it writes:
   half the cell, so that the contact plane of the slabs is at 0;
 - ``charge.<kind>.displacement.<site>.z`` (``displace_charge``): the density of the
   interface combined with those of the slabs by the operations of
-  ``[interface.charge]`` (the interface minus the bottom slab minus the top slab by
+  ``interface.charge`` (the interface minus the bottom slab minus the top slab by
   default), averaged in the plane and integrated in absolute value: ``interface`` over
   the range between the slabs and ``all`` over the whole cell, each with ``integral``
   (e/angstrom^3, the integral divided by the width) and ``width`` (angstrom), then
@@ -96,7 +96,7 @@ and here read the files of pp.x of the records. TribChem's command line fixes
 ``calc_type`` to ``slab_from_scratch`` (``calc_interface_cli.py``), the axis to 2 and
 ``inter_type`` to ``zero``, and ``rescale`` is 1000 in ``defaults.json`` (the signatures
 say 10000, A93); ``integrate_in`` is always estimated, as a value given makes the
-workflow fail (A32). ``comp_params`` is ``{'kdens': [k_points].kdens}`` (DEV-35). The
+workflow fail (A32). ``comp_params`` is ``{'kdens': kpoints.kdens}`` (DEV-35). The
 original considers the step done when ``charge.<kind>`` has anything in it, whatever the
 site (A59). Not ported: ``to_plot``, ``override``, ``run_vasp``, ``get_main_folder``
 (A47), ``FT_SaveVASPOutputs``, the gunzip and ``rm`` of the CHGCAR files, ``database``
@@ -116,8 +116,8 @@ from pymatgen.io.vasp.sets import BadInputSetWarning
 
 from xinterface.core.settings import SettingsError
 from xinterface.core.store import (PrerequisiteError, Provenance, StoreError, SystemWriter,
-                                      check_energy_model, check_prerequisites, is_done,
-                                      read_record, read_system, upstream_item)
+                                   check_energy_model, check_prerequisites, is_done,
+                                   read_record, read_system, upstream_item)
 from xinterface.core.store.legacy import TASKS, LegacyStore
 from xinterface.core.structures import StructureError, read_structure
 from xinterface.engines.qe import density
@@ -168,11 +168,11 @@ class ChargeInputs:
     Attributes
     ----------
     type : str
-        ``regular`` or ``short``, from ``[interface.adhesion]``.
+        ``regular`` or ``short``, from ``interface.adhesion``.
     site : str
         ``min_site`` or ``max_site``.
     operations : list of str
-        ``+`` or ``-`` twice, from ``[interface.charge]``.
+        ``+`` or ``-`` twice, from ``interface.charge``.
     settings : xinterface.core.settings.Settings
     ids : dict
         ``mid``, ``formula``, ``name`` and ``miller`` of the document, which
@@ -288,7 +288,7 @@ def charge_inputs(run_dir, system, settings):
         Directory of the run.
     system : str
     settings : xinterface.core.settings.Settings
-        With an ``[interface]`` table.
+        With ``interface``.
 
     Returns
     -------
@@ -297,7 +297,7 @@ def charge_inputs(run_dir, system, settings):
     Raises
     ------
     SettingsError
-        If the k-points are not given by their density (``[k_points]
+        If the k-points are not given by their density (``kpoints
         mode = "kdens"``): the cell of the interface is known only after the
         matching.
     PrerequisiteError
@@ -326,8 +326,8 @@ def charge_inputs(run_dir, system, settings):
     """
     options = settings.interface.charge
     kind, site = settings.interface.adhesion.type, options.site
-    if settings.k_points.mode != 'kdens':
-        raise SettingsError('k_points.mode', f'the step {STEP} takes the k-point grid from its '
+    if settings.kpoints.mode != 'kdens':
+        raise SettingsError('kpoints.mode', f'the step {STEP} takes the k-point grid from its '
                             'density (mode = "kdens"): the cell of the interface is known only '
                             'after the matching', settings.source)
     params, _, _ = match_parameters(settings)
@@ -350,7 +350,7 @@ def charge_inputs(run_dir, system, settings):
     # which pw.x does not use, and about the interface it brings around z = 0 without the
     # interface it started from.
     printed = io.StringIO()
-    comp_params = {'kdens': settings.k_points.kdens}
+    comp_params = {'kdens': settings.kpoints.kdens}
     with contextlib.redirect_stdout(printed), warnings.catch_warnings():
         warnings.filterwarnings('ignore', 'Overriding the POTCAR functional', BadInputSetWarning)
         warnings.filterwarnings('ignore', 'Interface_init not provided', UserWarning)
@@ -401,7 +401,7 @@ def charge_calculations(system, inputs):
     Raises
     ------
     SettingsError
-        If ``[execution] pp_command`` is missing or ``disk_io`` is a value with which pw.x
+        If ``cluster.pp_command`` is missing or ``disk_io`` is a value with which pw.x
         writes no charge density (``docs/qe_charge.md``).
     """
     return [workflow_calculation(system, f'{STEP}/{label}', CALC_TYPE, structure, kpoints,
@@ -781,9 +781,9 @@ def charge_output(system, inputs, document, values, region, now=None, stamp=None
     first, second = inputs.operations
     lines = header('Charge displacement of the interface', system, STEP, now, stamp) + [
         '#', '# Parameters',
-        f'#   [interface.charge]    site = "{inputs.site}", operations = {inputs.operations}: '
+        f'#   interface.charge    site: {inputs.site}, operations: {inputs.operations}, '
         f'interface {first} bot_slab {second} top_slab',
-        f'#   [interface.adhesion]  type = "{inputs.type}"',
+        f'#   interface.adhesion  type: {inputs.type}',
         f'#   axis {axis}; region between the slabs, the contact plane at {axis} = 0: from '
         f'{region[0]:.6f} to {region[1]:.6f} angstrom',
         '#',

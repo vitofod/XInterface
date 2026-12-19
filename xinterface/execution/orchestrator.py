@@ -12,7 +12,7 @@ along z and the static one) are independent; ``plotpes`` and ``plotpes_scf``
 interpolate the one and the other and read also the entries of ``match``;
 ``shear`` reads the surface relaxed along z, interpolated by ``plotpes``, and
 never the static one. ``adhesion`` reads the surface chosen in
-``[interface.adhesion]`` and the entries of ``match``
+``interface.adhesion`` and the entries of ``match``
 (``interface_graph``). A pass
 (``Orchestrator.run_pass``):
 
@@ -33,9 +33,8 @@ never the static one. ``adhesion`` reads the surface chosen in
      (``Step.manual_analysis``) is never analysed by the orchestrator: a
      step whose entries are already done and current is ``completed``, one
      whose prerequisites are missing or stale is ``blocked``; any other,
-     with a jobscript for the analyses (``jobs.analysis_jobscript_path``:
-     the one of ``[execution.analysis]``, else the one of ``[execution]``),
-     gets a group of jobs with ``analysis.json`` (``jobs.py``), submitted
+     with a jobscript for the analyses (``cluster.analysis``, else
+     ``cluster.calculations``), gets a group of jobs with ``analysis.json`` (``jobs.py``), submitted
      for one job that runs the analysis on a compute node
      (``cli/analysis_job.py``), and is ``running`` while the job is
      followed; once the job is over the step is ``completed`` from its
@@ -131,8 +130,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from xinterface.core.guard import NotOnHPCError
-from xinterface.core.store import (PrerequisiteError, check_prerequisites, file_digest,
-                                      read_record, read_system)
+from xinterface.core.store import (PrerequisiteError, check_prerequisites,
+                                   read_record, read_system)
 from xinterface.core.store.atomic import read_json, write_json
 from xinterface.core.store.record import check_keys
 
@@ -140,7 +139,8 @@ from .archive import ArchiveError, archive_attempt, read_claim, released_in_part
 from xinterface.core.settings.schema import DEFAULT_WALLTIME
 
 from .jobs import (MANIFEST_FILE, OUTCOME_FILE, SUBMITTED_FILE, Analysis, JobError, Manifest,
-                   group_step, is_analysis, is_withdrawn, write_analysis, write_job)
+                   group_step, is_analysis, is_withdrawn, jobscript_digest, write_analysis,
+                   write_job)
 from .layout import CLAIM_FILE, JOBS_DIR, calc_dir, job_dir, system_dir
 from .manager import HOLD_MESSAGES
 from .policy import LaunchSetup, PolicyError, decide, manual_launch, unusable_results
@@ -157,7 +157,7 @@ logger = logging.getLogger(__name__)
 # pes and pes_scf need only match. plotpes interpolates pes and plotpes_scf
 # interpolates pes_scf, each reading also the high-symmetry points of match.
 # shear reads the interpolation of plotpes, so pes, and the cell of match; it
-# never reads the static PES. adhesion reads the PES that [interface.adhesion]
+# never reads the static PES. adhesion reads the PES that interface.adhesion
 # names and the entries of match (the slabs, the sites): here the default, pes;
 # interface_graph gives the graph of a run.
 # To remove: the PES that shear reads is the only one that TribChem's shear
@@ -181,7 +181,7 @@ def interface_graph(adhesion_pes='pes'):
     Parameters
     ----------
     adhesion_pes : str, optional
-        Step whose surface ``adhesion`` reads, ``[interface.adhesion].pes``:
+        Step whose surface ``adhesion`` reads, ``interface.adhesion.pes``:
         ``pes`` or ``pes_scf``.
 
     Returns
@@ -204,9 +204,9 @@ STATE_VERSION = 2
 # A step is manual when it is ready and its analysis is left to the user.
 STEP_STATES = ('waiting', 'running', 'completed', 'failed', 'blocked', 'manual')
 # Reason of a manual step, left to the user by an orchestrator without a jobscript for the
-# analyses (a run always has one, from [execution]).
+# analyses (a run always has one, in cluster).
 MANUAL_REASON = ('to analyse by hand: run "xinterface analyse {step}" where there is enough '
-                 'memory, or give [execution] to analyse it in a job of its own')
+                 'memory, or give the section cluster to analyse it in a job of its own')
 # What a job of an analysis that wrote no outcome tells.
 NO_OUTCOME = 'no outcome written: the job stopped before its end (walltime, memory, node)'
 
@@ -425,17 +425,18 @@ class Orchestrator:
         user (e.g. that of the settings).
     manager : xinterface.execution.manager.JobManager
         Job manager of the run.
-    execution : xinterface.core.settings.schema.ExecutionParams
-        ``[execution]``: run command, walltime, margin, workers per group,
+    execution : xinterface.core.settings.schema.ClusterParams
+        ``cluster``: run command, walltime, margin, workers per group,
         interval of the queries.
-    jobscript : path-like
-        Jobscript of the user (``jobs.jobscript_path``).
+    jobscript : str
+        Text of the jobscript of the calculations (``cluster.calculations``).
     graph : mapping, optional
         Steps whose entries each step reads; ``INTERFACE_GRAPH`` by default.
-    analysis_jobscript : path-like or None, optional
-        Jobscript of the analyses (``jobs.analysis_jobscript_path``): the
-        steps with ``Step.manual_analysis`` are analysed in a job of their
-        own. None, the default: they are left to the user.
+    analysis_jobscript : str or None, optional
+        Text of the jobscript of the analyses (``cluster.analysis``, else
+        ``cluster.calculations``): the steps with ``Step.manual_analysis``
+        are analysed in a job of their own. None, the default: they are left
+        to the user.
     engine : str, optional
         Engine of the calculations (``Settings.engine``), written in the
         manifest of each group; ``'qe'`` by default.
@@ -459,18 +460,14 @@ class Orchestrator:
         self.manager = manager
         self.execution = execution
         self.engine = engine
-        self.jobscript = Path(jobscript)
-        self.analysis_jobscript = None if analysis_jobscript is None else Path(analysis_jobscript)
+        self.jobscript = jobscript
+        self.analysis_jobscript = analysis_jobscript
         self.path = self.run_dir / STATE_FILE
         self.state = self._load()
 
     def _launch_setup(self):
         """Command and jobscript of the attempts of the next groups (``policy.LaunchSetup``)."""
-        try:
-            digest = file_digest(self.jobscript)
-        except OSError:
-            digest = None
-        return LaunchSetup(self.execution.run_command, digest)
+        return LaunchSetup(self.execution.run_command, jobscript_digest(self.jobscript))
 
     # --- state file --------------------------------------------------------------
 
@@ -825,8 +822,8 @@ class Orchestrator:
         if info['refused'] is not None:
             return False, (f'submission of the job refused: {info["refused"]}; fix '
                            f'jobs/{group}/jobscript.sh (keep its last line, the analysis) and the '
-                           f'jobscript of the analyses, or the walltime of the step in its '
-                           f'section [execution.<step>], then "xinterface clear-refusal '
+                           f'jobscript of the analyses in config.yaml, or the walltime of the '
+                           f'step in cluster.steps.<step>, then "xinterface clear-refusal '
                            f'{group}"')
         if info['unknown']:
             return False, ('submission of the job of outcome not known: look for the job in the '
@@ -918,7 +915,7 @@ class Orchestrator:
         outcome = self._outcome(group)
         reason = (f'{text} without completing the step: {outcome}; output of the job in '
                   f'jobs/{group}; give the jobscript of the analyses more memory, or the step more '
-                  f'walltime in [execution.{name}], if it needs them, then "xinterface retry '
+                  f'walltime in cluster.steps.{name}, if it needs them, then "xinterface retry '
                   f'{name}"')
         logger.error('%s/%s: %s', system, name, reason)
         self._set(entry, 'failed', reason, error=f'AnalysisJobFailed: {text}: {outcome}')
@@ -1079,25 +1076,25 @@ class Orchestrator:
         return group
 
     def _groups(self, name):
-        """Jobs per group of step ``name`` (``ExecutionParams.groups_of``).
+        """Jobs per group of step ``name`` (``ClusterParams.groups_of``).
 
         Raises
         ------
         OrchestratorError
-            If neither the section of the step nor ``[execution]`` gives it:
+            If neither ``cluster.steps.<step>`` nor ``cluster`` gives it:
             the commands resolve it before (``cli.run.resolve_groups``).
         """
         groups = self.execution.groups_of(name)
         if groups is None:
-            raise OrchestratorError(f'groups of {name} not given: set groups in [execution.{name}] '
-                                    'or [execution], or pass --groups')
+            raise OrchestratorError(f'groups of {name} not given: set cluster.steps.{name}.groups '
+                                    'or cluster.groups, or pass --groups')
         return groups
 
     def _walltime(self, group, name):
         """Walltime of the jobs of step ``name``, in seconds; a warning when it is the default."""
         if self.execution.walltime_given(name) is None:
-            logger.warning('Group %s: no walltime for %s in [execution.%s]: its jobs get %s',
-                           group, name, name, DEFAULT_WALLTIME)
+            logger.warning('Group %s: cluster.steps.%s.walltime not given: its jobs get %s',
+                           group, name, DEFAULT_WALLTIME)
         return self.execution.walltime_of(name)
 
     def _group_name(self, system, name):
@@ -1250,7 +1247,7 @@ class Orchestrator:
         running, with that reason, until ``analyse_step``.
 
         A step with ``Step.manual_analysis`` is analysed in a job of its own
-        (``jobs.analysis_jobscript_path``): the job is written and submitted, or
+        (``analysis_jobscript``): the job is written and submitted, or
         followed if it is known, as in a pass (``_analyse_in_job``), without
         waiting for the other steps of the system. Once the job is over the
         step is completed from its entries, or failed.
@@ -1275,7 +1272,7 @@ class Orchestrator:
             if self.analysis_jobscript is None and entry['job'] is None:
                 raise OrchestratorError(
                     f'{system}/{name} has no calculations to submit: it is analysed by hand, with '
-                    f'"analyse {name}", or in a job of its own with [execution]')
+                    f'"analyse {name}", or in a job of its own with the section cluster')
             return self._submit_analysis(system, name, entry)
         if entry['status'] != 'running':
             raise OrchestratorError(f'{system}/{name} is {entry["status"]}: only a prepared step '

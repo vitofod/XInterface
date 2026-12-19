@@ -17,7 +17,7 @@ Four pw.x calculations, ``adhesion/<label>``:
 - ``interface_max``: the interface at the site of highest energy, relaxed
   along z only, the hydrogen atoms in every direction (``interface_z_relax``).
 
-``[interface.adhesion]`` chooses, for the whole run, the PES that gives the two
+``interface.adhesion`` chooses, for the whole run, the PES that gives the two
 sites and the kind of adhesion (``AdhesionParams``); the graph of the
 orchestrator makes the step wait for that PES (``interface_graph``):
 
@@ -31,14 +31,14 @@ orchestrator makes the step wait for that PES (``interface_graph``):
   ``apply_interface_shifts``, whatever ``interface_distance`` is;
 - ``pes_scf`` and ``short``: the interfaces are the input structures of the
   static PES at those two sites, which need ``short = true`` in
-  ``[interface.pes_scf]``, and the slabs are the two parts of the interface
+  ``interface.pes_scf``, and the slabs are the two parts of the interface
   of the minimum, taken as slabs again.
 
 The inputs (``adhesion_inputs``) come from the document of the system, which
 ``check_prerequisites`` requires current: the slabs of ``match`` and the
 entries of the PES. The structures, the constraints and the k-point grid of
 each calculation are those of the vendored workflow code (``VaspInputSet``),
-with the grid from ``[k_points].kdens``; the input of the engine is written
+with the grid from ``kpoints.kdens``; the input of the engine is written
 from them (``preparation.workflow_calculation``). An MLIP takes the
 structures and the constraints; it has no k-points, and the grid, made with
 the default density of the vendored code, is not used.
@@ -86,7 +86,7 @@ and of ``InterfaceWF.adhesion_energy`` (``highput/workflows/interface.py
 :201-230``) fixes the ``calc_type`` of the four calculations and reads the
 surface and the kind of adhesion as two options (D56, ``AdhesionParams``);
 the other ``calc_type`` that the workflow function allows at one's own risk
-are not ported. ``comp_params`` is ``{'kdens': [k_points].kdens}`` (DEV-35);
+are not ported. ``comp_params`` is ``{'kdens': kpoints.kdens}`` (DEV-35);
 the ids are those of the document written by ``match`` (A80). The distance of
 the interface of ``pes_scf`` with ``regular`` is the default of
 ``apply_interface_shifts`` (A86). Not ported: ``override``, ``run_vasp``,
@@ -115,16 +115,16 @@ from pymatgen.io.vasp.sets import BadInputSetWarning
 
 from xinterface.core.settings import SettingsError
 from xinterface.core.store import (PrerequisiteError, Provenance, StoreError, SystemWriter,
-                                      check_energy_model, check_prerequisites, is_done,
-                                      read_record, read_system, upstream_item)
+                                   check_energy_model, check_prerequisites, is_done,
+                                   read_record, read_system, upstream_item)
 from xinterface.core.store.legacy import TASKS, LegacyStore
 from xinterface.execution.layout import system_dir
 from xinterface.execution.orchestrator import Step
 from xinterface.execution.preparation import workflow_calculation
 from xinterface.vendored.highput.database.dbtools import read_multiple_entry, read_one_entry
 from xinterface.vendored.highput.utils.manipulate_struct import (ManipulateStruct,
-                                                                     apply_interface_shifts,
-                                                                     structure_to_slab)
+                                                                 apply_interface_shifts,
+                                                                 structure_to_slab)
 from xinterface.vendored.highput.utils.tasktools import read_default_params, select_struct_func
 from xinterface.vendored.highput.utils.vasp_tools import VaspInputSet
 from xinterface.vendored.physics.base.solidstate import get_cell_info
@@ -168,7 +168,7 @@ class AdhesionInputs:
     Attributes
     ----------
     pes, type : str
-        ``[interface.adhesion]``: the PES step that gives the sites, and the
+        ``interface.adhesion``: the PES step that gives the sites, and the
         kind of adhesion, ``regular`` or ``short``.
     settings : xinterface.core.settings.Settings
     ids : dict
@@ -331,7 +331,7 @@ def adhesion_inputs(run_dir, system, settings):
         Directory of the run.
     system : str
     settings : xinterface.core.settings.Settings
-        With an ``[interface]`` table.
+        With ``interface``.
 
     Returns
     -------
@@ -341,7 +341,7 @@ def adhesion_inputs(run_dir, system, settings):
     ------
     SettingsError
         With pw.x, if the k-points are not given by their density
-        (``[k_points] mode = "kdens"``): the cell of the interface is known
+        (``kpoints mode = "kdens"``): the cell of the interface is known
         only after the matching.
     PrerequisiteError
         If the document of the system, an entry of ``match`` or an entry of
@@ -363,10 +363,10 @@ def adhesion_inputs(run_dir, system, settings):
     adhesion = settings.interface.adhesion
     pes, kind = adhesion.pes, adhesion.type
     if (pes, kind) == ('pes', 'short'):
-        raise SettingsError('interface.adhesion.type', "'short' needs pes = 'pes_scf'",
+        raise SettingsError('interface.adhesion.type', 'short needs pes: pes_scf',
                             settings.source)
-    if settings.engine == 'qe' and settings.k_points.mode != 'kdens':
-        raise SettingsError('k_points.mode', f'the step {STEP} takes the k-point grid from its '
+    if settings.engine == 'qe' and settings.kpoints.mode != 'kdens':
+        raise SettingsError('kpoints.mode', f'the step {STEP} takes the k-point grid from its '
                             'density (mode = "kdens"): the cell of the interface is known only '
                             'after the matching', settings.source)
     params, _, _ = match_parameters(settings)
@@ -398,7 +398,7 @@ def adhesion_inputs(run_dir, system, settings):
     # fix_interface is given without a reference (the case it is used for).
     printed = io.StringIO()
     # An MLIP has no k-points: the grid of the default density is made and not used.
-    comp_params = {'kdens': settings.k_points.kdens} if settings.engine == 'qe' else {}
+    comp_params = {'kdens': settings.kpoints.kdens} if settings.engine == 'qe' else {}
     with contextlib.redirect_stdout(printed), warnings.catch_warnings():
         warnings.filterwarnings('ignore', 'Overriding the POTCAR functional', BadInputSetWarning)
         warnings.filterwarnings('ignore', 'Interface_init not provided')
@@ -810,7 +810,7 @@ def adhesion_output(system, inputs, document, sites, now=None, stamp=None, magne
     area, _ = get_cell_info(Structure.from_dict(inter_min).lattice.matrix)
     lines = header('Adhesion of the interface', system, STEP, now, stamp) + [
         '#', '# Parameters',
-        f'#   [interface.adhesion]  pes = "{inputs.pes}", type = "{kind}"',
+        f'#   interface.adhesion  pes: {inputs.pes}, type: {kind}',
         f'#   PES {inputs.pes} ({surface}): lowest energy at {sites[0]}, highest at {sites[1]}',
         '#', '# Total energy of each calculation, eV']
     for label in LABELS:

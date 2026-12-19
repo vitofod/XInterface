@@ -17,7 +17,7 @@ a step that has others upstream (``ppes`` reads the adhesion, which reads the
 surface, which reads ``match``).
 
 The steps upstream of a step are those that the graph of the orchestrator gives
-it (``interface_graph``, with the surface that ``[interface.adhesion]`` names),
+it (``interface_graph``, with the surface that ``interface.adhesion`` names),
 so that the data a step reads and the order in which the orchestrator runs it
 stay one thing.
 """

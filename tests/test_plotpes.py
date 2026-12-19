@@ -28,7 +28,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from cli_helpers import fake_scheduler_bin, fake_slurm  # noqa: F401 (fixtures)
+from cli_helpers import fake_scheduler_bin, fake_slurm, set_jobscript  # noqa: F401 (fixtures)
 from test_outputs import restamp
 from test_pes import edit_config, finish, pes_run
 from xinterface.cli.analysis_job import run_analysis
@@ -57,8 +57,8 @@ def cucu_run(tmp_path, name='run'):
     """The example run with Cu(111) as both slabs, and every step up to the interpolations."""
     run_dir = pes_run(tmp_path, name=name,
                       steps=('match', 'pes', 'pes_scf', 'plotpes', 'plotpes_scf'))
-    edit_config(run_dir, 'file = "slabs/Al111.json"\nid = "Al111"',
-                'file = "slabs/Cu111.json"\nid = "Cu111"')
+    edit_config(run_dir, 'file: slabs/Al111.json\n      id: Al111',
+                'file: slabs/Cu111.json\n      id: Cu111')
     return run_dir
 
 
@@ -539,7 +539,7 @@ def test_done_follows_the_results_of_its_pes(interpolated_copy):
 def test_done_follows_match(interpolated_copy):
     assert all(step().done(interpolated_copy, CUCU) for step in STEPS.values())
     # The slabs are to be matched again with another area, and match was not run again.
-    edit_config(interpolated_copy, 'max_area = 160.0', 'max_area = 150.0')
+    edit_config(interpolated_copy, 'max_area: 160.0', 'max_area: 150.0')
     assert not MatchStep().done(interpolated_copy, CUCU)
     assert not any(step().done(interpolated_copy, CUCU) for step in STEPS.values())
 
@@ -635,7 +635,7 @@ def no_pes_analysis(monkeypatch):
 
 
 def test_the_passes_never_interpolate(pes_copy, fake_slurm, monkeypatch):
-    # Without [execution.analysis], the job of each analysis has the jobscript of [execution].
+    # Without cluster.analysis, the job of each analysis has the jobscript of the calculations.
     calls = count_get_pes(monkeypatch)
     orch = build_orchestrator(pes_copy)
     report = orch.run_pass()
@@ -645,8 +645,8 @@ def test_the_passes_never_interpolate(pes_copy, fake_slurm, monkeypatch):
         group = f'{CUCU}.{name}.1'
         assert orch.entry(CUCU, name)['job'] == group
         assert orch.entry(CUCU, name)['reason'] == f'analysis in a job of its own, group {group}'
-        assert (pes_copy / 'jobs' / group / 'jobscript.sh').read_bytes().startswith(
-            (pes_copy / 'jobscript.sh').read_bytes())
+        assert (pes_copy / 'jobs' / group / 'jobscript.sh').read_text().startswith(
+            load_run(pes_copy).cluster.calculations)
     assert not report.finished and fake_slurm.submitted == 2
     assert calls == [] and figures(pes_copy) == []
 
@@ -792,11 +792,9 @@ def test_a_pass_gives_an_analysis_stopped_to_a_job(pes_copy, fake_slurm, monkeyp
 
 def analysis_group(run_dir, name, k=1):
     """The group of the analysis of ``name``, as the orchestrator writes it: its analysis.json."""
-    jobscript = run_dir / 'analysis.sh'
-    jobscript.write_text('#!/bin/bash\n#SBATCH --mem=8G\n')
     group = Analysis(name=f'{CUCU}.{name}.{k}', system=CUCU, step=name, scheduler='slurm',
                      walltime=1800)
-    return write_analysis(run_dir, group, jobscript) / ANALYSIS_FILE
+    return write_analysis(run_dir, group, '#!/bin/bash\n#SBATCH --mem=8G\n') / ANALYSIS_FILE
 
 
 @pytest.mark.parametrize('name', ['plotpes', 'plotpes_scf'])
@@ -854,10 +852,8 @@ def test_the_job_writes_nothing_when_the_pes_changes(pes_copy, monkeypatch):
 
 
 def with_analysis_job(run_dir):
-    """[execution.analysis] in the settings of the run, with its jobscript."""
-    (run_dir / 'analysis.sh').write_text('#!/bin/bash\n#SBATCH --mem=8G\n')
-    with open(run_dir / 'config.toml', 'a', encoding='utf-8') as f:
-        f.write('\n[execution.analysis]\njobscript = "analysis.sh"\n')
+    """``cluster.analysis``, the jobscript of the analyses, in the settings of the run."""
+    set_jobscript(run_dir, '#!/bin/bash\n#SBATCH --mem=8G\n', 'analysis')
 
 
 def the_node_runs(run_dir, slurm, group, state='COMPLETED'):
