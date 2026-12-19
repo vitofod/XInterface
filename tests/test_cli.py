@@ -21,6 +21,7 @@ import xinterface
 from cli_helpers import (ROOT, SYSTEM, complete, fake_scheduler_bin,  # noqa: F401 (fixtures)
                          fake_slurm, fake_steps, set_jobscript, write_run)
 from test_pes import edit_config
+from test_species_auto import write_pwi
 from xinterface.cli.main import main
 from xinterface.cli.parser import COMMANDS
 from xinterface.cli.run import build_orchestrator
@@ -211,6 +212,21 @@ def test_run_option_from_another_directory(tmp_path, monkeypatch, capsys):
 
 
 # --- status --------------------------------------------------------------------------------
+
+def test_values_read_from_the_slab_files_are_not_repeated(tmp_path, monkeypatch, fake_steps,
+                                                          fake_scheduler_bin, capsys):
+    run_dir = write_run(tmp_path)
+    (run_dir / 'slabs').mkdir()
+    for label, mass in [('Cu', 63.546), ('Al', 26.982)]:
+        write_pwi(run_dir / 'slabs' / f'{label}111.pwi', [(label, mass, f'{label}.UPF')])
+        edit_config(run_dir, f'slabs/{label}111.extxyz', f'slabs/{label}111.pwi')
+    edit_config(run_dir, 'masses: {Cu: 63.546, Al: 26.982}', '# masses')
+    # The rehearsal loads the settings again, from a copy of the run.
+    for argv, times in [(['status'], 0), (['check'], 1), (['start', '--dry-run'], 1)]:
+        monkeypatch.setattr('xinterface.core.settings.loader._LOGGED', set())
+        assert cli(run_dir, *argv) == 0
+        assert capsys.readouterr().err.count('masses.Cu = 63.546, read from') == times, argv
+
 
 def test_status_of_a_new_run(tmp_path, capsys):
     run_dir = write_run(tmp_path)

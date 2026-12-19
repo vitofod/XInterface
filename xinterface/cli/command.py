@@ -6,7 +6,7 @@
 Each command is a module with a class ``CLICommand``: its docstring is the
 help of the command (the first line in the list of the commands),
 ``add_arguments`` adds its arguments, ``run`` does its work and
-``bind_function`` ties it to its parser. Three class attributes tell
+``bind_function`` ties it to its parser. Four class attributes tell
 ``main`` what to do before ``run``:
 
 - ``loads_run``: open the run, i.e. read and validate ``<run>/config.yaml``
@@ -16,7 +16,9 @@ help of the command (the first line in the list of the commands),
   ``cluster`` (``core.guard``): away from the HPC machine the command
   stops there, before writing anything;
 - ``locks_run``: hold the lock of the run (``execution.lock``) for the whole
-  command, and log also in ``<run>/cli.log``.
+  command, and log also in ``<run>/cli.log``;
+- ``quiet``: show only the warnings and the errors of the log (``status``, which
+  only shows the run: e.g. the values read from other files are not repeated).
 
 Notes
 -----
@@ -37,6 +39,7 @@ class CLICommandBase(ABC):
     loads_run = True
     hpc = False
     locks_run = False
+    quiet = False
 
     @abstractmethod
     def add_arguments(self, parser):

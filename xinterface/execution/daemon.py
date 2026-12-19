@@ -575,6 +575,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
     if args.action == 'pass':
+        # The log has the values read from other files since the start of the orchestrator.
+        logging.getLogger('xinterface.core.settings.loader').setLevel(logging.WARNING)
         return run_one_pass(args.run_dir, args.factory, args.n, args.factory_args)
     serve(args.run_dir, args.factory, args.token, args.factory_args)
     return 0

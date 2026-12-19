@@ -173,7 +173,7 @@ def resolve_species(settings):
             continue  # a placeholder: the masses of the other file, or the standard ones
         path = structure_path(settings, file, where)
         for entry in _read_once(_file_species, path, *how) or ():
-            found.setdefault(entry['label'], []).append((path, entry))
+            found.setdefault(entry['label'], []).append((file, entry))
     sentences = []
     for species in settings.atomic_species:
         entries = found.get(species.label, [])
@@ -202,7 +202,7 @@ def _only_value(entries, label, name, section):
     values = {entry[name] for _, entry in entries}
     if len(values) > 1:
         raise StructureError(f'{section}.{label}: the files give different values, write the one to '
-                             'use: ' + ', '.join(f'{entry[name]} in {path}' for path, entry in entries))
+                             'use: ' + ', '.join(f'{entry[name]} in {file}' for file, entry in entries))
     return values.pop()
 
 
@@ -257,7 +257,7 @@ def resolve_slab_kpoints(settings):
                 f'{path} does not give it: {error}; write it here, e.g. kpoints: 8 8 1 0 0 0') from None
         slab.kpoints = KPoints('automatic', list(grid), list(offset))
         sentences.append(f'interface.slabs[{i}].kpoints = {" ".join(map(str, [*grid, *offset]))}, '
-                         f'read from {path}')
+                         f'read from {slab.file}')
     return sentences
 
 

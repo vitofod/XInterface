@@ -61,8 +61,6 @@ Example:
         path = config_file(run_dir)
         settings = load_settings(path)
         print(f'Settings: {path}')
-        for sentence in settings.files_read:
-            print(f'Not in the settings: {sentence}')
         if settings.interface is not None:
             print(f'Interface workflow, system {system_name(settings)}')
             print(f'Steps: {", ".join(settings.interface.steps)}')

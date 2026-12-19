@@ -255,8 +255,8 @@ def _read_bulk_moduli(settings):
         if found is None:
             raise SettingsError(where, f'{file} has no line "B0 = ... GPa": give the '
                                        '<prefix>_results.txt of XBulk')
-        slab.bulk_modulus = float(found[1])
-        sentences.append(f'{where} = {slab.bulk_modulus} GPa, read from {file}')
+        given, slab.bulk_modulus = slab.bulk_modulus, float(found[1])
+        sentences.append(f'{where} = {slab.bulk_modulus} GPa, read from {given}')
     return sentences
 
 

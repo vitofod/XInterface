@@ -76,7 +76,7 @@ def main(argv=None):
     console.addFilter(_Console())
     level, propagate = logger.level, logger.propagate
     logger.addHandler(console)
-    logger.setLevel(logging.INFO)
+    logger.setLevel(logging.WARNING if args.cli_command.quiet else logging.INFO)
     logger.propagate = False
     try:
         return _execute(args, argv)

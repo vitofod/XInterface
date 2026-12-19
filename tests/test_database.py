@@ -246,6 +246,16 @@ def test_an_error_of_the_database_does_not_stop_a_pass(run, fake_slurm, monkeypa
     assert f'{CUCU}: database not updated: OSError: disk full' in caplog.text
 
 
+@pytest.mark.parametrize('step', ['ppes', 'plotpes'])   # calculations, or an analysis in a job
+def test_submit_updates_the_database(run, fake_slurm, step):  # noqa: F811
+    path = build.database_path(run, CUCU)
+    path.unlink()
+    orchestrator = build_orchestrator(run, groups=2)
+    orchestrator.entry(CUCU, step)['status'] = 'running'
+    orchestrator.submit_step(CUCU, step)
+    assert path.is_file()
+
+
 def test_a_finished_run_does_not_need_the_outputs_of_the_engine(run, fake_slurm):  # noqa: F811
     path = build.write_database(run, CUCU)
     before = content(path)

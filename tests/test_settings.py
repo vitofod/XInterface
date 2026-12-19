@@ -178,8 +178,8 @@ def test_bulk_modulus_from_the_results_of_xbulk(tmp_path):
     path = write_settings(tmp_path, ('bulk_modulus: 140.0', 'bulk_modulus: bulk/Cu_results.txt'))
     settings = load_settings(path)
     assert [slab.bulk_modulus for slab in settings.interface.slabs] == [138.75, 76.0]
-    assert settings.files_read == [f'interface.slabs[0].bulk_modulus = 138.75 GPa, read from '
-                                   f'{tmp_path / "bulk" / "Cu_results.txt"}']
+    assert settings.files_read == ['interface.slabs[0].bulk_modulus = 138.75 GPa, read from '
+                                   'bulk/Cu_results.txt']
 
 
 def test_bulk_modulus_that_cannot_be_read(tmp_path):

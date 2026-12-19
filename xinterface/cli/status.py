@@ -30,6 +30,8 @@ Example:
  $ xinterface status --calcs
     """
 
+    quiet = True
+
     def add_arguments(self, parser):
         parser.add_argument('--calcs', action='store_true',
                             help='list every calculation of the steps with its state')

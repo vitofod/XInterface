@@ -1303,6 +1303,7 @@ class Orchestrator:
         if written:
             self.manager.submit(held)
         self._save()
+        self._update_databases()
         return self.step_report(system, name), written
 
     def _submit_analysis(self, system, name, entry):
@@ -1317,6 +1318,7 @@ class Orchestrator:
         if written:
             self.manager.submit(held - set(written))
         self._save()
+        self._update_databases()
         return self.step_report(system, name), written
 
     def analyse_step(self, system, name):

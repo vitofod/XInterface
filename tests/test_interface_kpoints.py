@@ -131,9 +131,9 @@ def test_grids_read_from_the_files_of_pw_x(two_files):
     settings = load_run(two_files)
     assert [s.kpoints for s in settings.interface.slabs] == [
         KPoints('automatic', [8, 8, 1], [1, 1, 0]), KPoints('automatic', [6, 6, 1], [0, 0, 0])]
-    assert settings.files_read[-2:] == [
-        f'interface.slabs[0].kpoints = 8 8 1 1 1 0, read from {two_files / "slabs" / "Cu111.pwi"}',
-        f'interface.slabs[1].kpoints = 6 6 1 0 0 0, read from {two_files / "slabs" / "Al111.pwo"}']
+    assert settings.files_read[-2:] == [  # the files as written in the settings
+        'interface.slabs[0].kpoints = 8 8 1 1 1 0, read from slabs/Cu111.pwi',
+        'interface.slabs[1].kpoints = 6 6 1 0 0 0, read from slabs/Al111.pwo']
 
 
 def test_grid_of_the_settings_wins_over_the_file(two_files):

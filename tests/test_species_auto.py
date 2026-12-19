@@ -71,9 +71,9 @@ def test_species_read_from_the_slab_files_keep_their_order_and_the_magnetization
     sentences = resolve_species(settings)
     # The order is that of the settings, not that of the files; what was written stays.
     assert values(settings) == [('Cu', 63.546, 'Cu.upf', None), ('Fe', 55.845, 'Fe_given.upf', 0.4)]
-    assert sentences == [f'pseudos.Cu = Cu.upf, read from {tmp_path / "a.pwi"}',
-                         f'masses.Cu = 63.546, read from {tmp_path / "a.pwi"}',
-                         f'masses.Fe = 55.845, read from {tmp_path / "a.pwi"}']
+    assert sentences == ['pseudos.Cu = Cu.upf, read from a.pwi',  # the file as in the settings
+                         'masses.Cu = 63.546, read from a.pwi',
+                         'masses.Fe = 55.845, read from a.pwi']
     assert not settings.missing_values()
 
 
@@ -110,8 +110,7 @@ def test_files_that_disagree_on_a_species(tmp_path, settings):
         resolve_species(settings)
     message = str(error.value)
     assert 'pseudos.Cu: the files give different values, write the one to use' in message
-    assert f'Cu.upf in {tmp_path / "a.pwi"}' in message
-    assert f'Cu_other.upf in {tmp_path / "b.pwi"}' in message
+    assert message.endswith(': Cu.upf in a.pwi, Cu_other.upf in b.pwi')
     # The mass is the same in both files: asking only for it works.
     settings.atomic_species = [Species('Cu', None, 'Cu.upf')]
     resolve_species(settings)
@@ -186,7 +185,8 @@ def test_a_file_is_read_once_while_it_does_not_change(tmp_path, settings, monkey
     assert values(settings) == [('Fe', 55.845, 'Fe.upf', None)]
 
 
-def test_the_species_read_are_logged_once(tmp_path, caplog):
+def test_the_species_read_are_logged_once(tmp_path, monkeypatch, caplog):
+    monkeypatch.setattr('xinterface.core.settings.loader._LOGGED', set())
     path = write_example(tmp_path, ('masses: {C: 12.011}\n', ''))
     with caplog.at_level(logging.INFO, logger='xinterface'):
         for _ in range(3):
