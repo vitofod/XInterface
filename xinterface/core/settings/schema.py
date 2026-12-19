@@ -1620,7 +1620,7 @@ class Settings:
         File the settings were read from, set by the loader.
     files_read : list of str
         The values that the loader read from other files (pseudopotentials,
-        masses, bulk moduli), one sentence each.
+        masses, bulk moduli, k-points of the slabs), one sentence each.
     """
 
     interface: InterfaceParams | None = None
