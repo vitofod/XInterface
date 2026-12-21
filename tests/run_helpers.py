@@ -16,12 +16,12 @@ import datetime
 import json
 import subprocess
 
-from triboworkflow.core import store
-from triboworkflow.execution import layout
-from triboworkflow.execution.jobs import Launch, Manifest, write_job
-from triboworkflow.execution.manager import JobManager
-from triboworkflow.execution.reconcile import Reconciler
-from triboworkflow.execution.scheduler import JobScheduler, JobSchedulerError
+from xinterface.core import store
+from xinterface.execution import layout
+from xinterface.execution.jobs import Launch, Manifest, write_job
+from xinterface.execution.manager import JobManager
+from xinterface.execution.reconcile import Reconciler
+from xinterface.execution.scheduler import JobScheduler, JobSchedulerError
 
 SYSTEM = 'Cu111_Al111'
 FP = 'sha256:' + 'a' * 64
@@ -33,7 +33,7 @@ SINCE = '2026-10-29T10:00:00+01:00'
 # Value of a claim key that is left out of the claim.
 DROP = object()
 
-# Jobscript of the user, and its digest as the manifests and the attempts hold it.
+# Text of the jobscript of the user, and its digest as the manifests and the attempts hold it.
 JOBSCRIPT = '#!/bin/bash\n'
 JOBSCRIPT_DIGEST = store.bytes_digest(JOBSCRIPT.encode())
 
@@ -162,8 +162,7 @@ class Run:
     def __init__(self, tmp_path):
         self.dir = tmp_path / 'run'
         self.dir.mkdir()
-        self.jobscript = tmp_path / 'job.sh'
-        self.jobscript.write_text(JOBSCRIPT)
+        self.jobscript = JOBSCRIPT
         self.slurm, self.clock = Slurm(), Clock()
         self.manager = JobManager(self.dir, self.slurm, WAIT, now=self.clock)
 

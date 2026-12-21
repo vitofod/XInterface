@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-11-08
 
-"""Tests of the analysis of a step in a job of its own (``triboworkflow.cli.analysis_job``).
+"""Tests of the analysis of a step in a job of its own (``xinterface.cli.analysis_job``).
 
 The job is run in this process, as its line in the jobscript would run it on
 a compute node; the step is fictitious and writes one entry of
@@ -13,15 +13,16 @@ import json
 
 import pytest
 
-from triboworkflow.cli import analysis_job
-from triboworkflow.core.store import Provenance, SystemWriter, read_system
-from triboworkflow.execution import layout
-from triboworkflow.execution.jobs import (ANALYSIS_FILE, OUTCOME_FILE, WITHDRAWN_FILE, Analysis,
-                                          write_analysis)
-from triboworkflow.execution.lock import RunLock
-from triboworkflow.execution.orchestrator import Step
+from xinterface.cli import analysis_job
+from xinterface.core.store import Provenance, SystemWriter, read_system
+from xinterface.execution import layout
+from xinterface.execution.jobs import (ANALYSIS_FILE, OUTCOME_FILE, WITHDRAWN_FILE, Analysis,
+                                       write_analysis)
+from xinterface.execution.lock import RunLock
+from xinterface.execution.orchestrator import Step
 
 SYSTEM = 'Cu111_Al111'
+JOBSCRIPT = '#!/bin/bash\n#SBATCH --mem=200G\n'
 GROUP = f'{SYSTEM}.plotpes.1'
 START, END = '2026-11-08T10:00:00+01:00', '2026-11-08T10:02:00+01:00'
 
@@ -64,10 +65,8 @@ def run_dir(tmp_path):
     """A run whose pes is done, with the group of the analysis of plotpes."""
     run = tmp_path / 'run'
     write_entry(run, 'pes')
-    jobscript = tmp_path / 'analysis.sh'
-    jobscript.write_text('#!/bin/bash\n#SBATCH --mem=200G\n')
     write_analysis(run, Analysis(name=GROUP, system=SYSTEM, step='plotpes', scheduler='slurm',
-                                 walltime=1800), jobscript)
+                                 walltime=1800), JOBSCRIPT)
     return run
 
 
@@ -88,7 +87,7 @@ def outcome_file(run_dir, group=GROUP):
 def test_the_step_is_analysed_in_the_job(run_dir):
     step = JobStep()
     # The orchestrator in the background holds the lock of the run for its whole life.
-    with RunLock(run_dir, 'triboworkflow start'):
+    with RunLock(run_dir, 'xinterface start'):
         lock = (run_dir / 'run.lock').read_bytes()
         outcome = run_job(run_dir, step)
         assert (run_dir / 'run.lock').read_bytes() == lock  # never taken nor changed
@@ -110,10 +109,10 @@ def test_a_step_already_done_is_not_analysed(run_dir):
     assert step.calls == ['done']
 
 
-def test_a_group_replaced_by_a_later_one(run_dir, tmp_path):
+def test_a_group_replaced_by_a_later_one(run_dir):
     later = f'{SYSTEM}.plotpes.2'
     write_analysis(run_dir, Analysis(name=later, system=SYSTEM, step='plotpes',
-                                     scheduler='slurm', walltime=1800), tmp_path / 'analysis.sh')
+                                     scheduler='slurm', walltime=1800), JOBSCRIPT)
     step = JobStep()
     outcome = run_job(run_dir, step)
     assert (outcome['result'], outcome['error']) == \

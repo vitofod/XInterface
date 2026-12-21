@@ -110,7 +110,7 @@ def _save_dir(control):
 
 
 def pw(argv):
-    from triboworkflow.core.structures import read_structure
+    from xinterface.core.structures import read_structure
 
     run_input = argv[argv.index('-in') + 1]
     namelists, cards = _input(run_input)
@@ -183,8 +183,8 @@ def emt_values(structure, calculation, control):
     from ase.calculators.emt import EMT
     from ase.optimize import BFGS
 
-    from triboworkflow.core.structures import to_atoms
-    from triboworkflow.engines.qe.results import BOHR_TO_ANGSTROM, RY_TO_EV
+    from xinterface.core.structures import to_atoms
+    from xinterface.engines.qe.results import BOHR_TO_ANGSTROM, RY_TO_EV
 
     atoms = to_atoms(structure)
     atoms.calc = EMT()
@@ -226,7 +226,7 @@ def completed(structure, calculation, control, species, emt=False):
 
 
 def pp(argv):
-    from triboworkflow.core.structures import read_structure
+    from xinterface.core.structures import read_structure
 
     namelists, _ = _input(argv[argv.index('-in') + 1])
     filplot = namelists['inputpp']['filplot']

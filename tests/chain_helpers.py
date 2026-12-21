@@ -11,7 +11,7 @@ The orchestrator runs in this process and a simulated Slurm takes the jobs. Each
 as its line in the jobscript would run it, in a process of its own: the worker for the groups
 of calculations, with ``tests/qe_check_fake.py pw --emt`` as pw.x and ``... pp`` as pp.x; the
 analysis of ``plotpes``, ``plotpes_scf`` and ``shear`` for the groups of an analysis
-(``[execution.analysis]``). The logs of the jobs are left in the folders of the groups, as
+(``cluster.analysis``). The logs of the jobs are left in the folders of the groups, as
 the jobscript of a real run leaves them (``job.<id>.err``).
 
 The stand-in pw.x gives the energy, the forces and the stress of ASE's EMT, so the surfaces
@@ -19,6 +19,8 @@ that ``plotpes`` and ``shear`` work on vary from point to point; the pp.x writes
 density, so the charge displacement is zero. What the run proves is that the steps hand each
 other the right data, not that the numbers are those of pw.x. The slabs are two Cu(111): EMT
 covers Cu, and the interface of the example (Cu(111)/Al(111)) has an interpolation of 88 GiB.
+The k-points are those of the slabs (``kpoints: auto``): the grid that ``match`` makes of them
+goes to every step.
 """
 
 import json
@@ -29,14 +31,15 @@ from pathlib import Path
 
 import pytest
 
+from cli_helpers import set_jobscript
 from run_helpers import Slurm
 from test_pes import edit_config, pes_run
-from triboworkflow.cli import run as cli_run
-from triboworkflow.cli.run import build_orchestrator
-from triboworkflow.core.store import read_system
-from triboworkflow.execution import layout
-from triboworkflow.execution.jobs import ANALYSIS_FILE
-from triboworkflow.execution.scheduler import JobScheduler
+from xinterface.cli import run as cli_run
+from xinterface.cli.run import build_orchestrator
+from xinterface.core.store import read_system
+from xinterface.execution import layout
+from xinterface.execution.jobs import ANALYSIS_FILE
+from xinterface.execution.scheduler import JobScheduler
 
 CUCU = 'Cu111_Cu111'
 FAKE = Path(__file__).resolve().parent / 'qe_check_fake.py'
@@ -51,25 +54,25 @@ posix_only = pytest.mark.skipif(os.name != 'posix' or not Path('/bin/bash').exis
 def chain_run(tmp_path):
     """A run of the example with two Cu(111) slabs, the nine steps and the stand-in programs."""
     run_dir = pes_run(tmp_path, name='run', steps=STEPS)
-    edit_config(run_dir, 'file = "slabs/Al111.json"\nid = "Al111"',
-                'file = "slabs/Cu111.json"\nid = "Cu111"')
+    edit_config(run_dir, 'file: slabs/Al111.json\n      id: Al111',
+                'file: slabs/Cu111.json\n      id: Cu111')
+    edit_config(run_dir, 'id: Cu111\n', 'id: Cu111\n      kpoints: 5 5 1 1 1 0\n')
+    edit_config(run_dir, 'kpoints: {kdens: 7.5}', 'kpoints: auto')
     pseudo = tmp_path / 'pseudo'
     pseudo.mkdir()
     for name in ('Cu.UPF', 'Al.UPF'):
         (pseudo / name).write_text(f'fake {name}\n')
-    edit_config(run_dir, 'pseudo_dir = "/path/to/pseudo"', f'pseudo_dir = "{pseudo}"')
-    edit_config(run_dir, 'run_command = "mpirun -np 32 pw.x -nk 4"',
-                f'run_command = "{sys.executable} {FAKE} pw --emt"')
-    edit_config(run_dir, '# pp_command = "mpirun -np 32 pp.x"',
-                f'pp_command = "{sys.executable} {FAKE} pp"')
+    edit_config(run_dir, 'pseudo_dir: /path/to/pseudo', f'pseudo_dir: {pseudo}')
+    edit_config(run_dir, 'run_command: mpirun -np 32 pw.x -nk 4',
+                f'run_command: {sys.executable} {FAKE} pw --emt')
+    edit_config(run_dir, '# pp_command: mpirun -np 32 pp.x',
+                f'pp_command: {sys.executable} {FAKE} pp')
     # A few shifts of the top slab, and short strings: the run must be quick.
-    edit_config(run_dir, '# shifts = [-0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, '
-                '1.75, 2.0, 2.25, 2.5, 2.75, 3.0]', f'shifts = {SHIFTS}')
-    edit_config(run_dir, 'npts = 101', 'npts = 6')
-    edit_config(run_dir, 'nstepmax = 99999', 'nstepmax = 2')
-    (run_dir / 'analysis.sh').write_text('#!/bin/bash\n#SBATCH --mem=8G\n')
-    with open(run_dir / 'config.toml', 'a', encoding='utf-8') as f:
-        f.write('\n[execution.analysis]\njobscript = "analysis.sh"\n')
+    edit_config(run_dir, '# shifts: [-0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, '
+                '1.75, 2.0, 2.25, 2.5, 2.75, 3.0]', f'shifts: {SHIFTS}')
+    edit_config(run_dir, 'npts: 101', 'npts: 6')
+    edit_config(run_dir, 'nstepmax: 99999', 'nstepmax: 2')
+    set_jobscript(run_dir, '#!/bin/bash\n#SBATCH --mem=8G\n', 'analysis')
     return run_dir
 
 
@@ -88,10 +91,10 @@ def run_the_jobs(run_dir, slurm):
             if slurm.states.get(job_id) != 'PENDING':
                 continue
             if (folder / ANALYSIS_FILE).is_file():
-                command = [sys.executable, '-m', 'triboworkflow.cli.analysis_job',
+                command = [sys.executable, '-m', 'xinterface.cli.analysis_job',
                            str(folder / ANALYSIS_FILE)]
             else:
-                command = [sys.executable, '-m', 'triboworkflow.execution.worker',
+                command = [sys.executable, '-m', 'xinterface.execution.worker',
                            str(folder / 'manifest.json')]
             done = subprocess.run(command, env={**os.environ, 'SLURM_JOB_ID': job_id},
                                   capture_output=True, text=True, timeout=1800)
@@ -128,7 +131,7 @@ def build_chain(tmp_path):
     run_dir = chain_run(tmp_path)
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(cli_run, 'make_scheduler',
-                      lambda settings, dry_run=False: JobScheduler(settings.execution.scheduler,
+                      lambda settings, dry_run=False: JobScheduler(settings.cluster.scheduler,
                                                                    dry_run=True)
                       if dry_run else slurm)
         orch = build_orchestrator(run_dir, groups=2)

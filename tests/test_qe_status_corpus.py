@@ -1,10 +1,10 @@
 # Author: Vito Foderà
 # Created: 2026-10-27
 
-"""Tests of ``triboworkflow.engines.qe.status`` on real pw.x outputs.
+"""Tests of ``xinterface.engines.qe.status`` on real pw.x outputs.
 
 Real outputs are never stored in the repository. They are read from the
-directory named by the environment variable ``TRIBOWORKFLOW_PWO_CORPUS``;
+directory named by the environment variable ``XINTERFACE_PWO_CORPUS``;
 without it these tests are skipped. With it, every file listed here must be
 there.
 
@@ -19,9 +19,9 @@ from pathlib import Path
 
 import pytest
 
-from triboworkflow.engines.qe.status import PwError, PwRestart, pw_status, record_status
+from xinterface.engines.qe.status import PwError, PwRestart, pw_status, record_status
 
-CORPUS_VARIABLE = 'TRIBOWORKFLOW_PWO_CORPUS'
+CORPUS_VARIABLE = 'XINTERFACE_PWO_CORPUS'
 CORPUS = os.environ.get(CORPUS_VARIABLE)
 COMMENT = re.compile(r'^\s*###')
 

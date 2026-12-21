@@ -30,15 +30,15 @@ SUBPACKAGES = [
 
 @pytest.mark.parametrize('name', SUBPACKAGES)
 def test_subpackage_importable(name):
-    module = importlib.import_module(f'triboworkflow.{name}')
+    module = importlib.import_module(f'xinterface.{name}')
     assert module.__doc__
 
 
 def test_version_defined():
-    import triboworkflow
+    import xinterface
 
-    assert isinstance(triboworkflow.__version__, str)
-    assert triboworkflow.__version__
+    assert isinstance(xinterface.__version__, str)
+    assert xinterface.__version__
 
 
 def test_optional_extras_declared():

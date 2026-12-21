@@ -1,0 +1,97 @@
+{% extends 'xinterface/base.html' %}
+{% import 'xinterface/macros.html' as m %}
+{% block title %}{{ row.calc_id }}, {{ project.title }}{% endblock %}
+{% block head %}
+{{ super() }}
+<script src="https://cdn.jsdelivr.net/npm/3dmol@3.0.0/build/3Dmol-min.js"
+        integrity="sha256-qIbiSUQxDOqBEZFSCe+ywSRuMnhYqJitVqyQ/MwxQFM=" crossorigin="anonymous" defer></script>
+<script src="{{ url_for('xinterface.static', filename='structure.js') }}" defer></script>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid xi">
+  <div class="d-flex align-items-baseline gap-3 flex-wrap">
+    <h1>{{ row.calc_id }}</h1>{{ m.badge(row.get('status')) }}
+    <span class="ms-auto">
+      {% if dct.previous %}{{ m.row(project, dct.previous, '← ' ~ dct.previous) }}{% endif %}
+      {% if dct.next %}<span class="ms-3">{{ m.row(project, dct.next, dct.next ~ ' →') }}</span>{% endif %}
+    </span>
+  </div>
+
+  <div class="row">
+    <div class="col-xl-7">
+      <div class="xi-structure" data-scene="{{ url_for('xinterface.structure', name=project.name, number=row.id) }}">
+        <div class="xi-canvas"></div>
+        <div class="xi-controls">
+          <span>View
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-view="front">front</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-view="side">side</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-view="top">top</button></span>
+          <label>Cells <select class="form-select form-select-sm" data-set="cells">
+            <option value="1">1 × 1</option><option value="2">2 × 2</option><option value="3">3 × 3</option></select></label>
+          <label>Colour by <select class="form-select form-select-sm" data-set="colour">
+            <option value="element">element</option><option value="slab">slab</option></select></label>
+          <span class="xi-legend"></span>
+        </div>
+        <div class="xi-steps" hidden>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-play>play</button>
+          <input type="range" min="0" value="0" aria-label="step of the relaxation">
+          <span class="xi-step-name"></span>
+        </div>
+        <div class="xi-atom xi-note">Drag to rotate, scroll to zoom. Point at an atom for its data; click two atoms for their distance.</div>
+      </div>
+    </div>
+
+    <div class="col-xl-5">
+      <table class="table xi-table">
+        <tbody>
+          <tr><td>formula</td><td>{{ dct.formula|safe }} ({{ row.natoms }} atoms)</td></tr>
+          {% if row.get('energy') is not none %}<tr><td>energy</td><td>{{ '%.6f'|format(row.energy) }} eV</td></tr>{% endif %}
+          {% for (short, description, unit), value in dct['keys'] if short != 'calculation' %}
+          <tr><td title="{{ description }}">{{ short }}</td><td>{% if value is float %}{{ m.number(value, 4) }}{% else %}{{ value }}{% endif %} {{ unit }}</td></tr>
+          {% endfor %}
+          <tr><td>cell</td><td>a = {{ dct.lengths[0] }}, b = {{ dct.lengths[1] }}, c = {{ dct.lengths[2] }} Å;
+            α = {{ dct.angles[0] }}, β = {{ dct.angles[1] }}, γ = {{ dct.angles[2] }}°</td></tr>
+          {% if dct.starts_from %}<tr><td>starts from</td><td>{{ m.row(project, dct.starts_from) }}</td></tr>{% endif %}
+          {% if dct.used_by %}<tr><td>used by</td><td>{% for calc_id in dct.used_by %}{{ m.row(project, calc_id) }}{{ ', ' if not loop.last }}{% endfor %}</td></tr>{% endif %}
+          <tr><td>download</td><td>{% for kind in ('xyz', 'cif', 'json') %}<a class="me-3" href="/atoms/{{ project.name }}/{{ row.id }}/{{ kind }}" download="{{ row.calc_id|replace('/', '_') }}.{{ kind }}">{{ kind }}</a>{% endfor %}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if dct.has_steps %}
+  <h2>Relaxation</h2>
+  <div class="xi-pair">{{ m.figure(project, 'row/' ~ row.id) }}</div>
+  {% if row.data.get('ionic_steps') %}<p class="xi-note">A click on a point shows that step in the structure above.</p>{% endif %}
+  {% endif %}
+
+  {% if dct.record %}
+  {% set record = dct.record %}
+  <h2>Calculation</h2>
+  {% if record.attempts %}
+  <div class="table-responsive">
+  <table class="table table-hover xi-table">
+    <thead><tr><th>Attempt</th><th>started</th><th>ended</th><th>job</th><th>host</th><th>process</th><th>SCF</th><th>geometry</th>
+      <th>stopped for</th><th>launched as</th><th>parameters changed</th></tr></thead>
+    <tbody>
+    {% for attempt in record.attempts %}
+      <tr><td>{{ attempt.n }}</td><td>{{ m.time(attempt.started) }}</td><td>{{ m.time(attempt.ended) }}</td>
+        <td>{{ attempt.job_id or '–' }}</td><td>{{ attempt.host or '–' }}</td>
+        <td>{{ m.words(attempt.status.process) }}</td><td>{{ m.words(attempt.status.scf) }}</td><td>{{ m.words(attempt.status.geometry) }}</td>
+        <td>{{ m.words(attempt.stop_reason) }}</td>
+        <td>{{ m.words(attempt.remedies.kind) }}{% if attempt.remedies.restart %}, restarted{% endif %}</td>
+        <td>{% for name, value in (attempt.remedies['values'] or {}).items() %}{{ name }} = {{ value }}{{ ', ' if not loop.last }}{% else %}–{% endfor %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  {% for name, text in dct.files.items() %}
+  <details><summary>{{ name }}</summary><pre>{{ text }}</pre></details>
+  {% endfor %}
+  <details><summary>energy model</summary><pre>{{ record.energy_model|json }}</pre></details>
+  <details><summary>record</summary><pre>{{ record|json }}</pre></details>
+  {% endif %}
+</div>
+{% endblock %}

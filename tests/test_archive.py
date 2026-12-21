@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-10-27
 
-"""Tests of the archiving of attempts (``triboworkflow.execution.archive``).
+"""Tests of the archiving of attempts (``xinterface.execution.archive``).
 
 The calculation directories are written by hand in the state a worker
 leaves after each of its steps. Archiving is interrupted at each of its own
@@ -17,11 +17,11 @@ from pathlib import Path
 
 import pytest
 
-from triboworkflow.core import store
-from triboworkflow.execution import archive as archive_module
-from triboworkflow.execution import layout
-from triboworkflow.execution.archive import ArchiveError, archive_attempt, read_claim
-from triboworkflow.execution.jobs import Launch
+from xinterface.core import store
+from xinterface.execution import archive as archive_module
+from xinterface.execution import layout
+from xinterface.execution.archive import ArchiveError, archive_attempt, read_claim
+from xinterface.execution.jobs import Launch
 
 SYSTEM, CALC_ID = 'Cu111_Al111', 'pes_scf/aa'
 FP = 'sha256:' + 'a' * 64
@@ -296,19 +296,17 @@ sys.exit(1)
 @pytest.mark.skipif(os.name != 'posix' or not Path('/bin/bash').exists(),
                     reason='the worker launches the engine with /bin/bash')
 def test_new_attempt_after_archiving(calc, tmp_path):
-    from triboworkflow.execution.jobs import MANIFEST_FILE, Launch, Manifest, write_job
-    from triboworkflow.execution.worker import Worker
+    from xinterface.execution.jobs import MANIFEST_FILE, Launch, Manifest, write_job
+    from xinterface.execution.worker import Worker
 
     calc('finished')
     fake = tmp_path / 'fake.py'
     fake.write_text(FAKE_ENGINE)
-    jobscript = tmp_path / 'job.sh'
-    jobscript.write_text('#!/bin/bash\n')
     manifest = Manifest(name='pes_scf', scheduler='slurm',
                         run_command=f'{shlex.quote(sys.executable)} {shlex.quote(str(fake))}',
                         walltime=86400, max_seconds_margin=600,
                         calculations=(Launch(SYSTEM, CALC_ID, 2, 'unchanged', 1),))
-    manifest_path = write_job(calc.run_dir, manifest, jobscript) / MANIFEST_FILE
+    manifest_path = write_job(calc.run_dir, manifest, '#!/bin/bash\n') / MANIFEST_FILE
     environ = {'SLURM_JOB_ID': '4522', 'SLURM_RESTART_COUNT': '1'}
     assert Worker(manifest_path, environ=environ).run() == [(SYSTEM, CALC_ID, 'taken')]
     assert archive(calc) == 1

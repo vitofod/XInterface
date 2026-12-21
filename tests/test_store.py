@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-10-23
 
-"""Tests of ``triboworkflow.core.store``.
+"""Tests of ``xinterface.core.store``.
 
 Atomic writes, fingerprints, records and their reuse, the aggregated document
 with the provenance of its entries and its single writer, writers and readers
@@ -34,11 +34,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from triboworkflow.core import store
-from triboworkflow.core.store import legacy
-from triboworkflow.core.store import system as system_module
-from triboworkflow.core.store.atomic import read_json, write_json, write_text
-from triboworkflow.core.store.record import RESTART_PARTS
+from xinterface.core import store
+from xinterface.core.store import legacy
+from xinterface.core.store import system as system_module
+from xinterface.core.store.atomic import read_json, write_json, write_text
+from xinterface.core.store.record import RESTART_PARTS
 
 StoreError = store.StoreError
 Provenance = store.Provenance
@@ -146,7 +146,7 @@ def _fsync_refused_on_directories(code):
 @pytest.mark.skipif(os.name != 'posix', reason='directories are synchronized on POSIX only')
 def test_unsupported_directory_sync_is_reported_once(tmp_path, monkeypatch, caplog):
     monkeypatch.setattr(os, 'fsync', _fsync_refused_on_directories(errno.EINVAL))
-    with caplog.at_level(logging.WARNING, logger='triboworkflow.core.store.atomic'):
+    with caplog.at_level(logging.WARNING, logger='xinterface.core.store.atomic'):
         write_json(tmp_path / 'a.json', {'a': 1})
         write_json(tmp_path / 'b.json', {'b': 2})
     warnings = [r for r in caplog.records if 'synchronize directories' in r.getMessage()]

@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-11-07
 
-"""Tests of the steps pes and pes_scf (``triboworkflow.workflows.interface.pes``).
+"""Tests of the steps pes and pes_scf (``xinterface.workflows.interface.pes``).
 
 The example run is matched once (step ``match``); the tests check what the
 two PES steps read from its document and the calculations they make: one per
@@ -28,16 +28,16 @@ from monty.json import jsanitize
 
 import golden_cases
 from cli_helpers import SYSTEM, complete, write_run
-from triboworkflow.cli.main import main
-from triboworkflow.cli.run import load_run
-from triboworkflow.core import store
-from triboworkflow.core.settings import SettingsError
-from triboworkflow.core.store import PrerequisiteError, StoreError, SystemWriter, read_system
-from triboworkflow.execution import layout
-from triboworkflow.vendored.physics.base.shaper import Shaper
-from triboworkflow.vendored.physics.base.units import Converter
-from triboworkflow.workflows.interface import pes
-from triboworkflow.workflows.interface.match import MatchStep, match_provenance
+from xinterface.cli.main import main
+from xinterface.cli.run import load_run
+from xinterface.core import store
+from xinterface.core.settings.schema import KPoints
+from xinterface.core.store import PrerequisiteError, StoreError, SystemWriter, read_system
+from xinterface.execution import layout
+from xinterface.vendored.physics.base.shaper import Shaper
+from xinterface.vendored.physics.base.units import Converter
+from xinterface.workflows.interface import pes
+from xinterface.workflows.interface.match import MatchStep, match_provenance
 
 SLABS = {'Cu111': 'cu111', 'Al111': 'al111'}
 READ = [('structure', 'init', 'interface'), ('structure', 'init', 'bot_slab'),
@@ -47,7 +47,7 @@ READ = [('structure', 'init', 'interface'), ('structure', 'init', 'bot_slab'),
 def pes_run(tmp_path, name='run', steps=('match', 'pes', 'pes_scf')):
     """A run of the example with the two PES steps and its slabs as JSON files."""
     run_dir = write_run(tmp_path, steps=steps, name=name)
-    config = run_dir / 'config.toml'
+    config = run_dir / 'config.yaml'
     text = config.read_text(encoding='utf-8')
     (run_dir / 'slabs').mkdir()
     dicts = golden_cases.slab_dicts()
@@ -59,7 +59,7 @@ def pes_run(tmp_path, name='run', steps=('match', 'pes', 'pes_scf')):
 
 
 def edit_config(run_dir, old, new):
-    config = run_dir / 'config.toml'
+    config = run_dir / 'config.yaml'
     text = config.read_text(encoding='utf-8')
     assert old in text
     config.write_text(text.replace(old, new), encoding='utf-8')
@@ -248,7 +248,7 @@ def test_static_pes_on_complete_slabs_by_default(matched):
 
 
 def test_short_with_the_layers_of_the_rule(run_copy):
-    edit_config(run_copy, 'short = false', 'short = true')
+    edit_config(run_copy, 'short: false', 'short: true')
     full = pes.pes_inputs(run_copy, SYSTEM, load_run(run_copy), 'pes')
     inputs = pes.pes_inputs(run_copy, SYSTEM, load_run(run_copy), 'pes_scf')
     # Both slabs are (111): 3 layers each.
@@ -261,7 +261,7 @@ def test_short_with_the_layers_of_the_rule(run_copy):
 
 
 def test_short_with_the_layers_given(run_copy):
-    edit_config(run_copy, 'short = false', 'short = true\nlayers = [2, 1]')
+    edit_config(run_copy, 'short: false', 'short: true\n    layers: [2, 1]')
     inputs = pes.pes_inputs(run_copy, SYSTEM, load_run(run_copy), 'pes_scf')
     assert inputs.parameters['layers'] == [2, 1]
     # The first value goes to the bottom slab (Cu), the second to the top one (Al).
@@ -281,7 +281,7 @@ def test_rule_of_the_layers_on_the_physical_slabs():
 
 def test_provenance_follows_the_reduced_slabs(run_copy):
     complete = pes.StaticPesStep().provenance(run_copy, SYSTEM)
-    edit_config(run_copy, 'short = false', 'short = true')
+    edit_config(run_copy, 'short: false', 'short: true')
     reduced = pes.StaticPesStep().provenance(run_copy, SYSTEM)
     assert reduced != complete
     assert reduced.parameters['layers'] == [3, 3] and complete.parameters['layers'] is None
@@ -297,12 +297,22 @@ def test_without_match_the_step_stops(tmp_path):
         pes.RelaxedPesStep().calculations(run_dir, SYSTEM)
 
 
-def test_k_points_from_their_density_only(matched):
+# Forms of ``kpoints`` that give one grid for every calculation: the card of the input and the
+# ``comp_params`` of the provenance of the step. The tests of the other steps use them too.
+GIVEN_KPOINTS = [
+    (KPoints('automatic', [4, 4, 1], [1, 1, 0]), 'K_POINTS automatic\n4 4 1  1 1 0\n',
+     {'grid': [4, 4, 1], 'offset': [1, 1, 0]}),
+    (KPoints('gamma'), 'K_POINTS gamma\n', {'grid': [1, 1, 1], 'offset': [0, 0, 0]}),
+]
+
+
+@pytest.mark.parametrize('kpoints, card, comp_params', GIVEN_KPOINTS, ids=['grid', 'gamma'])
+def test_k_points_given(matched, kpoints, card, comp_params):
     settings = load_run(matched)
-    settings = dataclasses.replace(settings, k_points=dataclasses.replace(
-        settings.k_points, mode='automatic', grid=[4, 4, 1], offset=[0, 0, 0]))
-    with pytest.raises(SettingsError, match=r'k_points\.mode.*kdens'):
-        pes.pes_inputs(matched, SYSTEM, settings, 'pes_scf')
+    settings.kpoints = kpoints
+    inputs = pes.pes_inputs(matched, SYSTEM, settings, 'pes_scf')
+    assert inputs.parameters['comp_params'] == comp_params
+    assert all(card in c.input_text for c in pes.pes_calculations(SYSTEM, inputs))
 
 
 # --- analysis ---------------------------------------------------------------------------
@@ -419,8 +429,8 @@ def test_done_without_match(tmp_path):
 
 
 @pytest.mark.parametrize('old, new, changed', [
-    ('kdens = 7.5', 'kdens = 8.0', {'pes', 'pes_scf'}),
-    ('short = false', 'short = true', {'pes_scf'}),
+    ('kdens: 7.5', 'kdens: 8.0', {'pes', 'pes_scf'}),
+    ('short: false', 'short: true', {'pes_scf'}),
 ])
 def test_done_follows_the_settings(analysed_copy, old, new, changed):
     run_dir, _ = analysed_copy
@@ -447,7 +457,7 @@ def test_done_follows_match(analysed_copy):
     """
     run_dir, _ = analysed_copy
     assert all(step().done(run_dir, SYSTEM) for step in STEPS.values())
-    edit_config(run_dir, 'max_area = 160.0', 'max_area = 150.0')
+    edit_config(run_dir, 'max_area: 160.0', 'max_area: 150.0')
     assert not MatchStep().done(run_dir, SYSTEM)
     assert not any(step().done(run_dir, SYSTEM) for step in STEPS.values())
 
@@ -591,7 +601,7 @@ def test_analysis_again_removes_the_interpolation(analysed_copy, name):
 
 def test_message_of_the_analysis(run_copy, caplog):
     run_dir = run_copy
-    edit_config(run_dir, 'short = false', 'short = true\nlayers = [2, 1]')
+    edit_config(run_dir, 'short: false', 'short: true\n    layers: [2, 1]')
     calc_ids = finish(run_dir, 'pes_scf')
     with caplog.at_level(logging.INFO, logger=pes.__name__):
         pes.StaticPesStep().analyse(run_dir, SYSTEM, calc_ids)
@@ -684,7 +694,7 @@ def test_missing_record(run_copy):
 def test_match_not_current_stops_the_analysis(run_copy):
     calc_ids = finish(run_copy, 'pes_scf')
     before = system_bytes(run_copy)
-    edit_config(run_copy, 'max_area = 160.0', 'max_area = 150.0')
+    edit_config(run_copy, 'max_area: 160.0', 'max_area: 150.0')
     with pytest.raises(PrerequisiteError, match='structure.init.interface'):
         pes.StaticPesStep().analyse(run_copy, SYSTEM, calc_ids)
     assert system_bytes(run_copy) == before

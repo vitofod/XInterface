@@ -1,0 +1,25 @@
+{% extends 'xinterface/base.html' %}
+{% import 'xinterface/macros.html' as m %}
+{% block title %}{{ project.title }}: files{% endblock %}
+{% block content %}
+<div class="container-fluid xi">
+  <h1>Files of {{ project.title }}</h1>
+  <p class="xi-note">The configuration of the run and the text files of the analyses, as they were when the database was written.</p>
+  {{ m.warnings(project.warnings()) }}
+  {% if project.info.config %}
+  <details open><summary>{{ project.info.config.name }}</summary><pre>{{ project.info.config.text }}</pre></details>
+  {% endif %}
+  {% for name, text in project.outputs.items() %}
+  <details id="{{ name }}"><summary>{{ name }}</summary><pre>{{ text }}</pre></details>
+  {% endfor %}
+</div>
+<script>
+// A link to a file opens it.
+function openLinked() {
+  const file = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (file) { file.open = true; file.scrollIntoView(); }
+}
+addEventListener('hashchange', openLinked);
+openLinked();
+</script>
+{% endblock %}

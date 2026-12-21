@@ -1,0 +1,50 @@
+/* Author: Vito Foderà */
+/* Created: 2026-12-19 */
+
+/* Pages of "xinterface view", on top of Bootstrap and of the style of ase.db. */
+
+.navbar .navbar-nav { flex-direction: row; flex-wrap: wrap; column-gap: 1.1rem; align-items: baseline; }
+.navbar { border-bottom: 1px solid #e0e0e0; }
+.nav-link { color: #444444; padding: .25rem 0; }
+.nav-link:hover { color: #191919; text-decoration: underline; }
+.nav-link.active { color: #191919; font-weight: 600; }
+.xi-brand { font-weight: 700; color: #191919; }
+.xi-name { color: #191919; }
+
+.xi { max-width: 1500px; padding: 1rem 1.5rem 4rem; color: #191919; }
+.xi h1, .container h1 { font-size: 1.6rem; margin: .4rem 0; }
+.xi h2 { font-size: 1.25rem; margin: 2.2rem 0 .6rem; padding-top: .6rem; border-top: 1px solid #e7e7e7; }
+.xi h3 { font-size: 1rem; margin: .4rem 0; }
+.xi-note { color: #666666; font-size: .875rem; }
+.xi-table { font-variant-numeric: tabular-nums; width: auto; min-width: 40%; font-size: .9rem; }
+.xi-table th { font-weight: 600; color: #444444; vertical-align: bottom; }
+.xi-table td, .xi-table th { padding: .3rem .9rem .3rem .3rem; }
+.xi-table td[title] { cursor: help; white-space: nowrap; }
+.xi pre { background: #f7f7f7; border: 1px solid #e7e7e7; padding: .8rem; font-size: .8rem; max-height: 32rem; }
+.xi summary { cursor: pointer; padding: .2rem 0; }
+
+/* State of a step or of a calculation, always written in words. */
+.xi-state { font-size: .8rem; padding: .05rem .45rem; border-radius: .6rem; border: 1px solid #b0b0b0; white-space: nowrap; }
+.xi-state::before { content: ""; display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: #8a8a8a; margin-right: .35rem; }
+.xi-completed::before { background: #0aac23; }
+.xi-failed::before, .xi-crashed::before, .xi-not_converged::before { background: #dc3c3d; }
+.xi-blocked::before, .xi-manual::before, .xi-unknown::before { background: #fbb315; }
+.xi-running::before { background: #257de0; }
+
+.xi-tiles { display: flex; flex-wrap: wrap; gap: .8rem; margin: 1rem 0; }
+.xi-tile { border: 1px solid #e0e0e0; border-radius: .4rem; padding: .6rem 1rem; min-width: 13rem; max-width: 19rem; }
+.xi-tile-title { font-size: .85rem; color: #444444; }
+.xi-tile-value { font-size: 1.5rem; font-weight: 600; }
+.xi-tile-value small { font-size: .9rem; font-weight: 400; color: #666666; }
+
+.xi-figure { min-height: 4rem; color: #666666; }
+.xi-pair .xi-figure { display: grid; grid-template-columns: repeat(auto-fit, minmax(26rem, 1fr)); }
+
+.xi-canvas { position: relative; height: 30rem; border: 1px solid #e0e0e0; }
+.xi-controls, .xi-steps { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; align-items: center; margin: .5rem 0; font-size: .9rem; }
+.xi-steps[hidden] { display: none; }
+.xi-steps input { flex: 1; max-width: 26rem; }
+.xi-controls .form-select { display: inline-block; width: auto; }
+.xi-legend { display: inline-flex; flex-wrap: wrap; gap: .2rem 1rem; }
+.xi-legend i { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; border: 1px solid #8a8a8a; margin-right: .3rem; vertical-align: -.1rem; }
+.xi-atom { min-height: 1.4rem; }

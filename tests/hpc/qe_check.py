@@ -15,12 +15,12 @@ Commands:
 
 ``write MACHINE DIR --case CASE --system {Al,Si}``
     Writes the folder of a new run for one case of the check:
-    ``config.toml``, ``jobscript.sh``, the structures and
+    ``config.yaml``, which holds the jobscript, the structures and
     ``qe_check/plan.json``, the calculations of each test step. ``MACHINE``
-    is a TOML file with the jobscript, the commands, pw.x and the
-    pseudopotentials of the machine (``tests/hpc/machine_example.toml``).
+    is a YAML file with the jobscript, the commands, pw.x and the
+    pseudopotentials of the machine (``tests/hpc/machine_example.yaml``).
 ``cli ARGS...``
-    ``triboworkflow ARGS...`` with the test steps in the registry of the
+    ``xinterface ARGS...`` with the test steps in the registry of the
     steps; ``start`` runs the orchestrator in the background with the
     factory of this script (``daemon_factory``), which puts them there too.
 ``snapshot RUN``
@@ -67,8 +67,9 @@ Cases (``--case``), one run each:
     with the charge density (pp.x after pw.x), and an scf without it, with
     ``disk_io = 'nowf'``.
 ``single``
-    The single calculation of ``[structure]``, for ``triboworkflow gen``;
-    ``jobscript.sh`` runs pw.x on the input generated.
+    The single calculation of ``structure``, for ``xinterface gen``;
+    ``jobscript.sh``, written for this case only, runs pw.x on the input
+    generated.
 
 Structures: slabs (111) built with ASE, 1x1 for the small calculations and
 a larger supercell for the long ones, with a vacuum on both sides: Al (fcc)
@@ -83,11 +84,11 @@ Test steps
 ----------
 Each test step takes its calculations from ``qe_check/plan.json``: label,
 calc_type, structure, values of the namelists that replace those of
-``config.toml`` for that calculation only, and whether it gives the charge
+``config.yaml`` for that calculation only, and whether it gives the charge
 density. They are built with ``preparation.workflow_calculation``, as the
 steps of the workflow build theirs, with the structure and the k-points
 that the vendored ``VaspInputSet`` gives for the calc_type (k-point density
-``kdens`` of ``[k_points]``). A step is done when its entry in
+``kdens`` of ``kpoints``). A step is done when its entry in
 ``system.json`` exists with the provenance of its calculations as the
 settings give them now: a change of the settings makes it run again. Its
 analysis writes the energy of each calculation.
@@ -106,7 +107,6 @@ empty.
 
 import contextlib
 import copy
-import dataclasses
 import datetime
 import io
 import json
@@ -115,20 +115,21 @@ import re
 import shlex
 import shutil
 import sys
-import tomllib
 import warnings
 from pathlib import Path
 
-from triboworkflow.core.settings import load_settings
-from triboworkflow.core.settings.schema import (INTERFACE_STEPS, NAMELISTS, WALLTIME_STEPS,
-                                                key_name)
-from triboworkflow.core.store import (Provenance, SystemWriter, is_done, read_record,
-                                      read_system)
-from triboworkflow.core.structures import read_structure, write_structure
-from triboworkflow.core.structures.convert import to_structure
-from triboworkflow.execution.layout import CLAIM_FILE, calc_dir, system_dir
-from triboworkflow.execution.orchestrator import INTERFACE_GRAPH, Step
-from triboworkflow.execution.preparation import workflow_calculation
+import yaml
+
+from xinterface.core.settings import load_settings
+from xinterface.core.settings.schema import INTERFACE_STEPS, WALLTIME_STEPS, key_name
+from xinterface.core.settings.yaml_file import YamlFileError, read_yaml
+from xinterface.core.store import (Provenance, SystemWriter, is_done, read_record,
+                                   read_system)
+from xinterface.core.structures import read_structure, write_structure
+from xinterface.core.structures.convert import to_structure
+from xinterface.execution.layout import CLAIM_FILE, calc_dir, system_dir
+from xinterface.execution.orchestrator import INTERFACE_GRAPH, Step
+from xinterface.execution.preparation import workflow_calculation
 
 HERE = Path(__file__).resolve().parent
 MODULE = 'qe_check'
@@ -138,8 +139,8 @@ INJECT_DIR = Path('qe_check') / 'inject'
 EMPTY_CLAIM_FILE = Path('qe_check') / 'empty_claim.json'
 KILLED_DIR = Path('qe_check') / 'killed'
 STRUCTURES_DIR = 'structures'
-CONFIG_FILE = 'config.toml'
-JOBSCRIPT_FILE = 'jobscript.sh'
+CONFIG_FILE = 'config.yaml'
+JOBSCRIPT_FILE = 'jobscript.sh'   # case single only
 PLAN_VERSION = 1
 
 CASES = ('chain', 'restart', 'manual', 'claim', 'density', 'single')
@@ -148,14 +149,14 @@ SYSTEMS = ('Al', 'Si')
 OTHER_SPECIES = {'Al': 'Si', 'Si': 'Al'}
 
 # Namelists of the runs, replaced key by key by those of the machine file.
-NAMELIST_DEFAULTS = {
-    'CONTROL': {'tprnfor': True, 'tstress': False, 'disk_io': 'low', 'nstep': 150,
+QE_DEFAULTS = {
+    'control': {'tprnfor': True, 'tstress': False, 'disk_io': 'low', 'nstep': 150,
                 'etot_conv_thr': 1.0e-4, 'forc_conv_thr': 1.0e-3},
-    'SYSTEM': {'ecutwfc': 30.0, 'ecutrho': 240.0, 'occupations': 'smearing', 'smearing': 'mv',
+    'system': {'ecutwfc': 30.0, 'ecutrho': 240.0, 'occupations': 'smearing', 'smearing': 'mv',
                'degauss': 0.02},
-    'ELECTRONS': {'conv_thr': 1.0e-7, 'mixing_beta': 0.4, 'mixing_mode': 'local-TF',
+    'electrons': {'conv_thr': 1.0e-7, 'mixing_beta': 0.4, 'mixing_mode': 'local-TF',
                   'electron_maxstep': 100},
-    'IONS': {},
+    'ions': {},
 }
 # Structures: atomic layers of the small slabs, supercell and layers of the
 # large ones, vacuum on each side and extra gap of the interface (angstrom),
@@ -171,11 +172,11 @@ WALLTIMES = {'chain': 1800, 'restart': 720, 'manual': 1800, 'claim': 1200, 'dens
 # electron_maxstep of the one stopped with scf_not_converged.
 RESTART_DEFAULTS = {'nstep': 2, 'electron_maxstep': 6}
 # Tighter thresholds of the long relaxations, so that they make more steps.
-LONG = {'CONTROL': {'forc_conv_thr': 1.0e-4}, 'ELECTRONS': {'conv_thr': 1.0e-9}}
+LONG = {'control': {'forc_conv_thr': 1.0e-4}, 'electrons': {'conv_thr': 1.0e-9}}
 
-_MACHINE_KEYS = ('scheduler', 'jobscript', 'run_command', 'pp_command', 'polling_interval',
-                 'max_seconds_margin', 'job_report_wait', 'qe', 'species', 'k_points',
-                 'namelists', 'structures', 'cases')
+# Sections of the machine file: those of the settings of a run, then those of the check.
+_MACHINE_KEYS = ('pseudo_dir', 'pseudos', 'masses', 'kpoints', 'qe', 'cluster', 'structures',
+                 'cases')
 _CASE_KEYS = ('walltime', 'groups', 'nstep', 'electron_maxstep')
 
 
@@ -185,10 +186,10 @@ class CheckError(RuntimeError):
 
 # --- machine file ------------------------------------------------------------------
 
-def _table(data, key, where):
+def _section(data, key, where):
     value = data.get(key, {})
     if not isinstance(value, dict):
-        raise CheckError(f'{where}{key}: a table is required')
+        raise CheckError(f'{where}{key}: a section is required')
     return value
 
 
@@ -205,64 +206,58 @@ def read_machine(path):
     Parameters
     ----------
     path : path-like
-        TOML file (``tests/hpc/machine_example.toml``).
+        YAML file (``tests/hpc/machine_example.yaml``).
 
     Returns
     -------
     dict
-        The tables of the file, and ``jobscript_text``: the text of its
-        jobscript, read relative to the file.
+        The sections of the file, and its absolute path (``source``).
 
     Raises
     ------
     CheckError
-        For a key not known, a value required and missing, or a jobscript
-        without ``{time}``.
+        For a file that is not YAML, a key not known, a value required and
+        missing, or a jobscript without ``{time}``.
     """
     path = Path(path)
-    with open(path, 'rb') as f:
-        data = tomllib.load(f)
     where = f'{path}: '
+    try:
+        data = read_yaml(path)
+    except YamlFileError as error:
+        raise CheckError(f'{where}{error}') from None
     unknown = sorted(set(data) - set(_MACHINE_KEYS))
     if unknown:
         raise CheckError(f'{where}keys not known: {", ".join(unknown)}; known: '
                          f'{", ".join(_MACHINE_KEYS)}')
-    for key in ('scheduler', 'jobscript', 'run_command'):
-        _required(data, key, where)
-    qe = _table(data, 'qe', where)
-    for key in ('version', 'pseudo_dir'):
-        _required(qe, key, f'{where}qe.')
-    species = _table(data, 'species', where)
+    _required(data, 'pseudo_dir', where)
     for label in SYSTEMS:
-        entry = _table(species, label, f'{where}species.')
-        _required(entry, 'pseudopotential', f'{where}species.{label}.')
-        if not isinstance(entry.get('mass'), (int, float)):
-            raise CheckError(f'{where}species.{label}.mass: required (number)')
-    kdens = _table(data, 'k_points', where).get('kdens')
+        _required(_section(data, 'pseudos', where), label, f'{where}pseudos.')
+    kdens = _section(data, 'kpoints', where).get('kdens')
     if not isinstance(kdens, (int, float)) or kdens <= 0:
-        raise CheckError(f'{where}k_points.kdens: required (number > 0)')
-    for name, values in _table(data, 'namelists', where).items():
-        if name not in NAMELISTS or not isinstance(values, dict):
-            raise CheckError(f'{where}namelists.{name}: a table of {", ".join(NAMELISTS)} '
+        raise CheckError(f'{where}kpoints.kdens: required (number > 0)')
+    qe = _section(data, 'qe', where)
+    _required(qe, 'version', f'{where}qe.')
+    for name, values in qe.items():
+        if name != 'version' and (name not in QE_DEFAULTS or not isinstance(values, dict)):
+            raise CheckError(f'{where}qe.{name}: a section of {", ".join(QE_DEFAULTS)} '
                              'is required')
-    unknown = sorted(set(_table(data, 'structures', where)) - set(STRUCTURE_DEFAULTS))
+    cluster = _section(data, 'cluster', where)
+    for key in ('scheduler', 'run_command', 'calculations'):
+        _required(cluster, key, f'{where}cluster.')
+    unknown = sorted(set(_section(data, 'structures', where)) - set(STRUCTURE_DEFAULTS))
     if unknown:
         raise CheckError(f'{where}structures: keys not known: {", ".join(unknown)}')
-    for case, values in _table(data, 'cases', where).items():
+    for case, values in _section(data, 'cases', where).items():
         if case not in CASES or not isinstance(values, dict):
-            raise CheckError(f'{where}cases.{case}: a table of a case is required '
+            raise CheckError(f'{where}cases.{case}: a section of a case is required '
                              f'({", ".join(CASES)})')
         unknown = sorted(set(values) - set(_CASE_KEYS))
         if unknown:
             raise CheckError(f'{where}cases.{case}: keys not known: {", ".join(unknown)}')
-    jobscript = Path(data['jobscript'])
-    if not jobscript.is_absolute():
-        jobscript = path.parent / jobscript
-    text = jobscript.read_text(encoding='utf-8')
-    if '{time}' not in text:
-        raise CheckError(f'{jobscript}: no {{time}}: write it where the walltime goes (e.g. '
-                         '"#SBATCH --time={time}"), since each case sets its own')
-    return {**data, 'source': str(path.resolve()), 'jobscript_text': text}
+    if '{time}' not in cluster['calculations']:
+        raise CheckError(f'{where}cluster.calculations: no {{time}}: write it where the walltime '
+                         'goes (e.g. "#SBATCH --time={time}"), since each case sets its own')
+    return {**data, 'source': str(path.resolve())}
 
 
 def hms(seconds):
@@ -370,14 +365,14 @@ def case_plan(case, values):
     case : str
         One of ``CASES`` but ``single``.
     values : dict
-        ``[cases.<case>]`` of the machine file.
+        ``cases.<case>`` of the machine file.
 
     Returns
     -------
     steps : dict
-        ``{step: [calculation, ...]}`` in the order of ``[interface].steps``.
+        ``{step: [calculation, ...]}`` in the order of ``interface.steps``.
     control : dict
-        ``&CONTROL`` values of the run, over those of the machine.
+        ``qe.control`` of the run, over that of the machine.
     groups : int
         Jobs per group.
     empty_claim : list of str
@@ -405,15 +400,15 @@ def case_plan(case, values):
         steps = {'adhesion': [
             _calc('long_scf', 'slab_from_scratch', 'big', 'scf stopped at max_seconds, '
                   'restarted', ('restart_after:max_seconds', 'scf_iteration', 'margin'),
-                  {'ELECTRONS': {'conv_thr': 1.0e-10, 'electron_maxstep': 500}}),
+                  {'electrons': {'conv_thr': 1.0e-10, 'electron_maxstep': 500}}),
             _calc('long_relax', 'slab_pos_relax', 'big_shifted', 'relax stopped at '
                   'max_seconds, restarted', ('restart_after:max_seconds', 'margin'), LONG),
             _calc('few_steps', 'slab_pos_relax', 'small_shifted', 'relax stopped at '
                   'max_steps, level 2', ('restart_after:max_steps', 'level:2', 'completed'),
-                  {'CONTROL': {'nstep': nstep}}),
+                  {'control': {'nstep': nstep}}),
             _calc('scf_fail', 'slab_pos_relax', 'small_shifted', 'relax stopped with '
                   'scf_not_converged, restarted', ('restart_after:scf_not_converged',),
-                  {'ELECTRONS': {'electron_maxstep': maxstep}})]}
+                  {'electrons': {'electron_maxstep': maxstep}})]}
         return steps, {}, 4, [], ['other_command']
     if case == 'manual':
         steps = {'adhesion': [
@@ -442,100 +437,68 @@ def case_plan(case, values):
             _calc('top', 'slab_from_scratch', 'interface_top', 'density of a fragment',
                   ('completed', 'density'), density=True),
             _calc('nowf', 'slab_from_scratch', 'bottom', "no density, disk_io = 'nowf'",
-                  ('completed', 'nowf'), {'CONTROL': {'disk_io': 'nowf'}})]}
+                  ('completed', 'nowf'), {'control': {'disk_io': 'nowf'}})]}
         return steps, {}, 4, [], ['comparable']
     raise CheckError(f'case {case!r} has no steps')
 
 
-# --- TOML ----------------------------------------------------------------------------
+# --- config.yaml ---------------------------------------------------------------------
 
-def _toml_key(key):
-    return key if key.replace('_', '').replace('-', '').isalnum() and key.isascii() \
-        else json.dumps(key)
-
-
-def _toml_value(value):
-    if isinstance(value, bool):
-        return 'true' if value else 'false'
-    if isinstance(value, (int, float)):
-        return repr(value)
-    if isinstance(value, str):
-        return json.dumps(value)
-    if isinstance(value, (list, tuple)):
-        return '[' + ', '.join(_toml_value(v) for v in value) + ']'
-    raise CheckError(f'{value!r} cannot be written in TOML here')
+class _Dumper(yaml.SafeDumper):
+    """YAML with the texts of several lines after ``|``."""
 
 
-def _toml_table(name, values, array=False):
-    lines = [f'[[{name}]]' if array else f'[{name}]']
-    lines += [f'{_toml_key(k)} = {_toml_value(v)}' for k, v in values.items()]
-    return '\n'.join(lines) + '\n'
+_Dumper.add_representer(str, lambda dumper, text: dumper.represent_scalar(
+    'tag:yaml.org,2002:str', text, style='|' if '\n' in text else None))
 
 
-def _namelists(machine, control):
-    """Namelists of a run: defaults, then the machine, then ``control``, key by key."""
-    result = copy.deepcopy(NAMELIST_DEFAULTS)
-    result['CONTROL']['pseudo_dir'] = machine['qe']['pseudo_dir']
-    for changes in (machine.get('namelists', {}), {'CONTROL': control}):
+def _qe_section(machine, control):
+    """``qe`` of a run: defaults, then the machine, then ``control``, key by key."""
+    result = {'version': machine['qe']['version'], **copy.deepcopy(QE_DEFAULTS)}
+    given = {name: values for name, values in machine['qe'].items() if name != 'version'}
+    for changes in (given, {'control': control}):
         for name, values in changes.items():
-            table = result[name]
             for key, value in values.items():
-                for old in [k for k in table if key_name(k) == key_name(key) and '(' not in k]:
-                    del table[old]
-                table[key] = value
-    return result
+                for old in [k for k in result[name] if key_name(k) == key_name(key)
+                            and '(' not in k]:
+                    del result[name][old]
+                result[name][key] = value
+    return {name: value for name, value in result.items() if value}
 
 
-def config_text(machine, case, system, steps, control, groups):
-    """Text of ``config.toml`` of a run of the check."""
-    other = OTHER_SPECIES[system]
-    head = (f'# Written by tests/hpc/qe_check.py write, case {case}, system {system}, on '
-            f'{datetime.date.today().isoformat()}.\n# Run of the check, not of the workflow: '
-            'see docs/hpc_check.md.\n\n')
-    parts = [head]
+def config_text(machine, case, system, steps, control, groups, jobscript):
+    """Text of ``config.yaml`` of a run of the check."""
+    species = (system, OTHER_SPECIES[system])
     if case == 'single':
-        parts.append(_toml_table('structure', {'file': f'{STRUCTURES_DIR}/bottom.extxyz'}))
+        data = {'structure': {'file': f'{STRUCTURES_DIR}/bottom.extxyz'},
+                'generation': {'file_prefix': 'input.pwi', 'overwrite': False}}
         control = {'calculation': 'scf', 'prefix': 'single', 'outdir': 'OUT', **control}
     else:
-        parts.append(_toml_table('interface', {'steps': list(steps), 'engine': 'qe',
-                                               'set_bm': False}))
-        for name in ('bottom', 'top'):
-            parts.append(_toml_table('interface.slabs', {
-                'file': f'{STRUCTURES_DIR}/{name}.extxyz', 'id': f'{system}111',
-                'miller': [1, 1, 1]}, array=True))
-    for name, values in _namelists(machine, control).items():
-        if values:
-            parts.append(_toml_table(f'namelists.{name}', values))
-    for label in (system, other):
-        entry = machine['species'][label]
-        parts.append(_toml_table('atomic_species', {
-            'label': label, 'mass': entry['mass'],
-            'pseudopotential': entry['pseudopotential']}, array=True))
-    parts.append(_toml_table('k_points', {'mode': 'kdens',
-                                          'kdens': machine['k_points']['kdens']}))
-    parts.append(_toml_table('qe', {'version': machine['qe']['version']}))
-    if case == 'single':
-        parts.append(_toml_table('generation', {'file_prefix': 'input.pwi', 'overwrite': False}))
-    else:
-        execution = {'scheduler': machine['scheduler'], 'jobscript': JOBSCRIPT_FILE,
-                     'run_command': machine['run_command']}
-        if machine.get('pp_command'):
-            execution['pp_command'] = machine['pp_command']
-        execution.update(groups=groups,
-                         polling_interval=machine.get('polling_interval', 120),
-                         max_seconds_margin=machine.get('max_seconds_margin', 600),
-                         job_report_wait=machine.get('job_report_wait', 3600))
-        parts.append(_toml_table('execution', execution))
+        data = {'interface': {
+            'steps': list(steps), 'engine': 'qe', 'set_bm': False,
+            'slabs': [{'file': f'{STRUCTURES_DIR}/{name}.extxyz', 'id': f'{system}111',
+                       'miller': [1, 1, 1]} for name in ('bottom', 'top')]}}
+    data.update(pseudo_dir=machine['pseudo_dir'],
+                pseudos={label: machine['pseudos'][label] for label in species})
+    masses = {label: mass for label, mass in machine.get('masses', {}).items() if label in species}
+    if masses:
+        data['masses'] = masses
+    data.update(kpoints={'kdens': machine['kpoints']['kdens']}, qe=_qe_section(machine, control))
+    if case != 'single':
         # The walltime of the case for every step that submits jobs, as in the jobscript.
         time = hms(walltime_of(machine, case))
-        for step in steps:
-            if step in WALLTIME_STEPS:
-                parts.append(_toml_table(f'execution.{step}', {'walltime': time}))
-    return '\n'.join(parts)
+        data['cluster'] = {'polling_interval': 120, **machine['cluster'], 'groups': groups,
+                           'calculations': jobscript,
+                           'steps': {step: {'walltime': time} for step in steps
+                                     if step in WALLTIME_STEPS}}
+    return (f'# Written by tests/hpc/qe_check.py write, case {case}, system {system}, on '
+            f'{datetime.date.today().isoformat()}.\n# Run of the check, not of the workflow: '
+            'see docs/hpc_check.md.\n\n'
+            + yaml.dump(data, Dumper=_Dumper, sort_keys=False, allow_unicode=True, width=1000))
 
 
 def walltime_of(machine, case):
-    """Walltime of a case, seconds: ``[cases.<case>].walltime``, else ``WALLTIMES``."""
+    """Walltime of a case, seconds: ``cases.<case>.walltime``, else ``WALLTIMES``."""
     return machine.get('cases', {}).get(case, {}).get('walltime', WALLTIMES[case])
 
 
@@ -628,24 +591,24 @@ def write(args):
     else:
         steps, control, groups, empty, run_expect = case_plan(case, values)
         groups = args.groups or values.get('groups', groups)
-        if case in ('density',) and not machine.get('pp_command'):
-            raise CheckError(f'{machine["source"]}: pp_command required by the case {case}')
+        if case in ('density',) and not machine['cluster'].get('pp_command'):
+            raise CheckError(f'{machine["source"]}: cluster.pp_command required by the case {case}')
     run_dir.mkdir(parents=True)
     (run_dir / 'qe_check').mkdir()
-    shutil.copyfile(machine['source'], run_dir / 'qe_check' / 'machine.toml')
+    shutil.copyfile(machine['source'], run_dir / 'qe_check' / 'machine.yaml')
     structures = run_dir / STRUCTURES_DIR
     structures.mkdir()
     for name, atoms in build_structures(system, options).items():
         write_structure(to_structure(atoms), structures / f'{name}.extxyz')
-    (run_dir / CONFIG_FILE).write_text(
-        config_text(machine, case, system, steps, control, groups), encoding='utf-8')
-    jobscript = machine['jobscript_text'].replace('{time}', hms(walltime_of(machine, case)))
+    jobscript = machine['cluster']['calculations'].replace('{time}', hms(walltime_of(machine, case)))
     jobscript += '' if jobscript.endswith('\n') else '\n'
     if case == 'single':
-        jobscript += f'\n{machine["run_command"]} -in input.pwi >> output.pwo\n'
+        jobscript += f'\n{machine["cluster"]["run_command"]} -in input.pwi >> output.pwo\n'
+        (run_dir / JOBSCRIPT_FILE).write_text(jobscript, encoding='utf-8')
     elif empty:
         jobscript += empty_claim_lines(run_dir)
-    (run_dir / JOBSCRIPT_FILE).write_text(jobscript, encoding='utf-8')
+    (run_dir / CONFIG_FILE).write_text(
+        config_text(machine, case, system, steps, control, groups, jobscript), encoding='utf-8')
     system_name = f'{system}111_{system}111'
     if empty:
         write_empty_claim(run_dir, system_name, empty)
@@ -664,7 +627,7 @@ def write(args):
           + (f' in {", ".join(s for s in steps if steps[s])}' if steps else ''))
     me = shlex.quote(str(Path(__file__).resolve()))
     if case == 'single':
-        print(f'Next: cd {shlex.quote(str(run_dir))} && triboworkflow gen {CONFIG_FILE} && '
+        print(f'Next: cd {shlex.quote(str(run_dir))} && xinterface gen {CONFIG_FILE} && '
               f'sbatch {JOBSCRIPT_FILE}')
     else:
         print(f'Next: python {me} cli check -r {shlex.quote(str(run_dir))}')
@@ -680,11 +643,11 @@ def check_run(run_dir):
     SettingsError, PwInputError, StructureError
         As the settings and the preparation of the calculations.
     """
-    from triboworkflow.cli.run import system_name
+    from xinterface.cli.run import system_name
 
     settings = load_settings(Path(run_dir) / CONFIG_FILE)
     if settings.interface is None:
-        from triboworkflow.engines.qe.prepare import single_input
+        from xinterface.engines.qe.prepare import single_input
         single_input(settings)
         return 1
     return sum(len(STEP_CLASSES[name]().calculations(run_dir, system_name(settings)))
@@ -717,28 +680,27 @@ def with_namelists(settings, changes):
 
     Parameters
     ----------
-    settings : triboworkflow.core.settings.Settings
+    settings : xinterface.core.settings.Settings
     changes : dict
-        ``{namelist: {key: value}}``; a key replaces the one of the same name
-        whatever its case.
+        ``{namelist: {key: value}}``, namelists as in ``qe``; a key replaces the
+        one of the same name whatever its case.
 
     Returns
     -------
     Settings
-        A copy, with the same ``source``; ``settings`` itself without changes.
+        A copy; ``settings`` itself without changes.
     """
     if not changes:
         return settings
-    namelists = copy.deepcopy(settings.namelists)
+    changed = copy.copy(settings)
+    changed.qe = copy.deepcopy(settings.qe)
     for name, values in changes.items():
-        table = getattr(namelists, name)
+        section = getattr(changed.qe, name)
         for key, value in values.items():
-            old = namelists.key(name, key_name(key))
+            old = changed.qe.key(name.upper(), key_name(key))
             if old is not None:
-                del table[old]
-            table[key] = value
-    changed = dataclasses.replace(settings, namelists=namelists)
-    changed.source = settings.source
+                del section[old]
+            section[key] = value
     return changed
 
 
@@ -750,7 +712,7 @@ def vasp_kpoints(structure, calc_type, kdens):
     """
     from pymatgen.io.vasp.sets import BadInputSetWarning
 
-    from triboworkflow.vendored.highput.utils.vasp_tools import VaspInputSet
+    from xinterface.vendored.highput.utils.vasp_tools import VaspInputSet
 
     # The vendored code prints, and pymatgen warns about the POTCAR functional
     # of the VASP input set, which pw.x does not use.
@@ -773,16 +735,15 @@ class CheckStep(Step):
         return steps[self.name]
 
     def calculations(self, run_dir, system):
-        from triboworkflow.cli.run import load_run
+        from xinterface.cli.run import load_run
 
         settings = load_run(run_dir)
-        if settings.k_points.mode != 'kdens':
-            raise CheckError('[k_points]: the test steps take the grid from kdens, as the '
-                             'workflow code does')
+        if settings.kpoints.mode != 'kdens':
+            raise CheckError('kpoints: the test steps take the grid from kdens')
         calcs = []
         for item in self._items(run_dir):
             structure = read_structure(Path(run_dir) / item['structure'])
-            kpoints = vasp_kpoints(structure, item['calc_type'], settings.k_points.kdens)
+            kpoints = vasp_kpoints(structure, item['calc_type'], settings.kpoints.kdens)
             calcs.append(workflow_calculation(
                 system, f'{self.name}/{item["label"]}', item['calc_type'], structure, kpoints,
                 with_namelists(settings, item['namelists']), density=item['density']))
@@ -823,7 +784,7 @@ STEP_CLASSES = {name: type(f'Check_{name}', (CheckStep,), {'name': name})
 
 def install():
     """Put the test steps in the registry of the steps of this process."""
-    from triboworkflow.workflows.interface import registry
+    from xinterface.workflows.interface import registry
 
     registry.STEPS.update(STEP_CLASSES)
 
@@ -831,30 +792,30 @@ def install():
 def daemon_factory(run_dir, groups=None):
     """Factory of the orchestrator in the background, with the test steps.
 
-    As ``triboworkflow.cli.run.daemon_factory``, once the test steps are in
+    As ``xinterface.cli.run.daemon_factory``, once the test steps are in
     the registry of the background process.
     """
-    from triboworkflow.cli import run as cli_run
+    from xinterface.cli import run as cli_run
 
     install()
     return cli_run.daemon_factory(run_dir, groups)
 
 
 def cli(argv):
-    """Command ``cli``: ``triboworkflow argv`` with the test steps.
+    """Command ``cli``: ``xinterface argv`` with the test steps.
 
     The directory of this script goes first in ``PYTHONPATH``, so that the
     orchestrator started in the background by ``start`` imports this module
     for its factory (``FACTORY``).
     """
-    from triboworkflow.cli import start
-    from triboworkflow.cli.main import main as triboworkflow
+    from xinterface.cli import start
+    from xinterface.cli.main import main as xinterface
 
     install()
     path = os.environ.get('PYTHONPATH')
     os.environ['PYTHONPATH'] = os.pathsep.join([str(HERE), path]) if path else str(HERE)
     start.FACTORY = FACTORY
-    return triboworkflow(argv)
+    return xinterface(argv)
 
 
 # --- snapshot ------------------------------------------------------------------------------
@@ -866,9 +827,9 @@ SACCT_FIELDS = ('JobID', 'State', 'ExitCode', 'Submit', 'Start', 'End', 'Elapsed
 
 def run_job_ids(run_dir):
     """Ids of the jobs submitted for the groups of a run (``submitted.json``), in order."""
-    from triboworkflow.core.store import read_json
-    from triboworkflow.execution.jobs import SUBMITTED_FILE
-    from triboworkflow.execution.layout import JOBS_DIR
+    from xinterface.core.store import read_json
+    from xinterface.execution.jobs import SUBMITTED_FILE
+    from xinterface.execution.layout import JOBS_DIR
 
     ids = []
     for path in sorted((Path(run_dir) / JOBS_DIR).glob(f'*/{SUBMITTED_FILE}')):
@@ -878,7 +839,7 @@ def run_job_ids(run_dir):
 
 def current_claims(run_dir):
     """``{calculation directory, relative: claim}`` of the claims on disk; None for an empty one."""
-    from triboworkflow.execution.layout import SYSTEMS_DIR
+    from xinterface.execution.layout import SYSTEMS_DIR
 
     found = {}
     for path in sorted((Path(run_dir) / SYSTEMS_DIR).glob(f'*/*/*/{CLAIM_FILE}')):
@@ -1005,7 +966,7 @@ def worker_logs(run_dir):
         worker, in the files of each ``jobs/<group>/`` other than those of
         the package (e.g. ``job.<id>.err``).
     """
-    from triboworkflow.execution.layout import JOBS_DIR
+    from xinterface.execution.layout import JOBS_DIR
 
     lines = []
     for path in sorted((Path(run_dir) / JOBS_DIR).glob('*/*')):
@@ -1097,7 +1058,7 @@ class RunReport:
     """What the report reads of a run of the check, and its verdicts."""
 
     def __init__(self, run_dir):
-        from triboworkflow.cli.run import load_run, system_name
+        from xinterface.cli.run import load_run, system_name
 
         self.run_dir = Path(run_dir).resolve()
         self.plan = read_plan(self.run_dir)
@@ -1147,8 +1108,8 @@ def _launch(remedies):
 
 def report_attempt(rep, path, record, attempt, previous):
     """Print one attempt; consistency problems go to the findings."""
-    from triboworkflow.core.store import file_digest
-    from triboworkflow.engines.qe.status import PwOutputError, read_parallelization, read_pw_status
+    from xinterface.core.store import file_digest
+    from xinterface.engines.qe.status import PwOutputError, read_parallelization, read_pw_status
 
     subject = f'{record.calc_id} attempt {attempt.n}'
     row = rep.job_row(attempt) if attempt.job_id else None
@@ -1204,7 +1165,7 @@ def report_attempt(rep, path, record, attempt, previous):
 
 def report_calc(rep, step, item):
     """Print one calculation and check what the plan expects of it."""
-    from triboworkflow.core.store import read_record as read
+    from xinterface.core.store import read_record as read
 
     calc_id = f'{step}/{item["label"]}'
     path = calc_dir(rep.run_dir, rep.system, calc_id)
@@ -1237,7 +1198,7 @@ def report_calc(rep, step, item):
 # --- expectations of a calculation ------------------------------------------------------------
 
 def _completed(rep, path, record, item, arg):
-    from triboworkflow.core.store import identity_differences, unknown_parts
+    from xinterface.core.store import identity_differences, unknown_parts
 
     subject = f'{record.calc_id} completed'
     if record.status.summary != 'completed':
@@ -1286,7 +1247,7 @@ def _z_only(rep, path, record, item, arg):
 
 
 def _symmetry(rep, path, record, item, arg):
-    from triboworkflow.core.structures import read_structure as read
+    from xinterface.core.structures import read_structure as read
 
     subject = f'{record.calc_id} symmetry (Q17)'
     # The first output that prints the symmetries is the one of the structure the calculation
@@ -1327,7 +1288,7 @@ def _attempt_after(record, reason):
 
 
 def _restart_after(rep, path, record, item, reason):
-    from triboworkflow.core.store.record import PER_PROCESS_STOPS
+    from xinterface.core.store.record import PER_PROCESS_STOPS
 
     subject = f'{record.calc_id} restart after {reason}'
     stopped, after = _attempt_after(record, reason)
@@ -1459,9 +1420,9 @@ def _empty_claim_released(rep, path, record, item, arg):
 def _density(rep, path, record, item, arg):
     import time
 
-    from triboworkflow.core.store import file_digest
-    from triboworkflow.core.structures import read_structure as read
-    from triboworkflow.engines.qe import density
+    from xinterface.core.store import file_digest
+    from xinterface.core.structures import read_structure as read
+    from xinterface.engines.qe import density
 
     subject = f'{record.calc_id} charge density'
     last = record.attempts[-1] if record.attempts else None
@@ -1500,7 +1461,7 @@ def qe_analyzer_electrons(filplot):
     """Electrons of a filplot according to the vendored ``QEChargeAnalyzer`` (cell average)."""
     import tempfile
 
-    from triboworkflow.vendored.physics.electronics.charge.analyzer import QEChargeAnalyzer
+    from xinterface.vendored.physics.electronics.charge.analyzer import QEChargeAnalyzer
 
     with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(tmp), \
             contextlib.redirect_stdout(io.StringIO()):
@@ -1529,7 +1490,7 @@ EXPECTATIONS = {'completed': _completed, 'stress': _stress, 'z_only': _z_only,
 # --- expectations of a run -----------------------------------------------------------------
 
 def _steps_completed(rep):
-    from triboworkflow.core.store import read_json
+    from xinterface.core.store import read_json
 
     path = rep.run_dir / 'orchestrator.json'
     if not path.is_file():
@@ -1605,7 +1566,7 @@ def _requeued(rep):
 
 
 def _comparable(rep):
-    from triboworkflow.engines.qe import density
+    from xinterface.engines.qe import density
 
     names = [f'charge/{label}' for label in ('interface', 'bottom', 'top')]
     if not all(name in rep.filplots for name in names):
@@ -1627,11 +1588,11 @@ RUN_EXPECTATIONS = {'steps_completed': _steps_completed, 'other_command': _other
 
 def report_single(rep):
     """The case single: the output of the input of ``gen`` run by hand."""
-    from triboworkflow.core.settings import load_settings
-    from triboworkflow.core.structures import read_structure as read
-    from triboworkflow.engines.qe.model import energy_model
-    from triboworkflow.engines.qe.results import read_pw_values
-    from triboworkflow.engines.qe.status import PwOutputError, read_pw_status
+    from xinterface.core.settings import load_settings
+    from xinterface.core.structures import read_structure as read
+    from xinterface.engines.qe.model import energy_model
+    from xinterface.engines.qe.results import read_pw_values
+    from xinterface.engines.qe.status import PwOutputError, read_pw_status
 
     output = rep.run_dir / 'output.pwo'
     if not output.is_file():
@@ -1699,15 +1660,15 @@ def main(argv=None):
         return cli(argv[1:])
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sub = parser.add_subparsers(dest='command', required=True)
-    sub.add_parser('cli', help='triboworkflow ARGS... with the test steps (all the arguments '
-                   'after cli go to triboworkflow)')
+    sub.add_parser('cli', help='xinterface ARGS... with the test steps (all the arguments '
+                   'after cli go to xinterface)')
     p = sub.add_parser('write', help='write the folder of a new run of one case')
-    p.add_argument('machine', help='TOML file of the machine (tests/hpc/machine_example.toml)')
+    p.add_argument('machine', help='YAML file of the machine (tests/hpc/machine_example.yaml)')
     p.add_argument('dir', help='new directory of the run, on the filesystem of the runs')
     p.add_argument('--case', required=True, choices=CASES)
     p.add_argument('--system', required=True, choices=SYSTEMS)
     p.add_argument('--groups', type=int, default=None,
-                   help='jobs per group; else [cases.<case>].groups, else the default of the '
+                   help='jobs per group; else cases.<case>.groups, else the default of the '
                    'case')
     p = sub.add_parser('snapshot', help='save sacct, squeue and the claims of a run (on the '
                        'HPC machine)')

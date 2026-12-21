@@ -1,10 +1,10 @@
 # Author: Vito Foderà
 # Created: 2026-11-09
 
-"""Tests of the step charge (``triboworkflow.workflows.interface.charge``).
+"""Tests of the step charge (``xinterface.workflows.interface.charge``).
 
 The example run is matched, its PES are analysed on synthetic energies and its
-adhesion is analysed for each of the three variants of ``[interface.adhesion]``
+adhesion is analysed for each of the three variants of ``interface.adhesion``
 (``test_adhesion``); the tests check what the step reads from that document and
 the calculations it makes (the interface relaxed by the adhesion and its two
 slabs, each with its charge density), and the charge displacement it writes from
@@ -52,26 +52,27 @@ from test_adhesion import (NO_RESULT, RELAX_DONE, RESULT_KEYS, adhesion_run,  # 
                            analysed, analysed_copy, configure, finish_adhesion, matched,
                            short_surface, structure_of, surfaces, surfaces_copy)
 from test_outputs import restamp
-from test_pes import document, edit_config, finish, pes_run, position_flags, status_of
+from test_pes import (GIVEN_KPOINTS, document, edit_config, finish, pes_run, position_flags,
+                      status_of)
 from test_ppes import (adapter_pair, different_species, in_reverse_order,  # noqa: F401 (fixture)
                        put_interface, slabs_of, thicker_slab, with_slabs,
                        with_the_slab_of_two_atoms_swapped, without_slabs, without_the_last_atom)
-from triboworkflow.cli.run import build_orchestrator, load_run
-from triboworkflow.core.settings import SettingsError
-from triboworkflow.core.store import (Attempt, AttemptFile, DensityRun, PrerequisiteError, Status,
-                                      StoreError, SystemWriter, check_prerequisites, file_digest,
-                                      fingerprint, read_record, read_system, record_path,
-                                      write_record)
-from triboworkflow.core.store.legacy import LegacyStore
-from triboworkflow.core.structures import read_structure
-from triboworkflow.engines.qe import density
-from triboworkflow.execution.layout import calc_dir, system_dir
-from triboworkflow.vendored.highput.utils.manipulate_struct import (ManipulateStruct,
-                                                                    generate_chargedisp_inputs)
-from triboworkflow.vendored.physics.electronics.charge import chgcar_integrator as ci
-from triboworkflow.workflows.interface import adhesion, charge, outputs, pes, ppes
-from triboworkflow.workflows.interface.match import MatchStep
-from triboworkflow.workflows.interface.plotpes import interface_name
+from xinterface.cli.run import build_orchestrator, load_run
+from xinterface.core.settings import SettingsError
+from xinterface.core.store import (Attempt, AttemptFile, DensityRun, PrerequisiteError, Status,
+                                   StoreError, SystemWriter, check_prerequisites, file_digest,
+                                   fingerprint, read_record, read_system, record_path,
+                                   write_record)
+from xinterface.core.store.legacy import LegacyStore
+from xinterface.core.structures import read_structure
+from xinterface.engines.qe import density
+from xinterface.execution.layout import calc_dir, system_dir
+from xinterface.vendored.highput.utils.manipulate_struct import (ManipulateStruct,
+                                                                 generate_chargedisp_inputs)
+from xinterface.vendored.physics.electronics.charge import chgcar_integrator as ci
+from xinterface.workflows.interface import adhesion, charge, outputs, pes, ppes
+from xinterface.workflows.interface.match import MatchStep
+from xinterface.workflows.interface.plotpes import interface_name
 
 PARTS = ['interface', 'bot_slab', 'top_slab']
 LABELS = [f'min_site_{part}' for part in PARTS]
@@ -93,7 +94,7 @@ def interface_of(run_dir, kind, site='min_site'):
 
 def with_pp_command(run_dir):
     """The example asks for pp.x in its comments: the calculations of the charge need it."""
-    edit_config(run_dir, '# pp_command = "mpirun -np 32 pp.x"', 'pp_command = "mpirun -np 32 pp.x"')
+    edit_config(run_dir, '# pp_command: mpirun -np 32 pp.x', 'pp_command: mpirun -np 32 pp.x')
     return run_dir
 
 
@@ -121,7 +122,7 @@ def original_inputs(run_dir, kind, site='min_site'):
         Interface, bottom slab and top slab, their k-points and the range of integration.
     """
     interface = structure_of(interface_of(run_dir, kind, site))
-    comp_params = {'kdens': load_run(run_dir).k_points.kdens}
+    comp_params = {'kdens': load_run(run_dir).kpoints.kdens}
 
     def build():
         fixed = ManipulateStruct(interface).fix_interface(interface)
@@ -207,18 +208,18 @@ def test_inputs_read_from_the_document(analysed):
     assert inputs.parameters == {
         'type': kind, 'site': 'min_site', 'operations': ['-', '-'], 'calc_type': 'slab_from_scratch',
         'inter_type': 'zero', 'axis': 2, 'rescale': 1000,
-        'comp_params': {'kdens': load_run(run_dir).k_points.kdens}}
+        'comp_params': {'kdens': load_run(run_dir).kpoints.kdens}}
     assert [(label, part) for label, part, *_ in inputs.points] == list(zip(LABELS, PARTS))
 
 
 def test_the_site_and_the_operations_come_from_the_settings(analysed_copy):
     run_dir, _, _, kind = analysed_copy
-    edit_config(run_dir, 'site = "min_site"', 'site = "max_site"')
+    edit_config(run_dir, 'site: min_site', 'site: max_site')
     inputs = inputs_of(run_dir)
     assert inputs.site == 'max_site' and inputs.read == {'interface': interface_of(
         run_dir, kind, 'max_site')}
     assert [label for label, *_ in inputs.points] == [f'max_site_{part}' for part in PARTS]
-    edit_config(run_dir, '[interface.charge]\n', '[interface.charge]\noperations = ["+", "-"]\n')
+    edit_config(run_dir, '\n  charge:\n', '\n  charge:\n    operations: ["+", "-"]\n')
     assert inputs_of(run_dir).operations == ['+', '-']
     assert inputs_of(run_dir).parameters['operations'] == ['+', '-']
 
@@ -277,12 +278,14 @@ def test_the_slabs_keep_the_slab_of_each_atom(analysed):
         assert slabs == {'bot_slab', 'top_slab'} if part == 'interface' else slabs == {part}
 
 
-def test_k_points_from_their_density_only(surfaces):
-    settings = load_run(surfaces)
-    settings = dataclasses.replace(settings, k_points=dataclasses.replace(
-        settings.k_points, mode='automatic', grid=[4, 4, 1], offset=[0, 0, 0]))
-    with pytest.raises(SettingsError, match=r'k_points\.mode.*kdens'):
-        charge.charge_inputs(surfaces, SYSTEM, settings)
+@pytest.mark.parametrize('kpoints, card, comp_params', GIVEN_KPOINTS, ids=['grid', 'gamma'])
+def test_k_points_given(analysed_copy, kpoints, card, comp_params):
+    run_dir = with_pp_command(analysed_copy[0])
+    settings = load_run(run_dir)
+    settings.kpoints = kpoints
+    inputs = charge.charge_inputs(run_dir, SYSTEM, settings)
+    assert inputs.parameters['comp_params'] == comp_params
+    assert all(card in c.input_text for c in charge.charge_calculations(SYSTEM, inputs))
 
 
 # --- the slabs are told by the atoms each one holds, not by the sign of z (A92) ---------------
@@ -522,13 +525,13 @@ def test_without_the_adhesion_the_step_stops(surfaces):
 
 def test_without_the_interface_of_the_other_site_the_step_stops(analysed_copy):
     run_dir, _, _, kind = analysed_copy
-    edit_config(run_dir, 'site = "min_site"', 'site = "max_site"')
+    edit_config(run_dir, 'site: min_site', 'site: max_site')
     with SystemWriter(system_dir(run_dir, SYSTEM)) as writer:
         writer.document.replace(('structure', 'opt', kind, 'interface_max'), {})
         writer.save()
     with pytest.raises(PrerequisiteError, match=rf'structure\.opt\.{kind}\.interface_max'):
         inputs_of(run_dir)
-    edit_config(run_dir, 'site = "max_site"', 'site = "min_site"')
+    edit_config(run_dir, 'site: max_site', 'site: min_site')
     assert inputs_of(run_dir).site == 'min_site'
 
 
@@ -556,7 +559,7 @@ def test_three_static_calculations_with_the_charge_density(analysed_copy):
 
 def test_the_density_needs_the_command_of_pp(analysed_copy):
     run_dir, _, _, _ = analysed_copy
-    with pytest.raises(SettingsError, match=r'execution\.pp_command.*charge/min_site_interface'):
+    with pytest.raises(SettingsError, match=r'cluster\.pp_command.*charge/min_site_interface'):
         charge.ChargeStep().calculations(run_dir, SYSTEM)
 
 
@@ -564,7 +567,7 @@ def test_the_density_needs_the_command_of_pp(analysed_copy):
 def test_the_density_needs_a_disk_io_that_writes_it(analysed_copy, disk_io):
     run_dir, _, _, _ = analysed_copy
     with_pp_command(run_dir)
-    edit_config(run_dir, 'disk_io = "low"', f'disk_io = "{disk_io}"')
+    edit_config(run_dir, 'disk_io: low', f'disk_io: {disk_io}')
     with pytest.raises(SettingsError, match=r'disk_io'):
         charge.ChargeStep().calculations(run_dir, SYSTEM)
 
@@ -575,7 +578,7 @@ def test_the_fingerprints_follow_the_structures_and_not_the_operations(analysed_
     plan = charge.ChargeStep().plan(run_dir, SYSTEM)
     assert list(plan) == CALC_IDS and len(set(plan.values())) == 3
     # The algebra of the densities is an analysis (P4): the same calculations.
-    edit_config(run_dir, '[interface.charge]\n', '[interface.charge]\noperations = ["+", "+"]\n')
+    edit_config(run_dir, '\n  charge:\n', '\n  charge:\n    operations: ["+", "+"]\n')
     assert charge.ChargeStep().plan(run_dir, SYSTEM) == plan
 
 
@@ -583,7 +586,7 @@ def test_the_site_changes_the_calculations(analysed_copy):
     run_dir, _, _, _ = analysed_copy
     with_pp_command(run_dir)
     plan = charge.ChargeStep().plan(run_dir, SYSTEM)
-    edit_config(run_dir, 'site = "min_site"', 'site = "max_site"')
+    edit_config(run_dir, 'site: min_site', 'site: max_site')
     other = charge.ChargeStep().plan(run_dir, SYSTEM)
     assert set(other) == {calc_id.replace('min_site', 'max_site') for calc_id in plan}
     # The two interfaces differ, so do the calculations of the interface and of the top slab (the
@@ -623,14 +626,14 @@ def test_expected_is_the_interface_with_the_provenance_of_the_adhesion(analysed)
 
 def test_expected_follows_the_site(analysed_copy):
     run_dir, _, _, kind = analysed_copy
-    edit_config(run_dir, 'site = "min_site"', 'site = "max_site"')
+    edit_config(run_dir, 'site: min_site', 'site: max_site')
     assert list(charge.ChargeStep().expected(run_dir, SYSTEM)) == [
         ('structure', 'opt', kind, 'interface_max')]
 
 
 def test_match_changed_after_its_analysis_stops_the_step(analysed_copy):
     run_dir, _, pes_name, _ = analysed_copy
-    edit_config(run_dir, 'max_area = 160.0', 'max_area = 150.0')
+    edit_config(run_dir, 'max_area: 160.0', 'max_area: 150.0')
     with pytest.raises(PrerequisiteError, match=f'upstream of adhesion not done or not current: '
                                                 f'match, {pes_name}; run them first'):
         charge.ChargeStep().expected(run_dir, SYSTEM)
@@ -844,7 +847,7 @@ def test_the_displacement_is_that_of_the_densities(done_run):
 def test_the_operations_of_the_settings_are_those_of_the_algebra(done_copy):
     run_dir, _, _, kind = done_copy
     before = charge_entry(run_dir, kind, 'displacement')['z']['interface']['integral']
-    edit_config(run_dir, '[interface.charge]\n', '[interface.charge]\noperations = ["+", "-"]\n')
+    edit_config(run_dir, '\n  charge:\n', '\n  charge:\n    operations: ["+", "-"]\n')
     # Another analysis of the same calculations: nothing to prepare.
     charge.ChargeStep().analyse(run_dir, SYSTEM, CALC_IDS)
     after = charge_entry(run_dir, kind, 'displacement')['z']['interface']['integral']
@@ -910,14 +913,14 @@ def test_a_density_that_is_gone_is_not_done(done_copy):
 
 def test_the_operations_changed_after_the_analysis_are_not_current(done_copy):
     run_dir, _, _, _ = done_copy
-    edit_config(run_dir, '[interface.charge]\n', '[interface.charge]\noperations = ["+", "-"]\n')
+    edit_config(run_dir, '\n  charge:\n', '\n  charge:\n    operations: ["+", "-"]\n')
     assert not charge.ChargeStep().done(run_dir, SYSTEM)
 
 
 def test_the_other_site_is_not_done_and_both_stay(done_copy):
     """One site per run (A59): the other site is not done, and its results live next to these."""
     run_dir, _, _, kind = done_copy
-    edit_config(run_dir, 'site = "min_site"', 'site = "max_site"')
+    edit_config(run_dir, 'site: min_site', 'site: max_site')
     assert not charge.ChargeStep().done(run_dir, SYSTEM)
     calc_ids = finish_charge(run_dir)
     assert calc_ids == [f'charge/max_site_{part}' for part in PARTS]
@@ -925,7 +928,7 @@ def test_the_other_site_is_not_done_and_both_stay(done_copy):
     assert charge.ChargeStep().done(run_dir, SYSTEM)
     for part in ('data', 'average', 'displacement'):
         assert set(document(run_dir)['charge'][kind][part]) == {'min_site', 'max_site'}
-    edit_config(run_dir, 'site = "max_site"', 'site = "min_site"')
+    edit_config(run_dir, 'site: max_site', 'site: min_site')
     assert charge.ChargeStep().done(run_dir, SYSTEM)
 
 
@@ -1152,7 +1155,7 @@ def test_energies_of_another_model_cannot_be_combined(analysed_copy):
 
 def test_the_prerequisites_are_checked_before_the_analysis(analysed_copy):
     run_dir, calc_ids = prepared(analysed_copy)
-    edit_config(run_dir, 'max_area = 160.0', 'max_area = 150.0')
+    edit_config(run_dir, 'max_area: 160.0', 'max_area: 150.0')
     before = system_bytes(run_dir)
     with pytest.raises(PrerequisiteError, match='upstream of adhesion not done or not current'):
         charge.ChargeStep().analyse(run_dir, SYSTEM, calc_ids)
@@ -1212,11 +1215,11 @@ def run_with_the_fake_engines(tmp_path):
     pseudo.mkdir()
     for name in ('Cu.UPF', 'Al.UPF'):
         (pseudo / name).write_text(f'fake {name}\n')
-    edit_config(run_dir, 'pseudo_dir = "/path/to/pseudo"', f'pseudo_dir = "{pseudo}"')
-    edit_config(run_dir, 'run_command = "mpirun -np 32 pw.x -nk 4"',
-                f'run_command = "{sys.executable} {FAKE} pw"')
-    edit_config(run_dir, '# pp_command = "mpirun -np 32 pp.x"',
-                f'pp_command = "{sys.executable} {FAKE} pp"')
+    edit_config(run_dir, 'pseudo_dir: /path/to/pseudo', f'pseudo_dir: {pseudo}')
+    edit_config(run_dir, 'run_command: mpirun -np 32 pw.x -nk 4',
+                f'run_command: {sys.executable} {FAKE} pw')
+    edit_config(run_dir, '# pp_command: mpirun -np 32 pp.x',
+                f'pp_command: {sys.executable} {FAKE} pp')
     configure(run_dir, 'pes_scf', 'regular')
     return run_dir
 
@@ -1229,7 +1232,7 @@ def run_the_workers(run_dir, slurm):
             if slurm.states.get(job_id) != 'PENDING':
                 continue
             done = subprocess.run(
-                [sys.executable, '-m', 'triboworkflow.execution.worker',
+                [sys.executable, '-m', 'xinterface.execution.worker',
                  str(submitted.parent / 'manifest.json')],
                 env={**os.environ, 'SLURM_JOB_ID': job_id}, capture_output=True, text=True,
                 timeout=600)

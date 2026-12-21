@@ -13,41 +13,45 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from ase.calculators.emt import EMT
+from ase.db import connect
 
 from cli_helpers import SYSTEM, fake_slurm  # noqa: F401
+from run_helpers import JOBSCRIPT
 from test_pes import edit_config, pes_run
 from test_reconcile import Registry, registry_job
 from test_settings import DELETE, MLIP, WORKFLOW, edited
 from test_store import full_attempt, make_record
-from triboworkflow.cli.check import CLICommand
-from triboworkflow.cli.run import build_orchestrator, load_run
-from triboworkflow.core.settings import SettingsError, settings_from_dict
-from triboworkflow.core.store import (Engine, Record, Status, StoreError, can_reuse,
-                                      check_energy_model, fingerprint, read_record, read_system,
-                                      write_record)
-from triboworkflow.core.structures import read_extxyz_text
-from triboworkflow.engines.mlip import ase_run
-from triboworkflow.execution import batch, layout, preparation
-from triboworkflow.execution.archive import archive_attempt
-from triboworkflow.execution.jobs import Launch, Manifest, read_manifest, write_job
-from triboworkflow.execution.parsing import parse_mlip_calculation
-from triboworkflow.execution.policy import LaunchSetup, decide
-from triboworkflow.execution.reconcile import Reconciler
-from triboworkflow.execution.scheduler import JobScheduler
-from triboworkflow.execution.worker import Worker
-from triboworkflow.workflows.interface.adhesion import AdhesionStep
-from triboworkflow.workflows.interface.match import MatchStep
-from triboworkflow.workflows.interface.pes import RelaxedPesStep, StaticPesStep
-from triboworkflow.workflows.interface.ppes import PpesStep
+from xinterface.cli.check import CLICommand
+from xinterface.cli.run import build_orchestrator, load_run
+from xinterface.core.settings import SettingsError, settings_from_dict
+from xinterface.core.store import (Engine, Record, Status, StoreError, can_reuse,
+                                   check_energy_model, fingerprint, read_record, read_system,
+                                   write_record)
+from xinterface.core.structures import read_extxyz_text
+from xinterface.database.build import write_database
+from xinterface.database.plots import relaxation_figures
+from xinterface.engines.mlip import ase_run
+from xinterface.execution import batch, layout, preparation
+from xinterface.execution.archive import archive_attempt
+from xinterface.execution.jobs import Launch, Manifest, read_manifest, write_job
+from xinterface.execution.parsing import parse_mlip_calculation
+from xinterface.execution.policy import LaunchSetup, decide
+from xinterface.execution.reconcile import Reconciler
+from xinterface.execution.scheduler import JobScheduler
+from xinterface.execution.worker import Worker
+from xinterface.workflows.interface.adhesion import AdhesionStep
+from xinterface.workflows.interface.match import MatchStep
+from xinterface.workflows.interface.pes import RelaxedPesStep, StaticPesStep
+from xinterface.workflows.interface.ppes import PpesStep
 
 ENGINE = 'mlip-torchsim'
 MODEL = dict(MLIP, version='0.3.17', kwargs={'default_dtype': 'float64'})
-MODEL_TOML = '''
-[mlip]
-type = "MACE"
-path = "/models/mace-omat-0-medium.model"
-version = "0.3.17"
-kwargs = { default_dtype = "float64" }
+MODEL_YAML = '''
+mlip:
+  type: MACE
+  path: /models/mace-omat-0-medium.model
+  version: 0.3.17
+  kwargs: {default_dtype: float64}
 '''
 COMMAND = '/fake/mlip/bin/python'
 SETUP = LaunchSetup(COMMAND, None)
@@ -66,10 +70,10 @@ SETUP = LaunchSetup(COMMAND, None)
      'mlip.kwargs', 'enable_oeq'),
     ({'mlip.type': 'MACE_MP'}, 'mlip.type', 'not available with the backend'),
     ({'mlip.type': 'DP'}, 'mlip.type', 'not available with the backend'),
-    ({'execution.engines': {ENGINE: {'max_active': True}}},
-     'execution.engines.mlip-torchsim.max_active', 'integer >= 1'),
-    ({'execution.engines': {ENGINE: {'max_atoms': 0}}},
-     'execution.engines.mlip-torchsim.max_atoms', 'integer >= 1'),
+    ({'cluster.engines': {ENGINE: {'max_active': True}}},
+     'cluster.engines.mlip-torchsim.max_active', 'integer >= 1'),
+    ({'cluster.engines': {ENGINE: {'max_atoms': 0}}},
+     'cluster.engines.mlip-torchsim.max_atoms', 'integer >= 1'),
 ])
 def test_invalid_mlip_configuration(changes, path, message):
     data = edited(WORKFLOW, {'interface.engine': ENGINE, 'interface.steps': ['match', 'pes'],
@@ -80,9 +84,9 @@ def test_invalid_mlip_configuration(changes, path, message):
 
 
 def use_mlip(run_dir, maxsteps=500):
-    config = run_dir / 'config.toml'
-    edit_config(run_dir, 'engine = "qe"', f'engine = "{ENGINE}"')
-    config.write_text(config.read_text(encoding='utf-8') + MODEL_TOML + f'maxsteps = {maxsteps}\n',
+    config = run_dir / 'config.yaml'
+    edit_config(run_dir, 'engine: qe', f'engine: {ENGINE}')
+    config.write_text(config.read_text(encoding='utf-8') + MODEL_YAML + f'  maxsteps: {maxsteps}\n',
                       encoding='utf-8')
 
 
@@ -103,39 +107,40 @@ def run(matched_run, tmp_path):
 
 def test_check_with_qe_sections_on_an_mlip_run(run, capsys, caplog):
     use_mlip(run)
-    edit_config(run, 'run_command = "mpirun -np 32 pw.x -nk 4"', f'run_command = "{COMMAND}"')
-    edit_config(run, 'pseudopotential = "Cu.UPF"', 'pseudopotential = "auto"')
-    edit_config(run, '# pp_command =', 'pp_command =')
+    edit_config(run, 'run_command: mpirun -np 32 pw.x -nk 4', f'run_command: {COMMAND}')
+    edit_config(run, '  Cu: Cu.UPF', '  Cu: auto')
+    edit_config(run, '# pp_command:', 'pp_command:')
     settings = load_run(run)
     assert settings.atomic_species[0].pseudopotential == 'auto'
-    assert settings.species_read == []
+    assert settings.files_read == []
     CLICommand().run(None, run, None)
     output = capsys.readouterr().out
-    assert all(value in output for value in (ENGINE, 'jobscript.sh', COMMAND))
+    assert all(value in output for value in (ENGINE, 'cluster.calculations', COMMAND))
     (note,) = [item.message for item in caplog.records if 'given but not used' in item.message]
-    assert set(note.partition(': ')[2].split(', ')) == {
-        'namelists', 'qe', 'atomic_species', 'k_points', 'execution.pp_command'}
+    assert set(note.rpartition(': ')[2].split(', ')) == {
+        'pseudo_dir', 'pseudos', 'masses', 'starting_magnetization', 'kpoints', 'qe',
+        'cluster.pp_command'}
 
 
 @pytest.mark.parametrize('step', [RelaxedPesStep(), StaticPesStep()], ids=['relax', 'static'])
-def test_qe_tables_do_not_change_mlip_inputs(run, step):
+def test_qe_sections_do_not_change_mlip_inputs(run, step):
     qe = step.calculations(run, SYSTEM)
     step.prepare(run, SYSTEM)
     use_mlip(run)
-    with_qe_tables = step.calculations(run, SYSTEM)
-    check = preparation.check_calculations(run, SYSTEM, with_qe_tables)
+    with_qe_sections = step.calculations(run, SYSTEM)
+    check = preparation.check_calculations(run, SYSTEM, with_qe_sections)
     assert check and {item.kind for item in check} == {'changed'}
 
-    config = run / 'config.toml'
+    config = run / 'config.yaml'
     text = config.read_text(encoding='utf-8')
-    start = text.index('\n[namelists.CONTROL]\n')
-    stop = text.index('\n[execution]\n', start)
+    start = text.index('\npseudo_dir: ')
+    stop = text.index('\ncluster:\n', start)
     config.write_text(text[:start] + text[stop:], encoding='utf-8')
     omitted = load_run(run)
-    assert not omitted.atomic_species and omitted.k_points is None
-    without_qe_tables = step.calculations(run, SYSTEM)
-    assert with_qe_tables and len(qe) == len(with_qe_tables) == len(without_qe_tables)
-    for qe_calc, full, minimal in zip(qe, with_qe_tables, without_qe_tables):
+    assert not omitted.atomic_species and omitted.kpoints is None
+    without_qe_sections = step.calculations(run, SYSTEM)
+    assert with_qe_sections and len(qe) == len(with_qe_sections) == len(without_qe_sections)
+    for qe_calc, full, minimal in zip(qe, with_qe_sections, without_qe_sections):
         assert qe_calc.calc_id == full.calc_id == minimal.calc_id
         assert qe_calc.structure_text == full.structure_text == minimal.structure_text
         assert full.record.fingerprint == minimal.record.fingerprint != qe_calc.record.fingerprint
@@ -159,7 +164,7 @@ def test_legacy_qe_record_and_manifest_remain_usable():
 def group(run, step, launches, number=1):
     manifest = Manifest(f'{SYSTEM}.{step}.{number}', 'slurm', COMMAND, 3600, 60,
                         tuple(launches), engine=ENGINE, resources={'max_active': 3, 'max_atoms': 1200})
-    return write_job(run, manifest, run / 'jobscript.sh') / 'manifest.json'
+    return write_job(run, manifest, JOBSCRIPT) / 'manifest.json'
 
 
 def calc_path(run, calc_id):
@@ -212,13 +217,11 @@ def worker(manifest, job='77'):
     return Worker(manifest, environ={'SLURM_JOB_ID': job})
 
 
-def test_submission_uses_the_mlip_engine_and_resources_from_toml(run, fake_slurm):
+def test_submission_uses_the_mlip_engine_and_its_resources(run, fake_slurm):
     use_mlip(run)
-    edit_config(run, 'run_command = "mpirun -np 32 pw.x -nk 4"', f'run_command = "{COMMAND}"')
-    config = run / 'config.toml'
-    config.write_text(config.read_text(encoding='utf-8') +
-                      f'\n[execution.engines.{ENGINE}]\nmax_active = 6\nmax_atoms = 800\n',
-                      encoding='utf-8')
+    edit_config(run, 'run_command: mpirun -np 32 pw.x -nk 4', f'run_command: {COMMAND}')
+    edit_config(run, '\ncluster:\n', f'\ncluster:\n  engines: {{{ENGINE}: {{max_active: 6, '
+                                      'max_atoms: 800}}\n')
     orchestrator = build_orchestrator(run, groups=2)
     orchestrator.run_pass()
     manifests = list((run / 'jobs').glob('*/manifest.json'))
@@ -232,10 +235,10 @@ def test_submission_uses_the_mlip_engine_and_resources_from_toml(run, fake_slurm
 @pytest.mark.parametrize('with_d3', [False, True], ids=['legacy-record', 'd3-record'])
 def test_worker_uses_the_prepared_record_to_select_dispersion(run, monkeypatch, with_d3):
     use_mlip(run)
-    config = run / 'config.toml'
+    config = run / 'config.yaml'
     plain = config.read_text(encoding='utf-8')
     if with_d3:
-        config.write_text(plain + '\n[mlip.dispersion]\nparameters = "/models/tables.pt"\n',
+        config.write_text(plain + '  dispersion: {parameters: /models/tables.pt}\n',
                           encoding='utf-8')
     launches = executor(monkeypatch)
     calc_id = StaticPesStep().prepare(run, SYSTEM)[0]
@@ -245,7 +248,7 @@ def test_worker_uses_the_prepared_record_to_select_dispersion(run, monkeypatch, 
     else:
         assert 'dispersion' not in model
     manifest = group(run, 'pes_scf', initial_launches([calc_id]))
-    config.write_text(plain + '\n[mlip.dispersion]\nparameters = "/models/current-tables.pt"\n',
+    config.write_text(plain + '  dispersion: {parameters: /models/current-tables.pt}\n',
                       encoding='utf-8')
     assert worker(manifest).run() == [(SYSTEM, calc_id, 'ran')]
     assert len(launches) == 1
@@ -294,7 +297,7 @@ def test_mlip_chain_and_report(run, monkeypatch):
     from hpc.interface_check import make_report
 
     use_mlip(run)
-    edit_config(run, 'pes = "pes"', 'pes = "pes_scf"')
+    edit_config(run, 'pes: pes', 'pes: pes_scf')
     launches = executor(monkeypatch)
     first_static = None
     for index, step in enumerate((RelaxedPesStep(), StaticPesStep(), AdhesionStep(), PpesStep()), 1):
@@ -329,6 +332,12 @@ def test_mlip_chain_and_report(run, monkeypatch):
 
     findings = make_report(run).findings.items
     assert not [(subject, detail) for verdict, subject, detail in findings if verdict == 'PROBLEM']
+
+    rows = {row.calc_id: row for row in connect(write_database(run, SYSTEM)).select()}
+    relaxed = rows['adhesion/interface_min']
+    assert relaxed.model == Path(MODEL['path']).name and relaxed.program == 'MACE 0.3.17'
+    energies, _ = relaxation_figures(relaxed)
+    assert energies['data'][-1]['x'][-1] > 1 and relaxation_figures(rows[first_static]) == []
     assert {subject for verdict, subject, _ in findings if verdict == 'not observed'} >= {
         'spin', 'magnetization'}
     result_path = calc_path(run, first_static) / 'result.json'

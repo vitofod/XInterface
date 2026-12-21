@@ -17,8 +17,8 @@ from ase.build import fcc111
 from ase.calculators.emt import EMT
 from pymatgen.core import Lattice, Structure
 
-from triboworkflow.core.structures import extxyz_text
-from triboworkflow.engines.mlip import ase_run
+from xinterface.core.structures import extxyz_text
+from xinterface.engines.mlip import ase_run
 
 EMT_CALL = {'factory': 'ase.calculators.emt:EMT', 'args': [], 'kwargs': {}}
 FAKE_DEVICE = {'torch': '0.0-test', 'device': 'cuda:0 test GPU'}

@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-10-27
 
-"""Tests of the guard against submissions away from HPC (``triboworkflow.core.guard``).
+"""Tests of the guard against submissions away from HPC (``xinterface.core.guard``).
 
 ``subprocess.run`` is replaced: no scheduler is called.
 """
@@ -10,9 +10,9 @@ import subprocess
 
 import pytest
 
-from triboworkflow.core.guard import NotOnHPCError, hpc_only
-from triboworkflow.execution import scheduler as scheduler_module
-from triboworkflow.execution.scheduler import JobScheduler, JobSchedulerError
+from xinterface.core.guard import NotOnHPCError, hpc_only
+from xinterface.execution import scheduler as scheduler_module
+from xinterface.execution.scheduler import JobScheduler, JobSchedulerError
 
 
 @pytest.fixture
@@ -36,7 +36,7 @@ def test_missing_submission_command(monkeypatch, jobscript):
             JobScheduler('slurm').submit_job(jobscript)
     message = str(error.value)
     assert message.startswith("Command 'sbatch' not found: calculations run only on an HPC machine")
-    assert "scheduler 'slurm' of [execution]" in message
+    assert "with the scheduler 'slurm' of the settings" in message
     assert isinstance(error.value.__cause__, JobSchedulerError)
 
 

@@ -1,28 +1,29 @@
 # Author: Vito Foderà
 # Created: 2026-10-30
 
-"""Tests of the opening of a run by the command line (``triboworkflow.cli.run``).
+"""Tests of the opening of a run by the command line (``xinterface.cli.run``).
 
-A run is the folder of its ``config.toml``; the system is the interface of
+A run is the folder of its ``config.yaml``; the system is the interface of
 its two slabs; the number of jobs per group comes from the command line,
 then from the settings, then from a question in a terminal, else an error;
 the steps come from the registry, which has every step of the graph.
 """
 
 import io
-import re
 import shutil
 
 import pytest
 
 from cli_helpers import EXAMPLE, ROOT, SYSTEM, fake_steps, write_run  # noqa: F401 (fixture)
-from triboworkflow.cli.run import (CONFIG_FILE, GROUPS_DEFAULT, GROUPS_OVERRIDE,
-                                   SCHEDULER_TIMEOUT, RunError, build_orchestrator,
-                                   daemon_factory, load_run, make_scheduler, resolve_groups,
-                                   system_name, terminal_ask)
-from triboworkflow.core.settings.schema import ANALYSIS_JOB_STEPS, INTERFACE_STEPS
-from triboworkflow.execution.orchestrator import INTERFACE_GRAPH
-from triboworkflow.workflows.interface.registry import STEPS, StepNotAvailable, get_step
+from run_helpers import JOBSCRIPT
+from test_pes import edit_config
+from xinterface.cli.run import (CONFIG_FILE, GROUPS_DEFAULT, GROUPS_OVERRIDE,
+                                SCHEDULER_TIMEOUT, RunError, build_orchestrator,
+                                daemon_factory, load_run, make_scheduler, resolve_groups,
+                                system_name, terminal_ask)
+from xinterface.core.settings.schema import ANALYSIS_JOB_STEPS, INTERFACE_STEPS
+from xinterface.execution.orchestrator import INTERFACE_GRAPH
+from xinterface.workflows.interface.registry import STEPS, StepNotAvailable, get_step
 
 
 class Terminal(io.StringIO):
@@ -38,8 +39,8 @@ def test_missing_config_is_an_error(tmp_path):
 
 
 def test_structure_settings_have_no_steps(tmp_path):
-    shutil.copy(ROOT / 'examples' / 'single_input.toml', tmp_path / CONFIG_FILE)
-    with pytest.raises(RunError, match=r'\[structure\].*\[interface\]'):
+    shutil.copy(ROOT / 'examples' / 'single_input.yaml', tmp_path / CONFIG_FILE)
+    with pytest.raises(RunError, match='structure describes one calculation.* needs interface'):
         load_run(tmp_path)
 
 
@@ -61,11 +62,11 @@ def test_groups_resolution(tmp_path, caplog):
         assert resolve_groups(settings, 4, never) == (4, True)
         assert 'groups: 4, from --groups' in caplog.text
         caplog.clear()
-        # The settings give every step: pes its section, ppes [execution].
+        # The settings give every step: pes its section, ppes cluster.
         assert resolve_groups(settings, None, never) == (None, False)
-        assert 'groups: pes 6 (from [execution.pes]), ppes 10 (from [execution])' in caplog.text
+        assert 'groups: pes 6 (from cluster.steps.pes), ppes 10 (from cluster)' in caplog.text
         caplog.clear()
-        # ppes has none: the answer takes the place of [execution].groups.
+        # ppes has none: the answer takes the place of cluster.groups.
         settings = load_run(write_run(tmp_path, steps=steps, groups=None, name='none'))
         assert resolve_groups(settings, None, lambda: 3) == (3, False)
         assert 'groups: 3, from the answer in the terminal, for pes, ppes' in caplog.text
@@ -77,9 +78,8 @@ def test_groups_missing_without_terminal_is_an_error(tmp_path):
     settings = load_run(write_run(tmp_path, groups=None))
     ask = terminal_ask(io.StringIO('5\n'), io.StringIO())
     assert ask is None
-    with pytest.raises(RunError, match=r'groups not given for pes: set groups in their sections '
-                                       r'\[execution.<step>\] or in \[execution\], or pass '
-                                       '--groups'):
+    with pytest.raises(RunError, match='groups not given for pes: set cluster.groups, or '
+                                       'cluster.steps.<step>.groups, or pass --groups'):
         resolve_groups(settings, None, ask)
 
 
@@ -111,13 +111,13 @@ def test_every_step_of_the_graph_is_in_the_registry():
 
 
 def test_steps_in_the_registry(tmp_path):
-    from triboworkflow.workflows.interface.adhesion import AdhesionStep
-    from triboworkflow.workflows.interface.charge import ChargeStep
-    from triboworkflow.workflows.interface.match import MatchStep
-    from triboworkflow.workflows.interface.pes import RelaxedPesStep, StaticPesStep
-    from triboworkflow.workflows.interface.plotpes import RelaxedPlotPesStep, StaticPlotPesStep
-    from triboworkflow.workflows.interface.ppes import PpesStep
-    from triboworkflow.workflows.interface.shear import ShearStep
+    from xinterface.workflows.interface.adhesion import AdhesionStep
+    from xinterface.workflows.interface.charge import ChargeStep
+    from xinterface.workflows.interface.match import MatchStep
+    from xinterface.workflows.interface.pes import RelaxedPesStep, StaticPesStep
+    from xinterface.workflows.interface.plotpes import RelaxedPlotPesStep, StaticPlotPesStep
+    from xinterface.workflows.interface.ppes import PpesStep
+    from xinterface.workflows.interface.shear import ShearStep
     names = ('match', 'pes', 'pes_scf', 'plotpes', 'plotpes_scf', 'shear', 'adhesion', 'ppes',
              'charge')
     assert {name: type(get_step(name)) for name in names} == {
@@ -142,9 +142,7 @@ def test_graph_of_the_run_follows_the_surface_of_the_adhesion(tmp_path, fake_ste
     orch = build_orchestrator(run_dir)
     assert orch.graph['adhesion'] == ('pes', 'match')
     assert orch.order == ['match', 'pes_scf', 'pes', 'adhesion']
-    config = run_dir / CONFIG_FILE
-    config.write_text(re.sub(r'^pes = "pes"', 'pes = "pes_scf"', config.read_text(encoding='utf-8'),
-                             count=1, flags=re.M), encoding='utf-8')
+    edit_config(run_dir, 'pes: pes', 'pes: pes_scf')
     orch = build_orchestrator(run_dir)
     assert load_run(run_dir).interface.adhesion.pes == 'pes_scf'
     assert orch.graph['adhesion'] == ('pes_scf', 'match')
@@ -158,9 +156,7 @@ def test_daemon_factory_takes_the_groups_of_start(tmp_path, fake_steps):
         daemon_factory(run_dir)
     # --groups holds for every step; an answer only for those without groups of their own.
     run_dir = write_run(tmp_path, steps=('match', 'pes', 'ppes'), groups=None, name='kinds')
-    config = run_dir / CONFIG_FILE
-    config.write_text(config.read_text().replace('[execution.pes]\n',
-                                                 '[execution.pes]\ngroups = 6\n'))
+    edit_config(run_dir, 'pes: {walltime: 12:00:00}', 'pes: {walltime: 12:00:00, groups: 6}')
     override = daemon_factory(run_dir, '7', GROUPS_OVERRIDE).execution
     assert (override.groups_of('pes'), override.groups_of('ppes')) == (7, 7)
     answer = daemon_factory(run_dir, '7', GROUPS_DEFAULT).execution
@@ -176,14 +172,14 @@ def test_daemon_log_does_not_say_from_groups_when_the_settings_give_them(tmp_pat
     with caplog.at_level('INFO'):
         daemon_factory(run_dir)
     assert 'from --groups' not in caplog.text
-    assert 'groups: pes 6 (from [execution.pes]), ppes 10 (from [execution])' in caplog.text
+    assert 'groups: pes 6 (from cluster.steps.pes), ppes 10 (from cluster)' in caplog.text
 
 
 def test_orchestrator_of_the_run(tmp_path, fake_steps):
     run_dir = write_run(tmp_path, steps=('pes', 'match'), groups=None)
     orch = build_orchestrator(run_dir, groups=3)
     assert orch.systems == [SYSTEM] and orch.order == ['match', 'pes']
-    assert orch.execution.groups == 3 and orch.jobscript == run_dir / 'jobscript.sh'
+    assert orch.execution.groups == 3 and orch.jobscript == orch.analysis_jobscript == JOBSCRIPT
     assert orch.manager.scheduler.dry_run is False
     assert build_orchestrator(run_dir).execution.groups is None
     extra = build_orchestrator(run_dir, steps=['match', 'pes', 'ppes'], dry_run=True)

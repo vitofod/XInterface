@@ -1,0 +1,13 @@
+<li class="nav-item"><a class="nav-link xi-brand" href="/">Xinterface</a></li>
+{% if project %}
+<li class="nav-item"><span class="nav-link xi-name">{{ project.title }}</span></li>
+{% for text, address in [
+     ('Results', url_for('xinterface.overview', name=project.name)),
+     ('Structures', '/' + project.name + '/'),
+     ('Calculations', url_for('xinterface.chain', name=project.name)),
+     ('Files', url_for('xinterface.files', name=project.name))] %}
+<li class="nav-item">
+  <a class="nav-link {{ 'active' if request.path == address }}" href="{{ address }}">{{ text }}</a>
+</li>
+{% endfor %}
+{% endif %}

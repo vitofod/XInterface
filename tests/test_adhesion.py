@@ -1,12 +1,12 @@
 # Author: Vito Foderà
 # Created: 2026-11-08
 
-"""Tests of the step adhesion (``triboworkflow.workflows.interface.adhesion``).
+"""Tests of the step adhesion (``xinterface.workflows.interface.adhesion``).
 
 The example run is matched once and its two PES are analysed on synthetic
 energies (the static one in the opposite order to the relaxed one, so that the
 sites of the two differ); the tests check what the step reads from that
-document for each of the three variants of ``[interface.adhesion]``, and the
+document for each of the three variants of ``interface.adhesion``, and the
 four calculations it makes: the two slabs and the interface at the lowest and
 at the highest site.
 
@@ -33,20 +33,20 @@ from pymatgen.core.structure import Structure
 
 from cli_helpers import SYSTEM, complete, fake_slurm  # noqa: F401 (fixture)
 from test_outputs import restamp
-from test_pes import (document, edit_config, finish, layers, pes_run, position_flags, status_of,
-                      stored)
-from triboworkflow.cli.main import main
-from triboworkflow.cli.run import build_orchestrator, load_run
-from triboworkflow.core import store
-from triboworkflow.core.settings import SettingsError
-from triboworkflow.core.settings.schema import AdhesionParams
-from triboworkflow.core.store import PrerequisiteError, StoreError, SystemDocument, SystemWriter
-from triboworkflow.core.store.legacy import LegacyStore
-from triboworkflow.execution.layout import system_dir
-from triboworkflow.vendored.highput.utils.manipulate_struct import apply_interface_shifts
-from triboworkflow.vendored.highput.utils.tasktools import select_struct_func
-from triboworkflow.workflows.interface import adhesion, pes
-from triboworkflow.workflows.interface.match import COLLECTION, MatchStep, match_provenance
+from test_pes import (GIVEN_KPOINTS, document, edit_config, finish, layers, pes_run,
+                      position_flags, status_of, stored)
+from xinterface.cli.main import main
+from xinterface.cli.run import build_orchestrator, load_run
+from xinterface.core import store
+from xinterface.core.settings import SettingsError
+from xinterface.core.settings.schema import AdhesionParams
+from xinterface.core.store import PrerequisiteError, StoreError, SystemDocument, SystemWriter
+from xinterface.core.store.legacy import LegacyStore
+from xinterface.execution.layout import system_dir
+from xinterface.vendored.highput.utils.manipulate_struct import apply_interface_shifts
+from xinterface.vendored.highput.utils.tasktools import select_struct_func
+from xinterface.workflows.interface import adhesion, pes
+from xinterface.workflows.interface.match import COLLECTION, MatchStep, match_provenance
 
 PES_STEPS = {'pes': pes.RelaxedPesStep, 'pes_scf': pes.StaticPesStep}
 VARIANTS = [('pes', 'regular'), ('pes_scf', 'regular'), ('pes_scf', 'short')]
@@ -59,11 +59,10 @@ def adhesion_run(tmp_path, name='run'):
 
 
 def with_variant(settings, pes_name, kind):
-    """The settings with another ``[interface.adhesion]``, as the TOML would give them."""
-    interface = dataclasses.replace(settings.interface,
-                                    adhesion=AdhesionParams(pes=pes_name, type=kind))
-    changed = dataclasses.replace(settings, interface=interface)
-    changed.source = settings.source
+    """The settings with another ``interface.adhesion``, as the file would give them."""
+    changed = copy.copy(settings)
+    changed.interface = dataclasses.replace(settings.interface,
+                                            adhesion=AdhesionParams(pes=pes_name, type=kind))
     return changed
 
 
@@ -99,7 +98,7 @@ def short_surface(matched, tmp_path_factory):
     """The matched run with the static PES on reduced slabs, analysed, and no relaxed PES."""
     run_dir = tmp_path_factory.mktemp('short') / 'run'
     shutil.copytree(matched, run_dir)
-    edit_config(run_dir, 'short = false', 'short = true')
+    edit_config(run_dir, 'short: false', 'short: true')
     analyse_surfaces(run_dir, names=('pes_scf',))
     return run_dir
 
@@ -211,12 +210,11 @@ def test_structures_of_the_static_surface(surfaces):
 
 
 def test_distance_of_the_interface_is_that_of_the_function(surfaces):
-    # A86: the interface is stacked without the distance of [interface.inter_params].
+    # A86: the interface is stacked without the distance of interface.inter_params.
     settings = with_variant(load_run(surfaces), 'pes_scf', 'regular')
     inter_params = dataclasses.replace(settings.interface.inter_params, interface_distance=3.0)
-    other = dataclasses.replace(settings, interface=dataclasses.replace(
-        settings.interface, inter_params=inter_params))
-    other.source = settings.source
+    other = copy.copy(settings)
+    other.interface = dataclasses.replace(settings.interface, inter_params=inter_params)
     first = structures_of(adhesion.adhesion_inputs(surfaces, SYSTEM, settings))
     second = structures_of(adhesion.adhesion_inputs(surfaces, SYSTEM, other))
     assert same_positions(first['interface_min'], second['interface_min'])
@@ -312,7 +310,7 @@ def test_the_step_follows_the_settings_of_the_run(surfaces_copy):
     assert list(step.expected(surfaces_copy, SYSTEM))[2] == ('structure', 'opt', 'pes', 'min')
     assert [calc.calc_id for calc in step.calculations(surfaces_copy, SYSTEM)] == \
         [f'adhesion/{label}' for label in LABELS]
-    edit_config(surfaces_copy, 'pes = "pes"', 'pes = "pes_scf"')
+    edit_config(surfaces_copy, 'pes: pes', 'pes: pes_scf')
     static = step.provenance(surfaces_copy, SYSTEM)
     assert static.parameters['pes'] == 'pes_scf' and static != relaxed
     assert list(step.expected(surfaces_copy, SYSTEM))[2] == ('highsym',)
@@ -376,16 +374,17 @@ def test_a_site_without_shifts_stops_the_step(surfaces_copy):
 
 
 def test_short_needs_the_static_surface(surfaces):
-    with pytest.raises(SettingsError, match="interface.adhesion.type.*'short' needs pes = 'pes_scf'"):
+    with pytest.raises(SettingsError, match='interface.adhesion.type: short needs pes: pes_scf'):
         inputs_of(surfaces, 'pes', 'short')
 
 
-def test_k_points_from_their_density_only(surfaces):
+@pytest.mark.parametrize('kpoints, card, comp_params', GIVEN_KPOINTS, ids=['grid', 'gamma'])
+def test_k_points_given(surfaces, kpoints, card, comp_params):
     settings = load_run(surfaces)
-    settings = dataclasses.replace(settings, k_points=dataclasses.replace(
-        settings.k_points, mode='automatic', grid=[4, 4, 1], offset=[0, 0, 0]))
-    with pytest.raises(SettingsError, match=r'k_points\.mode.*kdens'):
-        adhesion.adhesion_inputs(surfaces, SYSTEM, settings)
+    settings.kpoints = kpoints
+    inputs = adhesion.adhesion_inputs(surfaces, SYSTEM, settings)
+    assert inputs.parameters['comp_params'] == comp_params
+    assert all(card in c.input_text for c in adhesion.adhesion_calculations(SYSTEM, inputs))
 
 
 def test_not_done_before_the_analysis(surfaces_copy, matched):
@@ -421,11 +420,11 @@ NO_RESULT = ('bandgap', 'cbm', 'vbm', 'is_gap_direct', 'forces', 'stress', 'pseu
 
 
 def configure(run_dir, pes_name, kind):
-    """Write ``[interface.adhesion]`` of the variant in the settings of the run."""
+    """Write ``interface.adhesion`` of the variant in the settings of the run."""
     if pes_name != 'pes':
-        edit_config(run_dir, 'pes = "pes"', f'pes = "{pes_name}"')
+        edit_config(run_dir, 'pes: pes', f'pes: {pes_name}')
     if kind != 'regular':
-        edit_config(run_dir, 'type = "regular"', f'type = "{kind}"')
+        edit_config(run_dir, 'type: regular', f'type: {kind}')
 
 
 def finish_adhesion(run_dir, energies=None, prepare=True, **changes):
@@ -668,7 +667,7 @@ def test_done_after_the_analysis(analysed):
 
 def test_done_follows_the_settings(analysed_copy):
     run_dir, _, _, _ = analysed_copy
-    edit_config(run_dir, 'kdens = 7.5', 'kdens = 8.0')
+    edit_config(run_dir, 'kdens: 7.5', 'kdens: 8.0')
     assert not adhesion.AdhesionStep().done(run_dir, SYSTEM)
 
 
@@ -733,7 +732,7 @@ def test_done_follows_the_settings_of_the_surface(analysed_copy):
     # The static surface is to be computed on reduced slabs, and was not analysed again. The
     # four calculations of the adhesion do not change, nor the entries that it read.
     before = adhesion.AdhesionStep().provenance(run_dir, SYSTEM)
-    edit_config(run_dir, 'short = false', 'short = true')
+    edit_config(run_dir, 'short: false', 'short: true')
     assert adhesion.AdhesionStep().provenance(run_dir, SYSTEM) == before
     assert not surface_step(pes_name).done(run_dir, SYSTEM)
     assert not adhesion.AdhesionStep().done(run_dir, SYSTEM)
@@ -743,7 +742,7 @@ def test_done_follows_match(analysed_copy):
     run_dir, _, pes_name, _ = analysed_copy
     assert surface_step(pes_name).done(run_dir, SYSTEM)
     # The slabs are to be matched again with another area, and match was not run again.
-    edit_config(run_dir, 'max_area = 160.0', 'max_area = 150.0')
+    edit_config(run_dir, 'max_area: 160.0', 'max_area: 150.0')
     assert not MatchStep().done(run_dir, SYSTEM)
     assert not surface_step(pes_name).done(run_dir, SYSTEM)
     assert not adhesion.AdhesionStep().done(run_dir, SYSTEM)
@@ -808,7 +807,7 @@ def test_adhesion_output(surfaces_copy):
     values = doc['adhesion']['regular']
     text = path.read_text()
     assert text.startswith(f'# Adhesion of the interface {SYSTEM}\n# Written ')
-    assert '#   [interface.adhesion]  pes = "pes", type = "regular"' in text
+    assert '#   interface.adhesion  pes: pes, type: regular' in text
     for label in adhesion.LABELS:
         assert f'#   {label:<14} {doc["data"][label]["energy"]:.8f}' in text
     rows = read_table(path)
@@ -949,7 +948,7 @@ def test_the_step_from_the_command_line(tmp_path, capsys, pes_name, kind):
     """The static surface alone is enough: the relaxed one is never computed."""
     run_dir = pes_run(tmp_path, steps=('match', pes_name, 'adhesion'))
     if kind == 'short':
-        edit_config(run_dir, 'short = false', 'short = true')
+        edit_config(run_dir, 'short: false', 'short: true')
     configure(run_dir, pes_name, kind)
     run_surface(run_dir, pes_name, capsys)
     assert cli(run_dir, 'prepare', 'adhesion') == 0
@@ -1030,7 +1029,7 @@ def test_the_orchestrator_does_not_keep_the_adhesion_of_a_surface_not_current(tm
     run_dir, orch = orchestrated_chain(tmp_path, fake_slurm)
     # The static surface is to be computed on reduced slabs: it is no longer current, and the
     # adhesion that read it is not either, whatever the entries that it read.
-    edit_config(run_dir, 'short = false', 'short = true')
+    edit_config(run_dir, 'short: false', 'short: true')
     assert not pes.StaticPesStep().done(run_dir, SYSTEM)
     orch.run_pass()
     statuses = {name: orch.entry(SYSTEM, name)['status'] for name in orch.order}
@@ -1070,7 +1069,7 @@ def test_missing_record(surfaces_copy):
 def test_match_not_current_stops_the_analysis(surfaces_copy):
     calc_ids = finish_adhesion(surfaces_copy)
     before = system_bytes(surfaces_copy)
-    edit_config(surfaces_copy, 'max_area = 160.0', 'max_area = 150.0')
+    edit_config(surfaces_copy, 'max_area: 160.0', 'max_area: 150.0')
     with pytest.raises(PrerequisiteError, match='structure.init.bot_slab'):
         adhesion.AdhesionStep().analyse(surfaces_copy, SYSTEM, calc_ids)
     assert system_bytes(surfaces_copy) == before
@@ -1080,7 +1079,7 @@ def test_surface_not_current_stops_the_analysis(surfaces_copy):
     calc_ids = finish_adhesion(surfaces_copy)
     before = system_bytes(surfaces_copy)
     # The relaxed PES read by the adhesion no longer has the settings of its analysis.
-    edit_config(surfaces_copy, 'kdens = 7.5', 'kdens = 8.0')
+    edit_config(surfaces_copy, 'kdens: 7.5', 'kdens: 8.0')
     with pytest.raises(PrerequisiteError, match=r'structure\.opt\.pes\.min'):
         adhesion.AdhesionStep().analyse(surfaces_copy, SYSTEM, calc_ids)
     assert system_bytes(surfaces_copy) == before

@@ -1,16 +1,15 @@
 # Author: Vito Foderà
 # Created: 2026-11-09
 
-"""Tests of the structure read from a pw.x output (``triboworkflow.engines.qe.pwo``).
+"""Tests of the structure read from a pw.x output (``xinterface.engines.qe.pwo``).
 
 The outputs are synthetic (``pwo_helpers``), written for the lines the reader
 looks at. The tests on real outputs read the directory named by
-``TRIBOWORKFLOW_PWO_CORPUS`` and are skipped without it; real outputs are
+``XINTERFACE_PWO_CORPUS`` and are skipped without it; real outputs are
 never stored in the repository.
 """
 
 import re
-import tomllib
 import warnings
 from pathlib import Path
 
@@ -18,13 +17,14 @@ import numpy as np
 import pytest
 from pymatgen.core import Lattice, Structure
 
-from triboworkflow.core.settings import settings_from_dict
-from triboworkflow.core.structures import (FORMATS, StructureError, detect_format, read_structure,
-                                           read_workflow_slab)
-from triboworkflow.core.structures.model import IF_POS, QE_SPECIES
-from triboworkflow.engines.qe import results as qe
-from triboworkflow.engines.qe.pwo import pwo_structure, read_pwo_structure
-from triboworkflow.engines.qe.results import pw_values
+from xinterface.core.settings import settings_from_dict
+from xinterface.core.settings.yaml_file import read_yaml
+from xinterface.core.structures import (FORMATS, StructureError, detect_format, read_structure,
+                                        read_workflow_slab)
+from xinterface.core.structures.model import IF_POS, QE_SPECIES
+from xinterface.engines.qe import results as qe
+from xinterface.engines.qe.pwo import pwo_structure, read_pwo_structure
+from xinterface.engines.qe.results import pw_values
 
 from pwo_helpers import SPECIES, pw_output, relaxed, structure
 from test_qe_status_corpus import CORPUS, CORPUS_VARIABLE, read_corpus_file
@@ -244,7 +244,7 @@ def test_a_given_cell_replaces_the_printed_one(tmp_path):
 
 
 def test_the_settings_accept_the_pwo_format():
-    data = tomllib.loads((ROOT / 'examples' / 'single_input.toml').read_text())
+    data = read_yaml(ROOT / 'examples' / 'single_input.yaml')
     data['structure']['format'] = 'pwo'
     assert settings_from_dict(data).structure.format == 'pwo'
 

@@ -3,7 +3,7 @@
 
 """Checks of the execution on an HPC machine, with a fake engine: no calculation runs.
 
-Run by hand on the HPC machine, from the login node; see ``docs/execution.md``.
+Run by hand on the HPC machine, from the login node; see ``docs/hpc_check.md``.
 Commands:
 
 ``prepare RUN``
@@ -48,11 +48,11 @@ import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from triboworkflow.core import store
-from triboworkflow.execution import layout
-from triboworkflow.execution.jobs import (MANIFEST_FILE, SUBMITTED_FILE, Launch, Manifest,
-                                          read_manifest, submit_jobs, write_job)
-from triboworkflow.execution.scheduler import JobScheduler
+from xinterface.core import store
+from xinterface.execution import layout
+from xinterface.execution.jobs import (MANIFEST_FILE, SUBMITTED_FILE, Launch, Manifest,
+                                       read_manifest, submit_jobs, write_job)
+from xinterface.execution.scheduler import JobScheduler
 
 SYSTEM = 'check'
 STEP = 'fake_scf'

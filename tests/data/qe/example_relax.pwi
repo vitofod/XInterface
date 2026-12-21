@@ -7,7 +7,7 @@
   outdir = 'path/to/output_dir'
   max_seconds = 84600
   tstress = .false.
-  pseudo_dir = 'path/to/PSEUDO'
+  pseudo_dir = '/path/to/PSEUDO'
   disk_io = 'low'
   etot_conv_thr = 1.0D-4
   forc_conv_thr = 1.0D-3

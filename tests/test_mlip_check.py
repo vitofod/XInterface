@@ -22,9 +22,9 @@ from hpc import mlip_check as check
 from mlip_ase_helpers import CUEQ_VERSIONS, FAKE_DEVICE, mace_network
 from test_interface_check import tree
 from test_mlip_workflow import SYSTEM, matched_run, use_mlip  # noqa: F401
-from triboworkflow.core.structures import extxyz_text, read_structure
-from triboworkflow.engines.mlip import ase_run
-from triboworkflow.workflows.interface.pes import RelaxedPesStep, StaticPesStep
+from xinterface.core.structures import extxyz_text, read_structure
+from xinterface.engines.mlip import ase_run
+from xinterface.workflows.interface.pes import RelaxedPesStep, StaticPesStep
 
 MODEL_SHA256 = 'a' * 64
 D3_SHA256 = 'b' * 64
@@ -102,9 +102,9 @@ def test_prepare_uses_identical_inputs_and_one_variable_per_case(prepared_run, t
 def prepared_d3_run(prepared_run, tmp_path):
     run = tmp_path / 'run'
     shutil.copytree(prepared_run, run)
-    config = run / 'config.toml'
+    config = run / 'config.yaml'
     config.write_text(config.read_text(encoding='utf-8') +
-                      '\n[mlip.dispersion]\nparameters = "/models/tables.pt"\n', encoding='utf-8')
+                      '  dispersion: {parameters: /models/tables.pt}\n', encoding='utf-8')
     return run
 
 
@@ -521,7 +521,7 @@ def interface_document(symbol='Ni', zero_first_ppes=False):
 def write_run(root, engine, document, config=''):
     system = root / 'systems' / 'sample'
     system.mkdir(parents=True)
-    (root / 'config.toml').write_text(f'[interface]\nengine = "{engine}"\n{config}',
+    (root / 'config.yaml').write_text(f'interface:\n  engine: {engine}\n{config}',
                                       encoding='utf-8')
     dump(system / 'system.json', {'document': document})
     return str(root)
@@ -557,7 +557,7 @@ def test_compare_verdict_depends_on_energy_differences_and_ignores_force_residua
 
 
 def test_compare_fits_a_ppes_written_without_the_fit(tmp_path, capsys):
-    # fit = "none" in the settings of a run: the entry has the energies and no 'uber'.
+    # fit: none in the settings of a run: the entry has the energies and no 'uber'.
     qe = interface_document()
     mlip = copy.deepcopy(qe)
     del mlip['ppes']['regular']['energy']['min_site']['uber']
@@ -603,7 +603,7 @@ def test_compare_reads_the_tol_that_the_run_asked_for_the_string(tmp_path, capsy
     qe = interface_document()
     mlip = copy.deepcopy(qe)
     mlip['shearstr']['along_x'].update(nstep=99998, tol=3e-6)
-    assert compare_runs(tmp_path, qe, mlip, '[interface.shear.mep]\ntol = 1e-5\n') == 0
+    assert compare_runs(tmp_path, qe, mlip, '  shear: {mep: {tol: 1e-5}}\n') == 0
     assert capsys.readouterr().out.splitlines()[-1].endswith(': yes')
 
 
@@ -898,7 +898,7 @@ def test_f1_does_not_pair_qe_forces_with_a_different_final_structure(qe_source):
 
 
 def test_the_forces_of_pwx_come_from_its_output_when_the_record_does_not_keep_them(tmp_path):
-    from triboworkflow.engines.qe.results import BOHR_TO_ANGSTROM, RY_TO_EV
+    from xinterface.engines.qe.results import BOHR_TO_ANGSTROM, RY_TO_EV
 
     forces = ((0.001, -0.002, 0.003), (-0.001, 0.002, -0.003))
     s = pwo_helpers.structure()

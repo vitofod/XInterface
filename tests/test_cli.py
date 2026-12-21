@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-10-30
 
-"""Tests of the command line (``triboworkflow.cli``).
+"""Tests of the command line (``xinterface.cli``).
 
 The commands run in the process of the test, through ``main``. No scheduler
 command runs: the steps are fictitious (``cli_helpers.fake_steps``), the
@@ -13,20 +13,21 @@ the ``PATH`` (``fake_scheduler_bin``), which only record their calls.
 import importlib
 import json
 import os
-import re
 import tomllib
 
 import pytest
 
-import triboworkflow
+import xinterface
 from cli_helpers import (ROOT, SYSTEM, complete, fake_scheduler_bin,  # noqa: F401 (fixtures)
-                         fake_slurm, fake_steps, write_run)
-from triboworkflow.cli.main import main
-from triboworkflow.cli.parser import COMMANDS
-from triboworkflow.cli.run import build_orchestrator
-from triboworkflow.execution import layout
-from triboworkflow.execution.jobs import group_walltime
-from triboworkflow.execution.lock import RunLock
+                         fake_slurm, fake_steps, set_jobscript, write_run)
+from test_pes import edit_config
+from test_species_auto import write_pwi
+from xinterface.cli.main import main
+from xinterface.cli.parser import COMMANDS
+from xinterface.cli.run import build_orchestrator
+from xinterface.execution import layout
+from xinterface.execution.jobs import group_walltime
+from xinterface.execution.lock import RunLock
 
 
 def files(run_dir):
@@ -56,7 +57,7 @@ def test_help_of_every_command(name, capsys):
 
 def test_no_command_prints_the_help_and_exits_2(capsys):
     assert main([]) == 2
-    assert 'usage: triboworkflow' in capsys.readouterr().err
+    assert 'usage: xinterface' in capsys.readouterr().err
     assert main(['-T']) == 2
 
 
@@ -70,21 +71,21 @@ def test_version(capsys):
     with pytest.raises(SystemExit) as stop:
         main(['-v'])
     assert stop.value.code == 0
-    assert capsys.readouterr().out == f'triboworkflow-{triboworkflow.__version__}\n'
+    assert capsys.readouterr().out == f'xinterface-{xinterface.__version__}\n'
 
 
 def test_error_exits_1_and_traceback_with_T(tmp_path, capsys):
     assert main(['status', '-r', str(tmp_path)]) == 1
     err = capsys.readouterr().err
-    assert err.startswith('Error: ') and 'config.toml not found' in err
-    with pytest.raises(RuntimeError, match='config.toml not found'):
+    assert err.startswith('Error: ') and 'config.yaml not found' in err
+    with pytest.raises(RuntimeError, match='config.yaml not found'):
         main(['-T', 'status', '-r', str(tmp_path)])
 
 
 def test_entry_point_declared():
     with open(ROOT / 'pyproject.toml', 'rb') as f:
         scripts = tomllib.load(f)['project']['scripts']
-    assert scripts == {'triboworkflow': 'triboworkflow.cli.main:main'}
+    assert scripts == {'xinterface': 'xinterface.cli.main:main'}
 
 
 # --- check ---------------------------------------------------------------------------------
@@ -108,52 +109,86 @@ def test_check_prints_the_walltime_of_each_step(tmp_path, capsys):
     run_dir = write_run(tmp_path, steps=('match', 'pes', 'plotpes', 'adhesion'))
     assert main(['check', '-r', str(run_dir)]) == 0
     captured = capsys.readouterr()
-    # match and plotpes run in a job, with the jobscript of [execution] without
-    # [execution.analysis]; the steps that run calculations come first.
+    # match and plotpes run in a job, with the jobscript of the calculations without
+    # cluster.analysis; the steps that run calculations come first.
     assert ('Jobs of the steps: pes 12:00:00, 6 jobs per group; adhesion 12:00:00, 4 jobs per '
             'group; match 00:30:00, 1 job; plotpes 00:30:00, 1 job\n') in captured.out
     assert 'walltime' not in captured.err
-    config = run_dir / 'config.toml'
-    config.write_text(config.read_text().replace('[execution.adhesion]\nwalltime = "12:00:00"\n',
-                                                 '[execution.adhesion]\n')
-                      + '\n[execution.analysis]\njobscript = "analysis.sh"\n')
-    (run_dir / 'analysis.sh').write_text('#!/bin/bash\n#SBATCH -t 30\n')
+    edit_config(run_dir, 'adhesion: {walltime: 12:00:00, groups: 4}', 'adhesion: {groups: 4}')
+    set_jobscript(run_dir, '#!/bin/bash\n#SBATCH -t 30\n', 'analysis')
     assert main(['check', '-r', str(run_dir)]) == 0
     captured = capsys.readouterr()
     assert ('Jobs of the steps: pes 12:00:00, 6 jobs per group; adhesion 24:00:00 (default), '
             '4 jobs per group; match 00:30:00, 1 job; plotpes 00:30:00, 1 job\n') in captured.out
-    assert ('no walltime in [execution.<step>] for adhesion: their jobs get 24:00:00'
+    assert ('no walltime in cluster.steps.<step> for adhesion: their jobs get 24:00:00'
             in captured.err)
-    assert re.search(r'\S*analysis\.sh has an #SBATCH --time: the walltime of each step in '
-                     r'\[execution\.<step>\] replaces it', captured.err)
+    assert ('cluster.analysis has an #SBATCH --time: the walltime of each step in '
+            'cluster.steps.<step> replaces it') in captured.err
 
 
 def test_check_prints_the_placeholders_of_the_jobscripts(tmp_path, capsys):
     run_dir = write_run(tmp_path)
-    (run_dir / 'jobscript.sh').write_text('#!/bin/bash\n#SBATCH --account=<account>\n'
-                                          'source <venv>/bin/activate\n')
+    set_jobscript(run_dir, '#!/bin/bash\n#SBATCH --account=<account>\n'
+                           'source <venv>/bin/activate\n')
     assert main(['check', '-r', str(run_dir)]) == 0
-    assert ('Placeholders: jobscript.sh line 2: <account>, jobscript.sh line 3: <venv>\n'
-            in capsys.readouterr().out)
+    assert ('Placeholders: cluster.calculations line 2: <account>, cluster.calculations line 3: '
+            '<venv>\n') in capsys.readouterr().out
 
 
-def test_check_warns_of_a_relative_pseudo_dir(tmp_path, capsys):
+def test_check_warns_of_a_pseudo_dir_with_a_variable_not_defined(tmp_path, capsys, monkeypatch):
     run_dir = write_run(tmp_path)
     assert main(['check', '-r', str(run_dir)]) == 0
-    assert 'pseudo_dir' not in capsys.readouterr().err  # the example gives an absolute path
-    config = run_dir / 'config.toml'
-    config.write_text(config.read_text().replace('pseudo_dir = "/path/to/pseudo"',
-                                                 'pseudo_dir = "PSEUDO/"'))
+    assert 'pseudo_dir' not in capsys.readouterr().err
+    edit_config(run_dir, 'pseudo_dir: /path/to/pseudo', 'pseudo_dir: $MY_PSEUDO/upf')
+    monkeypatch.delenv('MY_PSEUDO', raising=False)
     assert main(['check', '-r', str(run_dir)]) == 0
-    assert ("namelists.CONTROL.pseudo_dir = 'PSEUDO/' is a relative path: pw.x reads it from the "
-            'directory of each calculation (systems/<system>/<step>/<label>/), not from the '
-            'folder of config.toml; give an absolute path') in capsys.readouterr().err
+    assert ('pseudo_dir = $MY_PSEUDO/upf: a variable not defined on this machine; the inputs are '
+            'written only where it is defined') in capsys.readouterr().err
+    monkeypatch.setenv('MY_PSEUDO', '/work')
+    assert main(['check', '-r', str(run_dir)]) == 0
+    assert 'pseudo_dir' not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize('line', ['mpirun -np 4 pw.x -in scf.pwi > scf.pwo', 'srun /opt/qe/bin/pw.x'])
+def test_check_warns_of_a_jobscript_that_runs_the_calculations(tmp_path, capsys, line):
+    # The jobscripts of XBulk and XSurf end with the line of pw.x; here the package adds its own.
+    run_dir = write_run(tmp_path)
+    set_jobscript(run_dir, f'#!/bin/bash\n#SBATCH --nodes=1\n# pw.x in a comment\n{line}\n')
+    assert main(['check', '-r', str(run_dir)]) == 0
+    assert f'cluster.calculations line 4 runs qe: {line}; ' in capsys.readouterr().err
+
+
+def test_check_prints_the_jobscripts_and_their_use(tmp_path, capsys):
+    run_dir = write_run(tmp_path)
+    set_jobscript(run_dir, '#!/bin/bash\n#SBATCH --nodes=1\n#SBATCH --gres=gpu:4\nmodule load qe\n')
+    assert main(['check', '-r', str(run_dir)]) == 0
+    assert ('Jobscript: cluster.calculations, for the calculations and the analyses: 4 lines, 2 of '
+            'slurm\n') in capsys.readouterr().out
+    set_jobscript(run_dir, '#!/bin/bash\n#SBATCH --gres=gpu:1\n', 'analysis')
+    assert main(['check', '-r', str(run_dir)]) == 0
+    out = capsys.readouterr().out
+    assert 'Jobscript: cluster.calculations, for the calculations: 4 lines, 2 of slurm\n' in out
+    assert 'Jobscript: cluster.analysis, for the analyses: 2 lines, 1 of slurm\n' in out
+
+
+def test_check_counts_the_directives_that_the_scheduler_reads(tmp_path, capsys):
+    run_dir = write_run(tmp_path)
+    set_jobscript(run_dir, '#!/bin/bash\n#SBATCH --nodes=1\nmodule load qe\n#SBATCH --mem=8G\n')
+    assert main(['check', '-r', str(run_dir)]) == 0
+    captured = capsys.readouterr()
+    assert 'for the calculations and the analyses: 4 lines, 1 of slurm\n' in captured.out
+    assert 'move above it line 4 (#SBATCH --mem=8G)' in captured.err
+    # Of the other schedulers, where they stop reading is not known here.
+    edit_config(run_dir, 'scheduler: slurm', 'scheduler: pbs')
+    set_jobscript(run_dir, '#!/bin/bash\n#PBS -N a\nmodule load qe\n#PBS -l mem=8gb\n')
+    assert main(['check', '-r', str(run_dir)]) == 0
+    captured = capsys.readouterr()
+    assert '4 lines, 2 of pbs\n' in captured.out and 'after the first command' not in captured.err
 
 
 def test_check_invalid_settings(tmp_path, capsys):
     run_dir = write_run(tmp_path)
-    config = run_dir / 'config.toml'
-    config.write_text(config.read_text().replace('steps = ["match", "pes"]', ''))
+    edit_config(run_dir, '  steps: [match, pes]\n', '')
     assert main(['check', '-r', str(run_dir)]) == 1
     assert 'interface.steps' in capsys.readouterr().err
 
@@ -163,8 +198,7 @@ def test_check_warns_only_about_missing_upf_files(tmp_path, capsys):
     pseudo = tmp_path / 'pseudos'
     pseudo.mkdir()
     (pseudo / 'Cu.UPF').touch()
-    config = run_dir / 'config.toml'
-    config.write_text(config.read_text().replace('/path/to/pseudo', pseudo.as_posix()))
+    edit_config(run_dir, '/path/to/pseudo', pseudo.as_posix())
     assert cli(run_dir, 'check') == 0
     warning = capsys.readouterr().err
     assert 'Al.UPF not found there' in warning and 'Cu.UPF' not in warning
@@ -178,13 +212,28 @@ def test_run_option_from_another_directory(tmp_path, monkeypatch, capsys):
     elsewhere = tmp_path / 'elsewhere'
     elsewhere.mkdir()
     monkeypatch.chdir(elsewhere)
-    assert main(['check']) == 1  # no config.toml here
+    assert main(['check']) == 1  # no config.yaml here
     assert main(['check', '--run', str(run_dir)]) == 0
     monkeypatch.chdir(run_dir)
     assert main(['check']) == 0
 
 
 # --- status --------------------------------------------------------------------------------
+
+def test_values_read_from_the_slab_files_are_not_repeated(tmp_path, monkeypatch, fake_steps,
+                                                          fake_scheduler_bin, capsys):
+    run_dir = write_run(tmp_path)
+    (run_dir / 'slabs').mkdir()
+    for label, mass in [('Cu', 63.546), ('Al', 26.982)]:
+        write_pwi(run_dir / 'slabs' / f'{label}111.pwi', [(label, mass, f'{label}.UPF')])
+        edit_config(run_dir, f'slabs/{label}111.extxyz', f'slabs/{label}111.pwi')
+    edit_config(run_dir, 'masses: {Cu: 63.546, Al: 26.982}', '# masses')
+    # The rehearsal loads the settings again, from a copy of the run.
+    for argv, times in [(['status'], 0), (['check'], 1), (['start', '--dry-run'], 1)]:
+        monkeypatch.setattr('xinterface.core.settings.loader._LOGGED', set())
+        assert cli(run_dir, *argv) == 0
+        assert capsys.readouterr().err.count('masses.Cu = 63.546, read from') == times, argv
+
 
 def test_status_of_a_new_run(tmp_path, capsys):
     run_dir = write_run(tmp_path)
@@ -281,9 +330,9 @@ def test_status_lists_the_calculations_that_need_the_user(tmp_path, fake_steps, 
 
 def test_status_names_the_holder_of_the_lock(tmp_path, capsys):
     run_dir = write_run(tmp_path)
-    with RunLock(run_dir, 'triboworkflow submit pes'):
+    with RunLock(run_dir, 'xinterface submit pes'):
         assert main(['status', '-r', str(run_dir)]) == 0
-    assert 'Lock: held by triboworkflow submit pes (pid ' in capsys.readouterr().out
+    assert 'Lock: held by xinterface submit pes (pid ' in capsys.readouterr().out
 
 
 # --- phases and chain ------------------------------------------------------------------------
@@ -310,7 +359,7 @@ def test_phases_from_the_command_line(tmp_path, fake_steps, fake_slurm, fake_sch
     assert f'{SYSTEM}/pes: completed' in capsys.readouterr().out
     assert not fake_scheduler_bin.exists()
     log = (run_dir / 'cli.log').read_text()
-    assert 'triboworkflow prepare pes' in log and 'triboworkflow analyse pes' in log
+    assert 'xinterface prepare pes' in log and 'xinterface analyse pes' in log
 
 
 def test_prepare_blocked_step_exits_1(tmp_path, fake_steps, capsys):
@@ -357,7 +406,7 @@ def test_refused_command_writes_nothing(tmp_path, monkeypatch, case):
         before = files(run_dir)
         assert cli(run_dir, 'submit', 'pes') == 1
     else:
-        with RunLock(run_dir, 'triboworkflow submit pes'):
+        with RunLock(run_dir, 'xinterface submit pes'):
             before = files(run_dir)
             assert cli(run_dir, 'prepare', 'pes') == 1
             assert files(run_dir) == before
@@ -381,19 +430,16 @@ def test_a_group_refused_for_its_walltime_takes_the_one_of_the_settings(
         tmp_path, fake_steps, fake_slurm, fake_scheduler_bin, capsys):
     # e.g. the default of a step without walltime, above the limit of the queue.
     run_dir = write_run(tmp_path)
-    config = run_dir / 'config.toml'
-    config.write_text(config.read_text().replace('[execution.pes]\nwalltime = "12:00:00"\n',
-                                                 '[execution.pes]\n'))
+    edit_config(run_dir, 'pes: {walltime: 12:00:00, groups: 6}', 'pes: {groups: 6}')
     assert cli(run_dir, 'analyse', 'match') == 0 and cli(run_dir, 'prepare', 'pes') == 0
     fake_slurm.refuse = 1
     assert cli(run_dir, 'submit', 'pes') == 1
     path = run_dir / 'jobs' / GROUP
     assert group_walltime(path) == 86400
-    config.write_text(config.read_text().replace('[execution.pes]\n',
-                                                 '[execution.pes]\nwalltime = "00:30:00"\n'))
+    edit_config(run_dir, 'pes: {groups: 6}', 'pes: {walltime: 00:30:00, groups: 6}')
     capsys.readouterr()
     assert cli(run_dir, 'clear-refusal', GROUP) == 0
-    assert f'group {GROUP}: walltime 00:30:00, from [execution.pes] now' in \
+    assert f'group {GROUP}: walltime 00:30:00, from cluster.steps.pes now' in \
         capsys.readouterr().out
     assert group_walltime(path) == 1800
     assert cli(run_dir, 'submit', 'pes') == 0 and fake_slurm.submitted == 2
@@ -411,7 +457,7 @@ def test_submit_with_groups_from_the_command_line(tmp_path, fake_steps, fake_slu
 
 
 def test_start_passes_the_factory_and_groups(tmp_path, monkeypatch, fake_scheduler_bin, capsys):
-    from triboworkflow.execution import daemon
+    from xinterface.execution import daemon
     run_dir = write_run(tmp_path, groups=None)
     calls = []
 
@@ -422,7 +468,7 @@ def test_start_passes_the_factory_and_groups(tmp_path, monkeypatch, fake_schedul
 
     monkeypatch.setattr(daemon, 'start', fake_start)
     assert cli(run_dir, 'start', '--groups', '3') == 0
-    assert calls == [(run_dir, 'triboworkflow.cli.run:daemon_factory', 'slurm',
+    assert calls == [(run_dir, 'xinterface.cli.run:daemon_factory', 'slurm',
                       ('3', 'override'))]
     out = capsys.readouterr().out
     assert 'running: pid 4242 on login01 since now' in out
@@ -437,14 +483,12 @@ def test_start_passes_the_factory_and_groups(tmp_path, monkeypatch, fake_schedul
 def test_start_warns_about_a_step_without_walltime(tmp_path, fake_steps, fake_scheduler_bin,
                                                    capsys):
     run_dir = write_run(tmp_path)
-    config = run_dir / 'config.toml'
-    config.write_text(config.read_text().replace('[execution.pes]\nwalltime = "12:00:00"\n',
-                                                 '[execution.pes]\n'))
+    edit_config(run_dir, 'pes: {walltime: 12:00:00, groups: 6}', 'pes: {groups: 6}')
     assert cli(run_dir, 'start', '--dry-run') == 0
     captured = capsys.readouterr()
     assert ('Jobs of the steps: pes 24:00:00 (default), 6 jobs per group; match 00:30:00, '
             '1 job\n') in captured.out
-    assert 'no walltime in [execution.<step>] for pes: their jobs get 24:00:00' in captured.err
+    assert 'no walltime in cluster.steps.<step> for pes: their jobs get 24:00:00' in captured.err
     # The jobs of the step get it from the submission command, with their name.
     assert f'sbatch --time=24:00:00 --job-name=pes_{SYSTEM} ' in captured.out
 
@@ -453,11 +497,9 @@ def test_start_warns_about_a_step_without_walltime(tmp_path, fake_steps, fake_sc
 def test_check_and_start_warn_of_inherited_jobscript_qos(
         command, tmp_path, fake_steps, fake_scheduler_bin, capsys):
     run_dir = write_run(tmp_path)
-    config = run_dir / 'config.toml'
-    config.write_text(config.read_text().replace(
-        '[execution.pes]\n', '[execution.pes]\nsubmit_options = ["--qos=normal"]\n'))
-    (run_dir / 'jobscript.sh').write_text('#!/bin/bash\n#SBATCH --qos=debug\n'
-                                          '##SBATCH --qos=ignored\n')
+    edit_config(run_dir, 'pes: {walltime: 12:00:00, groups: 6}',
+                'pes: {walltime: 12:00:00, groups: 6, submit_options: [--qos=normal]}')
+    set_jobscript(run_dir, '#!/bin/bash\n#SBATCH --qos=debug\n##SBATCH --qos=ignored\n')
     assert cli(run_dir, *command) == 0
     warnings = capsys.readouterr().err
     assert 'has an #SBATCH --qos=debug: it holds for the jobs of match,' in warnings
@@ -491,7 +533,7 @@ def test_dry_run_gives_the_match_a_job_and_never_matches(tmp_path, monkeypatch,
     # The matching of large slabs passes the CPU time of a login node: a pass, and so the dry
     # run, writes the job of the step match and leaves the matching to it.
     from test_pes import pes_run
-    from triboworkflow.workflows.interface import match
+    from xinterface.workflows.interface import match
     monkeypatch.setattr(match, 'run_match', lambda *args: pytest.fail('matched in the pass'))
     run_dir = pes_run(tmp_path, steps=('match', 'pes'))   # the example with its slabs
     before = files(run_dir)
@@ -544,29 +586,29 @@ def edit_registry(run_dir, change):
 
 
 def launches(run_dir, group):
-    from triboworkflow.execution.jobs import MANIFEST_FILE, read_manifest
+    from xinterface.execution.jobs import MANIFEST_FILE, read_manifest
     manifest, _ = read_manifest(layout.job_dir(run_dir, group) / MANIFEST_FILE)
     return [(l.calc_id, l.n, l.kind, l.level) for l in manifest.calculations]
 
 
 def second_launch_of_c0(run_dir, fake_slurm):
     """Attempt 2 of pes/c0 listed by two groups with different launches."""
-    from triboworkflow.execution.jobs import Launch, Manifest, write_job
+    from xinterface.execution.jobs import Launch, Manifest, write_job
     complete(run_dir, 'pes/c0', status=store_status('crashed'), stop_reason='truncated',
              clean_stop=False)
     assert cli(run_dir, 'submit', 'pes') == 0  # attempt 2 unchanged, in pes.2
     write_job(run_dir, Manifest(name=f'{SYSTEM}.pes.3', scheduler='slurm', run_command='pw.x',
                                 walltime=3600, max_seconds_margin=60,
                                 calculations=(Launch(SYSTEM, 'pes/c0', 2, 'manual', 1),)),
-              run_dir / 'jobscript.sh')
+              '#!/bin/bash\n')
 
 
 def store_status(process, scf=None):
-    from triboworkflow.core.store import Status
+    from xinterface.core.store import Status
     return Status(process, scf, 'n/a')
 
 
-@pytest.mark.parametrize('holder', ['orchestrator', 'triboworkflow submit pes'])
+@pytest.mark.parametrize('holder', ['orchestrator', 'xinterface submit pes'])
 @pytest.mark.parametrize('argv', [
     ['prepare', 'pes'], ['submit', 'pes'], ['analyse', 'pes'],
     ['relaunch', '--step', 'pes', '--calc', 'aa'],
@@ -623,7 +665,7 @@ def test_relaunch_of_completed_calculations(tmp_path, fake_steps, fake_slurm,
     capsys.readouterr()
     assert cli(run_dir, 'retry', 'pes') == 1
     assert (f'{SYSTEM}/pes is failed: its calculations need the user: relaunch them with '
-            '"triboworkflow relaunch --step pes"') in capsys.readouterr().err
+            '"xinterface relaunch --step pes"') in capsys.readouterr().err
     assert cli(run_dir, 'relaunch', '--step', 'pes') == 0
     out = capsys.readouterr().out
     assert f'{SYSTEM}/pes/c0: relaunched by hand, attempt 2 at level 1, from scratch' in out
@@ -647,7 +689,7 @@ def test_status_names_the_job_of_a_submission_of_outcome_not_known(
     assert cli(run_dir, 'status') == 0
     assert (f'group {GROUP}: 1 submissions of outcome not known; the claims or the attempts of '
             'its calculations name job 4242, not registered: check that it is a job of this group '
-            f'(e.g. its output in jobs/{GROUP}), then "triboworkflow resolve-submission {GROUP} '
+            f'(e.g. its output in jobs/{GROUP}), then "xinterface resolve-submission {GROUP} '
             '--job-id 4242"') in capsys.readouterr().out
 
 
@@ -657,9 +699,7 @@ def test_relaunch_of_calculations_asked_for_all_or_nothing(tmp_path, fake_steps,
                                                          submitted):
     run_dir = write_run(tmp_path)
     if max_jobs is not None:
-        config = run_dir / 'config.toml'
-        config.write_text(config.read_text().replace('\n[execution]\n',
-                                                     f'\n[execution]\nmax_jobs = {max_jobs}\n'))
+        edit_config(run_dir, '\ncluster:\n', f'\ncluster:\n  max_jobs: {max_jobs}\n')
     submitted_pes(run_dir)
     complete(run_dir, 'pes/c0', status=store_status('ended'), stop_reason='user_request')
     fake_slurm.states['900'] = 'COMPLETED'
@@ -845,7 +885,7 @@ def test_release_claim_with_different_launches_needs_group(tmp_path, fake_steps,
     assert f'{SYSTEM}.pes.2 (unchanged, level 1), {SYSTEM}.pes.3 (manual, level 1)' in err
     assert cli(run_dir, 'release-claim', 'pes/c0', '--worker-over', '--from-group',
                f'{SYSTEM}.pes.3') == 0
-    from triboworkflow.core.store import read_record
+    from xinterface.core.store import read_record
     attempt = read_record(layout.system_dir(run_dir, SYSTEM), 'pes/c0').attempts[-1]
     assert (attempt.n, attempt.remedies['kind']) == (2, 'manual')
 

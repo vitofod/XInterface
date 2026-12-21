@@ -1,8 +1,8 @@
-XInterface
-==========
+Xinterface
+=============
 
-Atomistic workflows for solid interfaces with Quantum ESPRESSO and MACE.
-The source paths below refer to the implementation on this branch.
+Conservative port of the TribChem workflows to Quantum ESPRESSO, MLIPs and
+CP2K, without MongoDB, FireWorks and atomate.
 
 Licence of this package: not decided yet.
 The third-party code it contains stays under its own licence, listed below.
@@ -21,7 +21,7 @@ TribChem
   Licence:   Creative Commons Attribution-ShareAlike 4.0 International
              (CC BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/
   Use:       modules copied unchanged except for the imports into
-             triboworkflow/vendored/, whole or limited to the statements
+             xinterface/vendored/, whole or limited to the statements
              that need neither MongoDB, FireWorks nor atomate; the only other
              change is that the notices that name the authors of the group
              (names, e-mail, dates of creation) are not kept: its Copyright
@@ -37,8 +37,10 @@ Xsorb
   Authors:   Enrico Pedretti, Paolo Restuccia, Maria Clelia Righi
   Licence:   Creative Commons Attribution 4.0 International (CC BY 4.0),
              https://creativecommons.org/licenses/by/4.0/
-  Use:       TOML settings, job scheduling, QE output parsing; every reused
-             piece cites its source file.
+  Use:       settings read into dataclasses, job scheduling, QE output parsing,
+             and, from the branch rewrite_with_db, the results of a run in an
+             ASE database shown in the browser; every reused piece cites its
+             source file.
 
 SCS (Strategic Configuration Sampling)
   Source:    https://github.com/41bY/SCS-python
@@ -56,8 +58,17 @@ nvalchemi-toolkit-ops
              (http://www.apache.org/licenses/LICENSE-2.0)
   Use:       the functions that build the reference tables of DFT-D3 from the
              Fortran code of the Grimme group, adapted in
-             triboworkflow/engines/mlip/d3_tables.py; the changes are listed in
+             xinterface/engines/mlip/d3_tables.py; the changes are listed in
              its header.
+
+plotly.js 2.35.2 (plotly.js-cartesian-dist-min) and 3Dmol.js 3.0.0
+  Source:    https://github.com/plotly/plotly.js
+             https://github.com/3dmol/3Dmol.js
+  Copyright: Plotly, Inc; University of Pittsburgh and contributors
+  Licence:   MIT License; BSD 3-Clause License
+  Use:       not part of the package. The pages of `xinterface view` ask the
+             browser to load them from cdn.jsdelivr.net, to draw the figures
+             and the structures.
 
 atomate 1.1.0
   Source:    https://github.com/hackingmaterials/atomate

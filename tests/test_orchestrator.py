@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-10-29
 
-"""Tests of the orchestrator of the steps (``triboworkflow.execution.orchestrator``).
+"""Tests of the orchestrator of the steps (``xinterface.execution.orchestrator``).
 
 No scheduler is called and pw.x never runs: the run is the one of
 ``run_helpers``. The steps are fictitious: each one prepares a few
@@ -19,29 +19,31 @@ import shutil
 
 import pytest
 
-from run_helpers import (FP, JOB_DONE, MAX_SECONDS, NOT_CONVERGED, PARALLEL, PWI, SCF_DONE,
-                         SCF_TRUNCATED, SYSTEM, Run, header, text)
-from triboworkflow.core import store
-from triboworkflow.core.settings.schema import WALLTIME_STEPS, ExecutionParams, StepJobsParams
-from triboworkflow.core.store import Provenance, SystemWriter, is_done, read_system
-from triboworkflow.core.store.record import RESTART_PARTS
-from triboworkflow.execution import archive as archive_module
-from triboworkflow.execution import layout
-from triboworkflow.execution import orchestrator as orchestrator_module
-from triboworkflow.execution.archive import released_claim
-from triboworkflow.execution.jobs import (ANALYSIS_FILE, JOBSCRIPT_FILE, MANIFEST_FILE,
-                                          OUTCOME_FILE, SUBMITTED_FILE, WITHDRAWN_FILE,
-                                          Launch, Manifest, is_analysis, read_analysis,
-                                          read_manifest, write_job)
-from triboworkflow.execution.manager import JobManager
-from triboworkflow.execution.orchestrator import (INTERFACE_GRAPH, Orchestrator,
-                                                  OrchestratorError, Step, interface_graph,
-                                                  order_steps)
-from triboworkflow.execution.policy import PolicyError
+from run_helpers import (FP, JOB_DONE, JOBSCRIPT, MAX_SECONDS, NOT_CONVERGED, PARALLEL, PWI,
+                         SCF_DONE, SCF_TRUNCATED, SYSTEM, Run, header, text)
+from xinterface.core import store
+from xinterface.core.settings.schema import (WALLTIME_STEPS, ClusterParams, StepJobsParams,
+                                             StepsJobsParams)
+from xinterface.core.store import Provenance, SystemWriter, is_done, read_system
+from xinterface.core.store.record import RESTART_PARTS
+from xinterface.execution import archive as archive_module
+from xinterface.execution import layout
+from xinterface.execution import orchestrator as orchestrator_module
+from xinterface.execution.archive import released_claim
+from xinterface.execution.jobs import (ANALYSIS_FILE, JOBSCRIPT_FILE, MANIFEST_FILE,
+                                       OUTCOME_FILE, SUBMITTED_FILE, WITHDRAWN_FILE,
+                                       Launch, Manifest, is_analysis, read_analysis,
+                                       read_manifest, write_job)
+from xinterface.execution.manager import JobManager
+from xinterface.execution.orchestrator import (INTERFACE_GRAPH, Orchestrator,
+                                               OrchestratorError, Step, interface_graph,
+                                               order_steps)
+from xinterface.execution.policy import PolicyError
 
-EXECUTION = ExecutionParams(scheduler='slurm', jobscript='job.sh', run_command='pw.x', groups=2,
-                            polling_interval=300, max_seconds_margin=60,
-                            **{step: StepJobsParams(walltime='01:00:00') for step in WALLTIME_STEPS})
+EXECUTION = ClusterParams(scheduler='slurm', run_command='pw.x', calculations=JOBSCRIPT, groups=2,
+                          polling_interval=300, max_seconds_margin=60,
+                          steps=StepsJobsParams(**{step: StepJobsParams(walltime='01:00:00')
+                                                   for step in WALLTIME_STEPS}))
 ALL =('match', 'pes', 'plotpes', 'shear', 'adhesion', 'ppes', 'charge')
 # Calculations of each fictitious step; match, plotpes and shear only analyse.
 CALCS = {'pes': 2, 'adhesion': 2, 'ppes': 1, 'charge': 1}
@@ -202,7 +204,7 @@ def test_each_pes_has_its_interpolation():
 
 def test_adhesion_reads_the_pes_of_the_settings():
     # The base graph has the default surface; the graph of a run follows
-    # [interface.adhesion].pes and always adds the entries of match.
+    # interface.adhesion.pes and always adds the entries of match.
     assert INTERFACE_GRAPH['adhesion'] == ('pes', 'match')
     assert interface_graph() == INTERFACE_GRAPH == interface_graph('pes')
     scf = interface_graph('pes_scf')
@@ -254,29 +256,35 @@ def test_whole_workflow(run):
     assert all(document.get([name]) == {'done': True} for name in ALL)
 
 
+def with_steps(execution, **steps):
+    """``execution`` with other sections ``cluster.steps.<step>``."""
+    return dataclasses.replace(execution, steps=dataclasses.replace(execution.steps, **steps))
+
+
 def test_walltime_of_the_groups_is_the_one_of_their_step(run, caplog):
-    run.jobscript.write_text('#!/bin/bash\n#SBATCH --time=02:00:00\n')
+    run.jobscript = '#!/bin/bash\n#SBATCH --time=02:00:00\n'
     # adhesion without: the default.
-    execution = dataclasses.replace(EXECUTION, pes=StepJobsParams(walltime='03:00:00'),
-                                    adhesion=StepJobsParams())
+    execution = with_steps(EXECUTION, pes=StepJobsParams(walltime='03:00:00'),
+                           adhesion=StepJobsParams())
     steps = {name: FakeStep(run, name, {}) for name in ('match', 'pes', 'adhesion')}
     orch = Orchestrator(run.dir, [SYSTEM], steps, run.manager, execution, run.jobscript)
     assert orch.run_pass().submitted == [f'{SYSTEM}.pes.1']
     manifest, _ = read_manifest(layout.job_dir(run.dir, f'{SYSTEM}.pes.1') / MANIFEST_FILE)
     assert manifest.walltime == 10800
-    assert 'no walltime' not in caplog.text
+    assert 'walltime not given' not in caplog.text
     for _ in range(3):
         work(run)
         orch.run_pass()
     manifest, _ = read_manifest(layout.job_dir(run.dir, f'{SYSTEM}.adhesion.1') / MANIFEST_FILE)
     assert manifest.walltime == 86400
-    assert (f'Group {SYSTEM}.adhesion.1: no walltime for adhesion in [execution.adhesion]: its '
-            'jobs get 24:00:00') in caplog.text
+    assert (f'Group {SYSTEM}.adhesion.1: cluster.steps.adhesion.walltime not given: its jobs get '
+            '24:00:00') in caplog.text
 
 
 def test_groups_of_each_step(run):
-    # pes its own, adhesion those of [execution].
-    execution = dataclasses.replace(EXECUTION, groups=3, pes=StepJobsParams('01:00:00', 1))
+    # pes its own, adhesion those of cluster.
+    execution = with_steps(dataclasses.replace(EXECUTION, groups=3),
+                           pes=StepJobsParams('01:00:00', 1))
     steps = {name: FakeStep(run, name, {}) for name in ('match', 'pes', 'adhesion')}
     orch = Orchestrator(run.dir, [SYSTEM], steps, run.manager, execution, run.jobscript)
 
@@ -293,8 +301,8 @@ def test_groups_of_each_step(run):
     # No groups at all: the step cannot write its group.
     bare = Orchestrator(run.dir, [SYSTEM], steps, run.manager,
                         dataclasses.replace(EXECUTION, groups=None), run.jobscript)
-    with pytest.raises(OrchestratorError, match=r'groups of ppes not given: set groups in '
-                                                r'\[execution.ppes\] or \[execution\]'):
+    with pytest.raises(OrchestratorError, match=r'groups of ppes not given: set '
+                                                r'cluster.steps.ppes.groups or cluster.groups'):
         bare._groups('ppes')
 
 
@@ -502,7 +510,7 @@ def test_a_step_analysed_by_hand_is_left_to_the_user(run, caplog):
                                 'shear': 'blocked'}
     assert orch.steps['plotpes'].calls == [] and prepared(orch)['shear'] == 0
     assert orch.entry(SYSTEM, 'plotpes')['reason'] == MANUAL
-    assert MANUAL.startswith('to analyse by hand: run "triboworkflow analyse plotpes"')
+    assert MANUAL.startswith('to analyse by hand: run "xinterface analyse plotpes"')
     assert orch.entry(SYSTEM, 'shear')['reason'] == 'depends on plotpes manual'
     assert report.finished and not report.success
     assert orch.summary(report).startswith('steps 2 completed, 1 blocked, 1 manual;')
@@ -616,15 +624,12 @@ NO_OUTCOME = orchestrator_module.NO_OUTCOME
 
 
 def job_run(run, requested=BY_HAND, versions=None, manager=None):
-    """Orchestrator whose plotpes is analysed in a job of its own ([execution.analysis])."""
+    """Orchestrator whose plotpes is analysed in a job of its own (``cluster.analysis``)."""
     versions = {} if versions is None else versions
     steps = {name: (ManualStep if name == 'plotpes' else FakeStep)(run, name, versions)
              for name in requested}
-    jobscript = run.dir.parent / 'analysis.sh'
-    if not jobscript.exists():
-        jobscript.write_text('#!/bin/bash\n#SBATCH --mem=200G\n')
     return Orchestrator(run.dir, [SYSTEM], steps, manager or run.manager, EXECUTION,
-                        run.jobscript, analysis_jobscript=jobscript)
+                        run.jobscript, analysis_jobscript='#!/bin/bash\n#SBATCH --mem=200G\n')
 
 
 def job_restarted(run, requested=BY_HAND):
@@ -665,7 +670,7 @@ def test_a_step_analysed_in_a_job_of_its_own(run):
     assert not (path / MANIFEST_FILE).exists()
     jobscript = (path / JOBSCRIPT_FILE).read_text()
     assert jobscript.startswith('#!/bin/bash\n#SBATCH --mem=200G\n')
-    assert ' -m triboworkflow.cli.analysis_job ' in jobscript
+    assert ' -m xinterface.cli.analysis_job ' in jobscript
     job_id = job_of(run)
     report = orch.run_pass()  # the job is in the queue
     assert orch.entry(SYSTEM, 'plotpes')['reason'] == f'job {job_id} PENDING'
@@ -707,7 +712,7 @@ def test_a_job_over_without_the_step_done_fails_it(run, state):
     assert statuses(report)['plotpes'] == 'failed' and statuses(report)['shear'] == 'blocked'
     assert entry['reason'].startswith(f'job {job_id} {state} without completing the step: '
                                       f'{NO_OUTCOME}; output of the job in jobs/{GROUP}; ')
-    assert entry['reason'].endswith('then "triboworkflow retry plotpes"')
+    assert entry['reason'].endswith('then "xinterface retry plotpes"')
     assert entry['error'] == f'AnalysisJobFailed: job {job_id} {state}: {NO_OUTCOME}'
     assert report.finished and not report.success
     submitted = run.slurm.submitted
@@ -807,9 +812,9 @@ def test_a_restart_follows_the_same_job(run):
     assert job_restarted(run).run_pass().success and run.slurm.submitted == submitted
 
 
-def test_a_job_is_followed_also_without_the_table(run):
+def test_a_job_is_followed_also_without_a_jobscript(run):
     until_pes(job_run(run), run)
-    orch = manual_restarted(run)  # [execution.analysis] removed while the job runs
+    orch = manual_restarted(run)  # no jobscript of the analyses while the job runs
     orch.run_pass()
     assert orch.entry(SYSTEM, 'plotpes')['status'] == 'running'
     assert orch.entry(SYSTEM, 'plotpes')['job'] == GROUP
@@ -864,7 +869,7 @@ def test_analysis_by_hand_of_a_job_never_submitted(run):
     orch.run_pass()
     reason = orch.entry(SYSTEM, 'plotpes')['reason']
     assert reason.startswith('submission of the job refused: ')
-    assert reason.endswith(f'then "triboworkflow clear-refusal {GROUP}"')
+    assert reason.endswith(f'then "xinterface clear-refusal {GROUP}"')
     submitted = run.slurm.submitted
     by_hand = job_restarted(run)
     assert by_hand.analyse_step(SYSTEM, 'plotpes').status == 'completed'
@@ -958,7 +963,8 @@ def test_relaunch_after_max_seconds_continues_from_the_output_directory(run):
 
 def test_automatic_relaunches_of_a_step_use_separate_walltimes(run):
     orch = orchestrator(run, ['match', 'pes'])
-    orch.execution = dataclasses.replace(EXECUTION, pes=StepJobsParams(walltime='04:00:00'))
+    orch.execution = dataclasses.replace(EXECUTION, steps=dataclasses.replace(
+        EXECUTION.steps, pes=StepJobsParams(walltime='04:00:00')))
     orch.run_pass()
     work(run, 'max_seconds', only=['pes/c0'])
     work(run, 'crashed', only=['pes/c1'])

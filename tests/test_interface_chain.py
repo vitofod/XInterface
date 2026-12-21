@@ -16,10 +16,10 @@ import numpy as np
 import pytest
 
 from chain_helpers import CUCU, SHIFTS, STEPS, posix_only
-from triboworkflow.core.store import read_record, read_system
-from triboworkflow.execution import layout
-from triboworkflow.execution.jobs import OUTCOME_FILE
-from triboworkflow.workflows.interface import registry
+from xinterface.core.store import read_record, read_system
+from xinterface.execution import layout
+from xinterface.execution.jobs import OUTCOME_FILE
+from xinterface.workflows.interface import registry
 
 
 @posix_only
@@ -55,6 +55,16 @@ def test_every_calculation_is_complete_and_of_one_energy_model_per_step(chain):
         'pes': 4, 'pes_scf': 4, 'adhesion': 4, 'ppes': len(SHIFTS), 'charge': 3}
     for step, items in steps.items():
         assert len({json.dumps(r.energy_model, sort_keys=True) for r in items}) == 1, step
+
+
+@posix_only
+def test_every_calculation_has_the_grid_of_match(chain):
+    # The interface of two equal slabs is as large as they are: their grid, without its shift.
+    assert chain.document['comp_params']['grid'] == [5, 5, 1]
+    inputs = list(layout.system_dir(chain.run_dir, CUCU).glob(f'*/*/{layout.INPUT_FILE}'))
+    assert inputs
+    for path in inputs:
+        assert 'K_POINTS automatic\n5 5 1  0 0 0\n' in path.read_text(), path
 
 
 @posix_only

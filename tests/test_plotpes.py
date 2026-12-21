@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-11-07
 
-"""Tests of the steps plotpes and plotpes_scf (``triboworkflow.workflows.interface.plotpes``).
+"""Tests of the steps plotpes and plotpes_scf (``xinterface.workflows.interface.plotpes``).
 
 The interpolation of the example interface Cu(111)/Al(111) has 108 864 points
 and does not fit in memory here: the tests use the example run with two
@@ -28,24 +28,24 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from cli_helpers import fake_scheduler_bin, fake_slurm  # noqa: F401 (fixtures)
+from cli_helpers import fake_scheduler_bin, fake_slurm, set_jobscript  # noqa: F401 (fixtures)
 from test_outputs import restamp
 from test_pes import edit_config, finish, pes_run
-from triboworkflow.cli.analysis_job import run_analysis
-from triboworkflow.cli.main import main
-from triboworkflow.cli.run import build_orchestrator, load_run
-from triboworkflow.core import store
-from triboworkflow.core.store import PrerequisiteError, StoreError, SystemWriter, read_system
-from triboworkflow.execution import layout
-from triboworkflow.execution.jobs import ANALYSIS_FILE, Analysis, write_analysis
-from triboworkflow.execution.lock import RunLock
-from triboworkflow.workflows.interface.registry import get_step
-from triboworkflow.vendored.physics.base.solidstate import get_cell_info
-from triboworkflow.vendored.physics.base.units import Converter
-from triboworkflow.vendored.physics.tribology import potensurf
-from triboworkflow.workflows.interface import figures as figures_module
-from triboworkflow.workflows.interface import pes, plotpes
-from triboworkflow.workflows.interface.match import MatchStep
+from xinterface.cli.analysis_job import run_analysis
+from xinterface.cli.main import main
+from xinterface.cli.run import build_orchestrator, load_run
+from xinterface.core import store
+from xinterface.core.store import PrerequisiteError, StoreError, SystemWriter, read_system
+from xinterface.execution import layout
+from xinterface.execution.jobs import ANALYSIS_FILE, Analysis, write_analysis
+from xinterface.execution.lock import RunLock
+from xinterface.workflows.interface.registry import get_step
+from xinterface.vendored.physics.base.solidstate import get_cell_info
+from xinterface.vendored.physics.base.units import Converter
+from xinterface.vendored.physics.tribology import potensurf
+from xinterface.workflows.interface import figures as figures_module
+from xinterface.workflows.interface import pes, plotpes
+from xinterface.workflows.interface.match import MatchStep
 
 CUCU = 'Cu111_Cu111'
 STEPS = {'plotpes': plotpes.RelaxedPlotPesStep, 'plotpes_scf': plotpes.StaticPlotPesStep}
@@ -57,8 +57,8 @@ def cucu_run(tmp_path, name='run'):
     """The example run with Cu(111) as both slabs, and every step up to the interpolations."""
     run_dir = pes_run(tmp_path, name=name,
                       steps=('match', 'pes', 'pes_scf', 'plotpes', 'plotpes_scf'))
-    edit_config(run_dir, 'file = "slabs/Al111.json"\nid = "Al111"',
-                'file = "slabs/Cu111.json"\nid = "Cu111"')
+    edit_config(run_dir, 'file: slabs/Al111.json\n      id: Al111',
+                'file: slabs/Cu111.json\n      id: Cu111')
     return run_dir
 
 
@@ -539,7 +539,7 @@ def test_done_follows_the_results_of_its_pes(interpolated_copy):
 def test_done_follows_match(interpolated_copy):
     assert all(step().done(interpolated_copy, CUCU) for step in STEPS.values())
     # The slabs are to be matched again with another area, and match was not run again.
-    edit_config(interpolated_copy, 'max_area = 160.0', 'max_area = 150.0')
+    edit_config(interpolated_copy, 'max_area: 160.0', 'max_area: 150.0')
     assert not MatchStep().done(interpolated_copy, CUCU)
     assert not any(step().done(interpolated_copy, CUCU) for step in STEPS.values())
 
@@ -635,7 +635,7 @@ def no_pes_analysis(monkeypatch):
 
 
 def test_the_passes_never_interpolate(pes_copy, fake_slurm, monkeypatch):
-    # Without [execution.analysis], the job of each analysis has the jobscript of [execution].
+    # Without cluster.analysis, the job of each analysis has the jobscript of the calculations.
     calls = count_get_pes(monkeypatch)
     orch = build_orchestrator(pes_copy)
     report = orch.run_pass()
@@ -645,8 +645,8 @@ def test_the_passes_never_interpolate(pes_copy, fake_slurm, monkeypatch):
         group = f'{CUCU}.{name}.1'
         assert orch.entry(CUCU, name)['job'] == group
         assert orch.entry(CUCU, name)['reason'] == f'analysis in a job of its own, group {group}'
-        assert (pes_copy / 'jobs' / group / 'jobscript.sh').read_bytes().startswith(
-            (pes_copy / 'jobscript.sh').read_bytes())
+        assert (pes_copy / 'jobs' / group / 'jobscript.sh').read_text().startswith(
+            load_run(pes_copy).cluster.calculations)
     assert not report.finished and fake_slurm.submitted == 2
     assert calls == [] and figures(pes_copy) == []
 
@@ -708,22 +708,22 @@ def test_analyse_refused_while_the_run_is_held(pes_copy, fake_slurm, monkeypatch
     if holder == 'another host':  # a job of the analysis killed on a node
         lock.write_text(json.dumps({'pid': dead_pid(), 'host': 'node07', 'token': 'aa',
                                     'since': '2026-11-07T10:00:00+01:00',
-                                    'command': 'triboworkflow analyse plotpes'}) + '\n')
+                                    'command': 'xinterface analyse plotpes'}) + '\n')
         context = contextlib.nullcontext()
     else:
-        context = RunLock(pes_copy, 'triboworkflow start')
+        context = RunLock(pes_copy, 'xinterface start')
     with context:
         before = run_files(pes_copy)
         assert cli(pes_copy, 'analyse', 'plotpes') == 1
         after = run_files(pes_copy)
     err = capsys.readouterr().err
     if holder == 'another host':
-        assert ('the run is in use by triboworkflow analyse plotpes (pid ' in err
+        assert ('the run is in use by xinterface analyse plotpes (pid ' in err
                 and 'on node07' in err and f'remove {lock} by hand only after checking that no '
                 'command of the run runs there' in err)
     else:
-        assert 'the run is in use by triboworkflow start (pid ' in err
-        assert 'the orchestrator in the background ends with "triboworkflow stop"' in err
+        assert 'the run is in use by xinterface start (pid ' in err
+        assert 'the orchestrator in the background ends with "xinterface stop"' in err
     assert after == before and calls == []
 
 
@@ -756,7 +756,7 @@ def test_an_analysis_stopped_is_done_again_alone(pes_copy, fake_slurm, monkeypat
     (pes_copy / 'run.lock').write_text(json.dumps(
         {'pid': dead_pid(), 'host': socket.gethostname(), 'token': 'bb',
          'since': '2026-11-07T10:00:00+01:00',
-         'command': 'triboworkflow analyse plotpes_scf'}) + '\n')
+         'command': 'xinterface analyse plotpes_scf'}) + '\n')
     partial = plotpes.partial_path(plotpes.figure_path(sdir(pes_copy), 'plotpes_scf',
                                                        'Cu111-Cu111'))
     partial.write_bytes(PNG_SIGNATURE)
@@ -792,11 +792,9 @@ def test_a_pass_gives_an_analysis_stopped_to_a_job(pes_copy, fake_slurm, monkeyp
 
 def analysis_group(run_dir, name, k=1):
     """The group of the analysis of ``name``, as the orchestrator writes it: its analysis.json."""
-    jobscript = run_dir / 'analysis.sh'
-    jobscript.write_text('#!/bin/bash\n#SBATCH --mem=8G\n')
     group = Analysis(name=f'{CUCU}.{name}.{k}', system=CUCU, step=name, scheduler='slurm',
                      walltime=1800)
-    return write_analysis(run_dir, group, jobscript) / ANALYSIS_FILE
+    return write_analysis(run_dir, group, '#!/bin/bash\n#SBATCH --mem=8G\n') / ANALYSIS_FILE
 
 
 @pytest.mark.parametrize('name', ['plotpes', 'plotpes_scf'])
@@ -804,7 +802,7 @@ def test_the_job_interpolates_while_the_orchestrator_holds_the_run(pes_copy, int
                                                                    monkeypatch, name):
     calls = count_get_pes(monkeypatch)
     path = analysis_group(pes_copy, name)
-    with RunLock(pes_copy, 'triboworkflow start'):  # the orchestrator in the background
+    with RunLock(pes_copy, 'xinterface start'):  # the orchestrator in the background
         outcome = run_analysis(path)
     assert (outcome['result'], outcome['error']) == ('analysed', None)
     assert len(calls) == 2 and figures(pes_copy) == [f'{name}/pes_Cu111-Cu111.png']
@@ -854,10 +852,8 @@ def test_the_job_writes_nothing_when_the_pes_changes(pes_copy, monkeypatch):
 
 
 def with_analysis_job(run_dir):
-    """[execution.analysis] in the settings of the run, with its jobscript."""
-    (run_dir / 'analysis.sh').write_text('#!/bin/bash\n#SBATCH --mem=8G\n')
-    with open(run_dir / 'config.toml', 'a', encoding='utf-8') as f:
-        f.write('\n[execution.analysis]\njobscript = "analysis.sh"\n')
+    """``cluster.analysis``, the jobscript of the analyses, in the settings of the run."""
+    set_jobscript(run_dir, '#!/bin/bash\n#SBATCH --mem=8G\n', 'analysis')
 
 
 def the_node_runs(run_dir, slurm, group, state='COMPLETED'):

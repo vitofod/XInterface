@@ -1,59 +1,55 @@
 # Author: Vito Foderà
 # Created: 2026-10-23
 
-"""Tests of the TOML settings (``triboworkflow.core.settings``).
+"""Tests of the settings (``xinterface.core.settings``).
 
-The examples load, the pw.x keys pass as given, and every validation error
-is reported with the TOML path of the field.
+The examples load, the pw.x keys pass as given, the values taken from other
+files are read, and every validation error is reported with the path of the
+field. The reading of YAML itself is in ``test_yaml_file.py``.
 """
 
 import copy
 import dataclasses
 import re
-import tomllib
 from pathlib import Path
 
 import pytest
 
-from triboworkflow.core.settings import (Settings, SettingsError, load_settings,
-                                         settings_from_dict, validate)
-from triboworkflow.core.settings.schema import (CHARGE_OPERATIONS, CHARGE_SITES, ENGINES,
-                                                INTER_PARAMS_DEFAULTS, INTERFACE_STEPS,
-                                                PPES_SHIFTS, SHEAR_DELTA, SHEAR_MEP, SHEAR_SEED,
-                                                WALLTIME_STEPS, AdhesionParams, AnalysisParams, ChargeParams,
-                                                GenerationParams, InterParams, MlipParams,
-                                                PesScfParams, PpesParams, ShearMepParams,
-                                                ShearParams, key_name)
-from triboworkflow.engines.mlip.registry import ModelType, register_model_type
-from triboworkflow.execution.orchestrator import INTERFACE_GRAPH
-from triboworkflow.vendored.highput.utils.tasktools import read_default_params
-from triboworkflow.vendored.physics.tribology.mep import MEP
+from xinterface.core.settings import (Settings, SettingsError, load_settings,
+                                      settings_from_dict, validate)
+from xinterface.core.settings.schema import (CHARGE_OPERATIONS, CHARGE_SITES, ENGINES,
+                                             INTER_PARAMS_DEFAULTS, INTERFACE_STEPS,
+                                             PPES_SHIFTS, SHEAR_DELTA, SHEAR_MEP, SHEAR_SEED,
+                                             WALLTIME_STEPS, AdhesionParams, ChargeParams,
+                                             GenerationParams, InterParams, KPoints, MlipParams,
+                                             PesScfParams, PpesParams, ShearMepParams,
+                                             ShearParams, Species, key_name)
+from xinterface.core.settings.yaml_file import read_yaml
+from xinterface.engines.mlip.registry import ModelType, register_model_type
+from xinterface.execution.orchestrator import INTERFACE_GRAPH
+from xinterface.vendored.highput.utils.tasktools import read_default_params
+from xinterface.vendored.physics.tribology.mep import MEP
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / 'examples'
 # Defaults of the interface matching, read by the vendored read_default_params.
-MATCHING_DEFAULTS = ROOT / 'triboworkflow' / 'vendored' / 'highput' / 'firetasks' / 'defaults.json'
+MATCHING_DEFAULTS = ROOT / 'xinterface' / 'vendored' / 'highput' / 'firetasks' / 'defaults.json'
 
 DELETE = object()
 
-# A valid [mlip]: the file of the model does not exist here, and the settings do not look for it.
+# A valid section mlip: the file of the model does not exist here, and the settings do not look for it.
 MLIP_PATH = '/models/mace-omat-0-medium.model'
 MLIP = {'type': 'MACE', 'path': MLIP_PATH}
 
 
-def read_example(name):
-    with open(EXAMPLES / name, 'rb') as f:
-        return tomllib.load(f)
-
-
-WORKFLOW = read_example('interface.toml')
-SINGLE = read_example('single_input.toml')
+WORKFLOW = read_yaml(EXAMPLES / 'interface.yaml')
+SINGLE = read_yaml(EXAMPLES / 'single_input.yaml')
 
 
 def edited(base, edits):
     """Copy of ``base`` with ``{'a.b[0].c': value}`` applied (DELETE removes the key).
 
-    Path parts in double quotes are taken whole, e.g. 'namelists.SYSTEM."london_c6(1)"'.
+    Path parts in double quotes are taken whole, e.g. 'qe.system."london_c6(1)"'.
     """
     data = copy.deepcopy(base)
     for path, value in edits.items():
@@ -72,60 +68,128 @@ def edited(base, edits):
 # --- examples -------------------------------------------------------------------
 
 def test_interface_example_complete():
-    settings = load_settings(EXAMPLES / 'interface.toml')
+    settings = load_settings(EXAMPLES / 'interface.yaml')
     settings.require_complete()
-    assert settings.source == EXAMPLES / 'interface.toml'
+    assert settings.source == EXAMPLES / 'interface.yaml' and settings.files_read == []
     assert [slab.id for slab in settings.interface.slabs] == ['Cu111', 'Al111']
-    assert settings.namelists.SYSTEM['ecutwfc'] == 50.0
-    assert settings.namelists.CONTROL['tprnfor'] is True
-    assert [s.label for s in settings.atomic_species] == ['Cu', 'Al']
-    assert settings.k_points.mode == 'kdens'
+    assert settings.qe.system['ecutwfc'] == 50.0
+    assert settings.qe.control['tprnfor'] is True
+    assert settings.atomic_species == [Species('Cu', 63.546, 'Cu.UPF', 0.5),
+                                       Species('Al', 26.982, 'Al.UPF', 0.5)]
+    assert settings.kpoints == KPoints('kdens', kdens=7.5)
     assert settings.engine == 'qe'
 
 
 def test_single_input_template_placeholders():
-    settings = load_settings(EXAMPLES / 'single_input.toml')
-    assert settings.missing_values() == [
-        'atomic_species[0].label', 'atomic_species[0].pseudopotential', 'structure.file',
-        'namelists.SYSTEM.ecutwfc', 'namelists.SYSTEM.ecutrho']
-    with pytest.raises(SettingsError, match='fill in before generating an input: '
-                                            r'atomic_species\[0\].label, '):
+    settings = load_settings(EXAMPLES / 'single_input.yaml')
+    assert settings.missing_values() == ['structure.file', 'pseudos.Fe', 'qe.system.ecutwfc',
+                                         'qe.system.ecutrho']
+    with pytest.raises(SettingsError, match='fill in before generating an input: structure.file, '):
         settings.require_complete()
 
 
+@pytest.mark.parametrize('name', ['ni_ni', 'fe3c_ni'])
+def test_run_examples_follow_the_schema(name):
+    """The two example runs, without reading their slabs: those of fe3c_ni are not distributed."""
+    settings = settings_from_dict(read_yaml(EXAMPLES / name / 'config.yaml'))
+    assert settings.interface.steps and settings.cluster.analysis is not None
+    assert settings.cluster.missing_walltimes(settings.interface.steps) == []
+    assert settings.inactive_sections() == []
+
+
 def test_placeholders_in_namelists():
-    data = edited(WORKFLOW, {'namelists.CONTROL.pseudo_dir': '', 'namelists.SYSTEM.ECUTRHO': 0})
-    assert settings_from_dict(data).missing_values() == [
-        'namelists.CONTROL.pseudo_dir', 'namelists.SYSTEM.ECUTRHO']
+    data = edited(WORKFLOW, {'pseudo_dir': '', 'qe.system.ECUTRHO': 0, 'cluster.analysis': ''})
+    assert settings_from_dict(data).missing_values() == ['pseudo_dir', 'cluster.analysis',
+                                                         'qe.system.ECUTRHO']
 
 
-@pytest.mark.parametrize('line', [
-    'grid = [, , ]',
-    'overrides = [ { atom = 6, 7, 8; if_pos = [0, 0, 0] } ]',
-], ids=['grid', 'override'])
-def test_invalid_toml_of_the_original_template(tmp_path, line):
-    path = tmp_path / 'settings.toml'
-    path.write_text(f'[table]\n{line}\n')
-    with pytest.raises(SettingsError, match=r'settings.toml: invalid TOML: .*line 2'):
+def write_settings(tmp_path, *changes, name='config.yaml'):
+    """The example of the workflow in a file, with ``changes`` ``(old, new)`` of its text."""
+    text = (EXAMPLES / 'interface.yaml').read_text(encoding='utf-8')
+    for old, new in changes:
+        assert old in text
+        text = text.replace(old, new, 1)
+    path = tmp_path / name
+    path.write_text(text, encoding='utf-8')
+    return path
+
+
+def test_file_that_is_not_yaml(tmp_path):
+    path = write_settings(tmp_path, ('  engine: qe', '  engine: [qe'))
+    with pytest.raises(SettingsError, match=r'config.yaml: invalid YAML: line \d+, column \d+: '):
         load_settings(path)
 
 
 def test_missing_file(tmp_path):
     with pytest.raises(SettingsError, match='cannot read the settings'):
-        load_settings(tmp_path / 'missing.toml')
+        load_settings(tmp_path / 'missing.yaml')
 
 
 def test_error_names_the_file(tmp_path):
-    path = tmp_path / 'bad.toml'
-    path.write_text((EXAMPLES / 'interface.toml').read_text().replace('scheduler = "slurm"',
-                                                                       'scheduler = "slurmx"'))
-    with pytest.raises(SettingsError, match=r"bad.toml: execution.scheduler: 'slurmx' is not allowed"):
+    path = write_settings(tmp_path, ('scheduler: slurm', 'scheduler: slurmx'), name='bad.yaml')
+    with pytest.raises(SettingsError, match=r"bad.yaml: cluster.scheduler: 'slurmx' is not allowed"):
         load_settings(path)
 
 
 def test_integers_accepted_for_reals_of_the_schema():
-    settings = settings_from_dict(edited(WORKFLOW, {'atomic_species[0].mass': 63}))
+    settings = settings_from_dict(edited(WORKFLOW, {'masses.Cu': 63}))
     assert isinstance(settings.atomic_species[0].mass, float)
+
+
+# --- pseudo_dir, the species and the bulk moduli ------------------------------------------
+
+@pytest.mark.parametrize('given, expected', [
+    ('/abs/pseudo', '/abs/pseudo'), ('pseudo', '{folder}/pseudo'), ('../pseudo', '{parent}/pseudo'),
+    ('~/pseudo', '/home/user/pseudo'), ('$WORK/pseudo', '/work/pseudo'),
+    ('${WORK}/pseudo', '/work/pseudo'), ('$OTHER/pseudo', '$OTHER/pseudo'),
+])
+def test_pseudo_dir(tmp_path, monkeypatch, given, expected):
+    monkeypatch.setenv('HOME', '/home/user')
+    monkeypatch.setenv('WORK', '/work')
+    monkeypatch.delenv('OTHER', raising=False)
+    path = write_settings(tmp_path, ('pseudo_dir: /path/to/pseudo', f'pseudo_dir: {given}'))
+    assert load_settings(path).pseudo_dir == expected.format(folder=tmp_path, parent=tmp_path.parent)
+
+
+def test_species_in_the_order_of_pseudos():
+    data = edited(WORKFLOW, {'pseudos': {'Al': 'Al.UPF', 'Cu': 'Cu.UPF'}, 'masses': {'Cu': 63.5},
+                             'starting_magnetization': {'Cu': 0.1}})
+    assert settings_from_dict(data).atomic_species == [Species('Al', None, 'Al.UPF', None),
+                                                       Species('Cu', 63.5, 'Cu.UPF', 0.1)]
+
+
+XBULK_RESULTS = """\
+== Equilibrium (Birch-Murnaghan fit) ==
+V0  = 10.9012 A^3
+B0  = {b0} +- 0.42 GPa
+B0' = 4.91 +- 0.03
+"""
+
+
+def test_bulk_modulus_from_the_results_of_xbulk(tmp_path):
+    (tmp_path / 'bulk').mkdir()
+    (tmp_path / 'bulk' / 'Cu_results.txt').write_text(XBULK_RESULTS.format(b0='138.75'))
+    path = write_settings(tmp_path, ('bulk_modulus: 140.0', 'bulk_modulus: bulk/Cu_results.txt'))
+    settings = load_settings(path)
+    assert [slab.bulk_modulus for slab in settings.interface.slabs] == [138.75, 76.0]
+    assert settings.files_read == ['interface.slabs[0].bulk_modulus = 138.75 GPa, read from '
+                                   'bulk/Cu_results.txt']
+
+
+def test_bulk_modulus_that_cannot_be_read(tmp_path):
+    path = write_settings(tmp_path, ('bulk_modulus: 76.0', 'bulk_modulus: Al_results.txt'))
+    with pytest.raises(SettingsError, match=r"interface.slabs\[1\].bulk_modulus: 'Al_results.txt' "
+                                            'is neither a number in GPa nor the results file'):
+        load_settings(path)
+    (tmp_path / 'Al_results.txt').write_text('the fit did not converge\n')
+    with pytest.raises(SettingsError, match=r'slabs\[1\].bulk_modulus: .*Al_results.txt has no line '
+                                            '"B0 = ... GPa"'):
+        load_settings(path)
+    # Without set_bm the bulk moduli are not used, nor read.
+    (tmp_path / 'Al_results.txt').unlink()
+    path = write_settings(tmp_path, ('bulk_modulus: 76.0', 'bulk_modulus: Al_results.txt'),
+                          ('set_bm: true', 'set_bm: false'))
+    assert load_settings(path).files_read == []
 
 
 def test_settings_from_dict_returns_settings():
@@ -151,66 +215,71 @@ def test_validate_after_changes():
 def test_namelists_written_as_given():
     # Grimme-D2 with only vdw_corr works as in pw.x, which uses its defaults;
     # the per-species parameters are written as in a pwi, indexed by species.
-    data = edited(WORKFLOW, {'namelists.SYSTEM.vdw_corr': 'grimme-d2',
-                             'namelists.SYSTEM."london_c6(1)"': 159.927,
-                             'namelists.SYSTEM."london_rvdw(1)"': 3.014,
-                             'namelists.ELECTRONS.mixing_ndim': 12})
-    namelists = settings_from_dict(data).namelists
-    assert namelists.SYSTEM['vdw_corr'] == 'grimme-d2'
-    assert (namelists.SYSTEM['london_c6(1)'], namelists.SYSTEM['london_rvdw(1)']) == (159.927, 3.014)
-    assert 'london_s6' not in namelists.SYSTEM and 'london_rcut' not in namelists.SYSTEM
-    assert namelists.ELECTRONS['mixing_ndim'] == 12
+    data = edited(WORKFLOW, {'qe.system.vdw_corr': 'grimme-d2',
+                             'qe.system."london_c6(1)"': 159.927,
+                             'qe.system."london_rvdw(1)"': 3.014,
+                             'qe.electrons.mixing_ndim': 12})
+    qe = settings_from_dict(data).qe
+    assert qe.system['vdw_corr'] == 'grimme-d2'
+    assert (qe.system['london_c6(1)'], qe.system['london_rvdw(1)']) == (159.927, 3.014)
+    assert 'london_s6' not in qe.system and 'london_rcut' not in qe.system
+    assert qe.electrons['mixing_ndim'] == 12
 
 
 def test_namelist_values_keep_their_type():
-    settings = settings_from_dict(edited(WORKFLOW, {'namelists.SYSTEM.ecutwfc': 50}))
-    assert settings.namelists.SYSTEM['ecutwfc'] == 50 and isinstance(settings.namelists.SYSTEM['ecutwfc'], int)
+    settings = settings_from_dict(edited(WORKFLOW, {'qe.system.ecutwfc': 50}))
+    assert settings.qe.system['ecutwfc'] == 50 and isinstance(settings.qe.system['ecutwfc'], int)
 
 
 def test_namelist_get_ignores_case():
-    settings = settings_from_dict(edited(SINGLE, {'namelists.CONTROL.calculation': DELETE,
-                                                  'namelists.CONTROL.Calculation': 'scf'}))
-    assert settings.namelists.get('CONTROL', 'calculation') == 'scf'
+    settings = settings_from_dict(edited(SINGLE, {'qe.control.calculation': DELETE,
+                                                  'qe.control.Calculation': 'scf'}))
+    assert settings.qe.get('CONTROL', 'calculation') == 'scf'
     assert key_name(' London_C6(2) ') == 'london_c6'
 
 
 # Values that pw.x, the interface matching or the user judge: the settings take them as given.
 ACCEPTED = [
-    ('d2-only', W := WORKFLOW, {'namelists.SYSTEM.vdw_corr': 'grimme-d2'}),
-    ('d2-keys-ignored', W, {'namelists.SYSTEM.london_s6': 0.75, 'namelists.SYSTEM.dftd3_version': 4}),
-    ('d3-threebody-v2', W, {'namelists.SYSTEM.vdw_corr': 'grimme-d3', 'namelists.SYSTEM.dftd3_version': 2,
-                            'namelists.SYSTEM.dftd3_threebody': True}),
-    ('vdw-alias', W, {'namelists.SYSTEM.vdw_corr': 'DFT-D'}),
-    ('c6-negative', W, {'namelists.SYSTEM."london_c6(2)"': -1.0}),
+    ('d2-only', W := WORKFLOW, {'qe.system.vdw_corr': 'grimme-d2'}),
+    ('d2-keys-ignored', W, {'qe.system.london_s6': 0.75, 'qe.system.dftd3_version': 4}),
+    ('d3-threebody-v2', W, {'qe.system.vdw_corr': 'grimme-d3', 'qe.system.dftd3_version': 2,
+                            'qe.system.dftd3_threebody': True}),
+    ('vdw-alias', W, {'qe.system.vdw_corr': 'DFT-D'}),
+    ('c6-negative', W, {'qe.system."london_c6(2)"': -1.0}),
     # Changed by the relaunches: checked, but only what makes no sense is refused.
-    ('nstep-large', W, {'namelists.CONTROL.nstep': 500}),
-    ('nstep-1', W, {'namelists.CONTROL.nstep': 1}),
-    ('mixing-beta-1', W, {'namelists.ELECTRONS.mixing_beta': 1}),
-    ('mixing-beta-small', W, {'namelists.ELECTRONS.mixing_beta': 0.01}),
-    ('smearing', W, {'namelists.SYSTEM.smearing': 'cold'}),
-    ('occupations', W, {'namelists.SYSTEM.occupations': 'fixed'}),
-    ('no-ecut', W, {'namelists.SYSTEM': {}}),
-    ('no-namelists', W, {'namelists': DELETE}),
-    ('typo-in-pw-key', W, {'namelists.SYSTEM.ecutwf': 50.0}),
+    ('nstep-large', W, {'qe.control.nstep': 500}),
+    ('nstep-1', W, {'qe.control.nstep': 1}),
+    ('mixing-beta-1', W, {'qe.electrons.mixing_beta': 1}),
+    ('mixing-beta-small', W, {'qe.electrons.mixing_beta': 0.01}),
+    ('smearing', W, {'qe.system.smearing': 'cold'}),
+    ('occupations', W, {'qe.system.occupations': 'fixed'}),
+    ('no-ecut', W, {'qe.system': {}}),
+    ('no-namelists', W, {'qe': {'version': '7.2'}}),
+    # The settings of XBulk may give it: accepted, and not used.
+    ('namelist-cell', W, {'qe.cell': {'cell_dynamics': 'bfgs'}}),
+    ('typo-in-pw-key', W, {'qe.system.ecutwf': 50.0}),
     # Hubbard is not implemented, but its keys go to pw.x like the others.
-    ('hubbard-keys', W, {'namelists.SYSTEM.lda_plus_u': True, 'namelists.SYSTEM."Hubbard_U(1)"': 4.2,
-                         'namelists.SYSTEM."Hubbard_alpha(1)"': 0.1}),
-    ('alternatives-to-ibrav', W, {'namelists.SYSTEM.space_group': 225,
-                                  'namelists.SYSTEM."starting_ns_eigenvalue(1,1,1)"': 0.0}),
-    ('nspin1-magnetization', W, {'namelists.SYSTEM.nspin': 1}),
-    ('no-magnetization', W, {'atomic_species[1].starting_magnetization': DELETE}),
-    ('magnetization-range', W, {'atomic_species[0].starting_magnetization': 3.0}),
-    ('mass-0', W, {'atomic_species[0].mass': 0.0}),
-    ('label', W, {'atomic_species[0].label': 'Xx12'}),
-    ('grid-with-gamma', W, {'k_points': {'mode': 'gamma', 'grid': [4, 4, 1]}}),
-    ('grid-values', W, {'k_points': {'mode': 'automatic', 'grid': [0, 8, 1], 'offset': [2, 0, 0]}}),
-    ('kdens-0', W, {'k_points.kdens': 0.0}),
+    ('hubbard-keys', W, {'qe.system.lda_plus_u': True, 'qe.system."Hubbard_U(1)"': 4.2,
+                         'qe.system."Hubbard_alpha(1)"': 0.1}),
+    ('alternatives-to-ibrav', W, {'qe.system.space_group': 225,
+                                  'qe.system."starting_ns_eigenvalue(1,1,1)"': 0.0}),
+    ('nspin1-magnetization', W, {'qe.system.nspin': 1}),
+    ('no-magnetization', W, {'starting_magnetization': DELETE}),
+    ('magnetization-range', W, {'starting_magnetization.Cu': 3.0}),
+    ('no-masses', W, {'masses': DELETE}),
+    ('mass-0', W, {'masses.Cu': 0.0}),
+    ('label', W, {'pseudos.Xx12': 'Xx.UPF'}),
+    ('no-pseudo-dir', W, {'pseudo_dir': DELETE}),
+    ('grid-values', W, {'kpoints': '0 8 1 2 0 0'}),
+    ('kdens-0', W, {'kpoints.kdens': 0.0}),
+    ('kpoints-of-the-slabs', W, {'interface.slabs[0].kpoints': '8 8 1',
+                                 'interface.slabs[1].kpoints': 'gamma'}),
     ('vectors-with-file', S := SINGLE, {'structure.cell.vectors': [[1, 0, 0], [0, 1, 0], [1, 1, 0]]}),
     ('frame', S, {'structure.frame': -1}),
     ('if-pos-values', S, {'structure.constraints.default_if_pos': [2, 1, 1]}),
     ('override-repeated', S, {'structure.constraints.overrides': [{'atoms': [2, 2], 'if_pos': [0, 0, 0]}]}),
     ('generation-in-workflow', W, {'generation': {}}),
-    ('wfcdir-inside', W, {'namelists.CONTROL.wfcdir': 'WFC/node'}),
+    ('wfcdir-inside', W, {'qe.control.wfcdir': 'WFC/node'}),
     ('bulk-modulus-unused', W, {'interface.set_bm': False}),
     ('weights-with-set-bm', W, {'interface.inter_params.strain_weight_1': 1.0}),
     ('inter-params-values', W, {'interface.inter_params.max_area': 0.0,
@@ -223,7 +292,7 @@ ACCEPTED = [
     ('match-only-without-qe', W, {'qe': DELETE, 'interface.steps': ['match', 'shear']}),
     ('single-without-qe', S, {'qe': DELETE}),
     ('single-without-version', S, {'qe.version': DELETE}),
-    # [mlip]: the model file is not looked at, and the keys that depend on the backend
+    # mlip: the model file is not looked at, and the keys that depend on the backend
     # (default_dtype with ASE) are checked when a step chooses it.
     ('mlip', W, {'mlip': MLIP}),
     ('mlip-dp', W, {'mlip': {'type': 'DP', 'path': '/models/dp.pb'}}),
@@ -246,15 +315,19 @@ def test_accepted_as_given(base, edits):
 
 @pytest.mark.parametrize('edits, notes', [
     ({}, []),
-    ({'namelists.CONTROL.nstep': 250, 'namelists.ELECTRONS.mixing_beta': 0.1}, []),
-    ({'namelists.CONTROL.nstep': 251}, [
-        'namelists.CONTROL.nstep = 251 is above 250: the recommended value is 150; the '
+    ({'qe.control.nstep': 250, 'qe.electrons.mixing_beta': 0.1}, []),
+    ({'kpoints': '4 4 1'}, []),
+    ({'kpoints': '4 4 2 1 1 0'}, [
+        'kpoints = 4 4 2: 2 divisions along z, where the cell of an interface has vacuum; 1 is '
+        'enough (the kpoints of XBulk and XSurf are those of the bulk)']),
+    ({'qe.control.nstep': 251}, [
+        'qe.control.nstep = 251 is above 250: the recommended value is 150; the '
         'relaunches never lower it']),
-    ({'namelists.ELECTRONS.mixing_beta': 0.05}, [
-        'namelists.ELECTRONS.mixing_beta = 0.05 is below 0.1: the recommended value is 0.4; the '
+    ({'qe.electrons.mixing_beta': 0.05}, [
+        'qe.electrons.mixing_beta = 0.05 is below 0.1: the recommended value is 0.4; the '
         'relaunches never raise it']),
 ])
-def test_advice_on_the_values_changed_by_the_relaunches(edits, notes, caplog):
+def test_advice_on_the_values(edits, notes, caplog):
     caplog.set_level('WARNING')
     settings_from_dict(edited(WORKFLOW, edits))
     assert [record.getMessage() for record in caplog.records] == notes
@@ -302,12 +375,17 @@ def test_mlip_kwargs_are_kept_as_written():
 
 
 def test_mlip_from_a_file(tmp_path):
-    table = ('\n[mlip]\ntype = "MACE_MP"\npath = "/models/mace-omat-0-medium.model"\n'
-             'version = "0.3.14"\nfmax = 0.02\nmaxsteps = 300\n'
-             'kwargs = { default_dtype = "float64", head = "Omat24", enable_cueq = true }\n')
-    file = tmp_path / 'settings.toml'
-    file.write_text((EXAMPLES / 'interface.toml').read_text(encoding='utf-8') + table, encoding='utf-8')
-    assert load_settings(file).mlip == MlipParams(
+    path = write_settings(tmp_path, ('\ncluster:\n', '''
+mlip:
+  type: MACE_MP
+  path: /models/mace-omat-0-medium.model
+  version: 0.3.14
+  fmax: 2e-2
+  maxsteps: 300
+  kwargs: {default_dtype: float64, head: Omat24, enable_cueq: true}
+cluster:
+'''))
+    assert load_settings(path).mlip == MlipParams(
         type='MACE_MP', path='/models/mace-omat-0-medium.model', version='0.3.14', fmax=0.02,
         maxsteps=300, kwargs={'default_dtype': 'float64', 'head': 'Omat24', 'enable_cueq': True})
 
@@ -321,22 +399,32 @@ def test_mlip_type_registered_later_is_valid(mlip_types_restored):
     assert settings_from_dict(data).mlip.type == 'GRACE'
 
 
-def test_mlip_table_with_qe_engine():
-    # With qe the table is checked but not used: the calculations run pw.x.
+def test_mlip_section_with_qe_engine():
+    # With qe the section is checked but not used: the calculations run pw.x.
     assert ENGINES == ('qe', 'mlip-torchsim')
     settings = settings_from_dict(edited(WORKFLOW, {'mlip': MLIP}))
     assert settings.engine == 'qe'
     assert settings.inactive_sections() == ['mlip']
 
 
-@pytest.mark.parametrize('k_points', [
-    {'mode': 'gamma'},
-    {'mode': 'automatic', 'grid': [8, 8, 1], 'offset': [1, 1, 0]},
-    {'mode': 'kdens', 'kdens': 4.0, 'gamma_for_unshifted_1x1x1': False},
+GRID = KPoints('automatic', [6, 6, 1], [0, 0, 0])
+
+
+@pytest.mark.parametrize('given, expected', [
+    ({'kdens': 3}, KPoints('kdens', kdens=3.0)),
+    ({'kdens': 4.0, 'gamma_for_unshifted_1x1x1': False},
+     KPoints('kdens', kdens=4.0, gamma_for_unshifted_1x1x1=False)),
+    ('6 6 1 0 0 0', GRID), ('6 6 1', GRID), ([6, 6, 1], GRID), ([6, 6, 1, 0, 0, 0], GRID),
+    ({'grid': '6 6 1'}, GRID),
+    ('4 4 1 1 1 0', KPoints('automatic', [4, 4, 1], [1, 1, 0])),
+    ({'grid': [1, 1, 1], 'gamma_for_unshifted_1x1x1': False},
+     KPoints('automatic', [1, 1, 1], [0, 0, 0], gamma_for_unshifted_1x1x1=False)),
+    ('gamma', KPoints('gamma')), ('auto', KPoints('auto')),
 ])
-def test_k_points_modes(k_points):
-    settings = settings_from_dict(edited(WORKFLOW, {'k_points': k_points}))
-    assert settings.k_points.mode == k_points['mode']
+def test_forms_of_kpoints(given, expected):
+    data = edited(WORKFLOW, {'kpoints': given})
+    assert settings_from_dict(data).kpoints == expected
+    assert data['kpoints'] == given  # the data are not changed
 
 
 def test_strain_weights_without_bulk_moduli():
@@ -349,17 +437,17 @@ def test_strain_weights_without_bulk_moduli():
 
 
 def test_max_seconds_margin_default():
-    settings = settings_from_dict(edited(WORKFLOW, {'execution.max_seconds_margin': DELETE}))
-    assert settings.execution.max_seconds_margin == 600
+    settings = settings_from_dict(edited(WORKFLOW, {'cluster.max_seconds_margin': DELETE}))
+    assert settings.cluster.max_seconds_margin == 600
 
 
 def test_walltime_of_each_step():
-    execution = settings_from_dict(edited(WORKFLOW, {
-        'execution.pes.walltime': '48:00:00', 'execution.shear': DELETE})).execution
-    assert execution.walltime_of('pes') == 48 * 3600
-    assert execution.walltime_of('plotpes') == 1800
-    assert execution.walltime_given('shear') is None
-    assert execution.walltime_of('shear') == 24 * 3600  # DEFAULT_WALLTIME
+    cluster = settings_from_dict(edited(WORKFLOW, {
+        'cluster.steps.pes.walltime': '48:00:00', 'cluster.steps.shear': DELETE})).cluster
+    assert cluster.walltime_of('pes') == 48 * 3600
+    assert cluster.walltime_of('plotpes') == 1800
+    assert cluster.walltime_given('shear') is None
+    assert cluster.walltime_of('shear') == 24 * 3600  # DEFAULT_WALLTIME
 
 
 @pytest.mark.parametrize('walltime, cap, hours', [
@@ -368,76 +456,69 @@ def test_walltime_of_each_step():
     ('30:00:00', '24:00:00', [30, 30, 30, 30]),
 ])
 def test_walltimes_of_consecutive_time_limit_relaunches(walltime, cap, hours):
-    edits = {'execution.pes.walltime': walltime}
+    edits = {'cluster.steps.pes.walltime': walltime}
     if cap is not None:
-        edits['execution.max_walltime'] = cap
-    execution = settings_from_dict(edited(WORKFLOW, edits)).execution
-    assert [execution.relaunch_walltime('pes', n) for n in range(4)] == [h * 3600 for h in hours]
+        edits['cluster.max_walltime'] = cap
+    cluster = settings_from_dict(edited(WORKFLOW, edits)).cluster
+    assert [cluster.relaunch_walltime('pes', n) for n in range(4)] == [h * 3600 for h in hours]
 
 
 def test_walltime_missing_only_for_the_steps_that_submit_jobs():
-    walltimes = {f'execution.{step}': DELETE for step in WALLTIME_STEPS}
-    execution = settings_from_dict(edited(WORKFLOW, walltimes)).execution
-    assert execution.missing_walltimes(['match', 'pes', 'charge', 'plotpes']) == \
+    walltimes = {f'cluster.steps.{step}': DELETE for step in WALLTIME_STEPS}
+    cluster = settings_from_dict(edited(WORKFLOW, walltimes)).cluster
+    assert cluster.missing_walltimes(['match', 'pes', 'charge', 'plotpes']) == \
         ['pes', 'charge', 'match', 'plotpes']
-    assert settings_from_dict(WORKFLOW).execution.missing_walltimes(INTERFACE_STEPS) == []
+    assert settings_from_dict(WORKFLOW).cluster.missing_walltimes(INTERFACE_STEPS) == []
     # The walltime of a step not run has no effect.
     assert settings_from_dict(edited(WORKFLOW, walltimes | {
-        'execution.charge': {'walltime': '01:00:00'}})).execution.missing_walltimes(['pes']) == \
+        'cluster.steps.charge': {'walltime': '01:00:00'}})).cluster.missing_walltimes(['pes']) == \
         ['pes']
 
 
 def test_the_margin_is_checked_against_the_steps_run_only():
     # A walltime below the margin for a step that the run does not ask for has no effect.
     steps = {'interface.steps': ['match', 'pes']}
-    settings = settings_from_dict(edited(WORKFLOW, steps | {'execution.ppes.walltime': '00:05:00'}))
-    assert settings.execution.walltime_of('ppes') == 300
+    settings = settings_from_dict(edited(WORKFLOW, steps | {'cluster.steps.ppes.walltime': '00:05:00'}))
+    assert settings.cluster.walltime_of('ppes') == 300
     # For a step that the run asks for, it is an error, as before.
     with pytest.raises(SettingsError) as error:
-        settings_from_dict(edited(WORKFLOW, steps | {'execution.pes.walltime': '00:05:00'}))
-    assert error.value.path == 'execution.max_seconds_margin'
+        settings_from_dict(edited(WORKFLOW, steps | {'cluster.steps.pes.walltime': '00:05:00'}))
+    assert error.value.path == 'cluster.max_seconds_margin'
     assert 'must be < the walltime of pes (300 s), got 600' in error.value.message
 
 
 def test_groups_of_each_step():
-    execution = settings_from_dict(edited(WORKFLOW, {
-        'execution.groups': 10, 'execution.pes.groups': 6,
-        'execution.charge.groups': 1})).execution
-    assert [execution.groups_of(step) for step in ('pes', 'ppes', 'charge', 'shear')] == \
+    cluster = settings_from_dict(edited(WORKFLOW, {
+        'cluster.groups': 10, 'cluster.steps.pes.groups': 6,
+        'cluster.steps.charge.groups': 1})).cluster
+    assert [cluster.groups_of(step) for step in ('pes', 'ppes', 'charge', 'shear')] == \
         [6, 10, 1, 10]
-    # --groups holds for every step; an answer in a terminal only replaces [execution].groups.
-    given = execution.with_groups(3, override=True)
+    # --groups holds for every step; an answer in a terminal only replaces cluster.groups.
+    given = cluster.with_groups(3, override=True)
     assert [given.groups_of(step) for step in ('pes', 'ppes', 'charge')] == [3, 3, 3]
-    answer = execution.with_groups(3, override=False)
+    answer = cluster.with_groups(3, override=False)
     assert [answer.groups_of(step) for step in ('pes', 'ppes', 'charge')] == [6, 3, 1]
-    assert execution.groups_of('pes') == 6  # the settings are not changed
-    unset = settings_from_dict(edited(WORKFLOW, {'execution.groups': DELETE})).execution
+    assert cluster.groups_of('pes') == 6  # the settings are not changed
+    unset = settings_from_dict(edited(WORKFLOW, {'cluster.groups': DELETE})).cluster
     assert unset.groups_of('ppes') is None
 
 
 def test_job_report_wait_default():
-    settings = settings_from_dict(edited(WORKFLOW, {'execution.job_report_wait': DELETE}))
-    assert settings.execution.job_report_wait == 3600
+    settings = settings_from_dict(edited(WORKFLOW, {'cluster.job_report_wait': DELETE}))
+    assert settings.cluster.job_report_wait == 3600
 
 
 def test_pp_command_is_optional():
-    assert settings_from_dict(WORKFLOW).execution.pp_command is None
-    settings = settings_from_dict(edited(WORKFLOW, {'execution.pp_command': 'srun pp.x'}))
-    assert settings.execution.pp_command == 'srun pp.x'
+    assert settings_from_dict(WORKFLOW).cluster.pp_command is None
+    settings = settings_from_dict(edited(WORKFLOW, {'cluster.pp_command': 'srun pp.x'}))
+    assert settings.cluster.pp_command == 'srun pp.x'
 
 
-def test_analysis_job_is_optional():
-    # Without [execution.analysis] the costly analyses are left to the user.
-    assert settings_from_dict(WORKFLOW).execution.analysis is None
-    settings = settings_from_dict(edited(WORKFLOW, {'execution.analysis.jobscript': 'analysis.sh'}))
-    assert settings.execution.analysis == AnalysisParams(jobscript='analysis.sh')
-
-
-def test_analysis_jobscript_placeholder():
-    # As the jobscript of [execution], an empty one is a placeholder.
-    data = edited(WORKFLOW, {'execution.analysis.jobscript': ''})
-    assert settings_from_dict(data).missing_values() == ['execution.analysis.jobscript']
-
+def test_jobscript_of_the_analyses_is_optional():
+    cluster = settings_from_dict(WORKFLOW).cluster
+    assert set(cluster.jobscripts()) == {'cluster.calculations', 'cluster.analysis'}
+    cluster = settings_from_dict(edited(WORKFLOW, {'cluster.analysis': DELETE})).cluster
+    assert cluster.analysis is None and list(cluster.jobscripts()) == ['cluster.calculations']
 
 
 # --- steps and groups ---------------------------------------------------------------
@@ -509,21 +590,15 @@ def test_adhesion_combinations_allowed(edits, expected):
 
 
 def test_options_of_the_submission_and_most_jobs():
-    execution = settings_from_dict(edited(WORKFLOW, {
-        'execution.max_jobs': 4,
-        'execution.pes': {'walltime': '12:00:00', 'submit_options': ['--qos=dbg']},
-        'execution.analysis': {'submit_options': ['--gres=gpu:1', '--mem=0']},
-        'execution.shear': {'submit_options': ['--qos=dbg']}})).execution
-    assert execution.max_jobs == 4 and execution.analysis.jobscript is None
-    assert execution.options_of('pes') == ['--qos=dbg']
-    assert execution.options_of('adhesion') == []
-    # An analysis: the options of all the analyses, then those of its step.
-    assert execution.options_of('plotpes') == ['--gres=gpu:1', '--mem=0']
-    assert execution.options_of('shear') == ['--gres=gpu:1', '--mem=0', '--qos=dbg']
-    # The matching too runs in a job of its own, with the options of the analyses.
-    assert execution.options_of('match') == ['--gres=gpu:1', '--mem=0']
+    cluster = settings_from_dict(edited(WORKFLOW, {
+        'cluster.max_jobs': 4,
+        'cluster.steps.pes': {'walltime': '12:00:00', 'submit_options': ['--qos=dbg', '--mem=0']},
+        'cluster.steps.shear': {'submit_options': ['--qos=dbg']}})).cluster
+    assert cluster.max_jobs == 4
+    assert cluster.options_of('pes') == ['--qos=dbg', '--mem=0']
+    assert cluster.options_of('shear') == ['--qos=dbg'] and cluster.options_of('match') == []
     # Not given: no option, no limit.
-    default = settings_from_dict(WORKFLOW).execution
+    default = settings_from_dict(WORKFLOW).cluster
     assert default.max_jobs is None and default.options_of('pes') == []
 
 
@@ -537,7 +612,7 @@ def test_ppes_defaults_are_the_command_line_of_the_original_workflow():
     assert settings_from_dict(WORKFLOW).interface.ppes == default
     settings = settings_from_dict(edited(WORKFLOW, {'interface.ppes': DELETE}))
     assert settings.interface.ppes == default
-    # The defaults of a table are not shared between the runs.
+    # The defaults of a section are not shared between the runs.
     assert PpesParams().shifts == default.shifts
     assert PpesParams().shifts is not PpesParams().shifts
 
@@ -556,7 +631,7 @@ def test_ppes_choices_allowed(edits, expected):
     assert all(type(shift) is float for shift in ppes.shifts)
 
 
-def test_ppes_does_not_change_the_other_tables():
+def test_ppes_does_not_change_the_other_sections():
     settings = settings_from_dict(edited(WORKFLOW, {'interface.ppes.fit': 'uber'}))
     reference = settings_from_dict(WORKFLOW)
     assert settings.interface.adhesion == reference.interface.adhesion
@@ -572,7 +647,7 @@ def test_charge_defaults_are_the_command_line_of_the_original_workflow():
     assert settings_from_dict(WORKFLOW).interface.charge == default
     settings = settings_from_dict(edited(WORKFLOW, {'interface.charge': DELETE}))
     assert settings.interface.charge == default
-    # The defaults of a table are not shared between the runs.
+    # The defaults of a section are not shared between the runs.
     assert ChargeParams().operations == ['-', '-']
     assert ChargeParams().operations is not ChargeParams().operations
 
@@ -588,7 +663,7 @@ def test_charge_choices_allowed(edits, expected):
     assert settings_from_dict(edited(WORKFLOW, edits)).interface.charge == expected
 
 
-def test_charge_does_not_change_the_other_tables():
+def test_charge_does_not_change_the_other_sections():
     settings = settings_from_dict(edited(WORKFLOW, {'interface.charge.site': 'max_site'}))
     reference = settings_from_dict(WORKFLOW)
     assert settings.interface.adhesion == reference.interface.adhesion
@@ -611,7 +686,7 @@ def test_shear_defaults_are_the_values_that_the_original_workflow_used():
     assert settings_from_dict(WORKFLOW).interface.shear == default
     settings = settings_from_dict(edited(WORKFLOW, {'interface.shear': DELETE}))
     assert settings.interface.shear == default
-    # The defaults of a table are not shared between the runs.
+    # The defaults of a section are not shared between the runs.
     assert ShearParams().mep.extent == [1.5, 1.5]
     assert ShearParams().mep.extent is not ShearParams().mep.extent
     assert ShearParams().mep is not ShearParams().mep
@@ -650,15 +725,15 @@ def test_shear_choices_allowed(edits, expected):
 
 
 def test_the_two_deltas_of_the_shear_are_told_apart():
-    # [interface.shear] delta is the step of the derivative of the shear strength; the delta of
-    # the MEP, in [interface.shear.mep], the step of the derivative inside the string method.
+    # interface.shear.delta is the step of the derivative of the shear strength; the delta of
+    # the MEP, in interface.shear.mep, the step of the derivative inside the string method.
     settings = settings_from_dict(edited(WORKFLOW, {'interface.shear.delta': 0.5}))
     assert (settings.interface.shear.delta, settings.interface.shear.mep.delta) == (0.5, 1e-4)
     settings = settings_from_dict(edited(WORKFLOW, {'interface.shear.mep.delta': 0.5}))
     assert (settings.interface.shear.delta, settings.interface.shear.mep.delta) == (0.01, 0.5)
 
 
-def test_shear_does_not_change_the_other_tables():
+def test_shear_does_not_change_the_other_sections():
     settings = settings_from_dict(edited(WORKFLOW, {'interface.shear.seed': 3}))
     reference = settings_from_dict(WORKFLOW)
     assert settings.interface.adhesion == reference.interface.adhesion
@@ -668,12 +743,12 @@ def test_shear_does_not_change_the_other_tables():
 
 
 def test_groups_optional():
-    assert settings_from_dict(edited(WORKFLOW, {'execution.groups': DELETE})).execution.groups is None
+    assert settings_from_dict(edited(WORKFLOW, {'cluster.groups': DELETE})).cluster.groups is None
 
 
 def test_groups_positive_when_given():
-    with pytest.raises(SettingsError, match=r'execution\.groups'):
-        settings_from_dict(edited(WORKFLOW, {'execution.groups': 0}))
+    with pytest.raises(SettingsError, match=r'cluster\.groups'):
+        settings_from_dict(edited(WORKFLOW, {'cluster.groups': 0}))
 
 
 # --- inter_params of the interface matching -----------------------------------------
@@ -714,33 +789,47 @@ def test_inter_params_of_the_example():
 
 # --- errors -------------------------------------------------------------------------
 
-CONTROL, SYSTEM = 'namelists.CONTROL', 'namelists.SYSTEM'
+CONTROL, SYSTEM = 'qe.control', 'qe.system'
 
 ERRORS = [
-    # loader: the removed version number, unknown keys, types
-    ('version-removed', W, {'schema_version': 1}, 'schema_version',
-     'unknown key (the settings have no version number: remove this line)'),
-    ('unknown-top', W, {'cluster': {}}, 'cluster', 'unknown key (allowed keys: atomic_species, '),
-    ('unknown-in-list', W, {'atomic_species[1].colour': 'red'}, 'atomic_species[1].colour',
-     'allowed keys: label, mass, pseudopotential, starting_magnetization'),
+    # loader: unknown keys, the keys of XBulk and XSurf, types
+    ('unknown-top', W, {'colour': 'red'}, 'colour', 'unknown key (allowed keys: interface, '),
+    ('unknown-in-list', W, {'interface.slabs[1].colour': 'red'}, 'interface.slabs[1].colour',
+     'allowed keys: file, id, miller, '),
     ('unknown-nested', S, {'structure.cell.size': 3}, 'structure.cell.size', 'allowed keys: source, '),
-    ('unknown-namelist', W, {'namelists.CELL': {'cell_dynamics': 'bfgs'}}, 'namelists.CELL',
-     'allowed keys: CONTROL, SYSTEM, ELECTRONS, IONS'),
-    ('c6-in-species', W, {'atomic_species[0].london_c6': 1.0}, 'atomic_species[0].london_c6',
-     'write "london_c6(i)" in [namelists.SYSTEM]'),
-    ('rvdw-in-species', W, {'atomic_species[0].london_rvdw': 1.0}, 'atomic_species[0].london_rvdw',
-     'write "london_rvdw(i)" in [namelists.SYSTEM]'),
-    ('str-for-float', W, {'atomic_species[0].mass': '63.5'}, 'atomic_species[0].mass',
-     "'63.5' is not a mass: give a number in amu or \"auto\""),
-    ('bool-for-int', W, {'execution.groups': True}, 'execution.groups', 'expected int, got True'),
-    ('bool-for-float', W, {'k_points.kdens': True}, 'k_points.kdens', 'expected float, got True'),
+    ('unknown-namelist', W, {'qe.phonon': {'tr2_ph': 1e-12}}, 'qe.phonon',
+     'allowed keys: version, control, system, electrons, ions, cell'),
+    ('c6-outside-the-namelists', W, {'london_c6': {'Cu': 1.0}}, 'london_c6',
+     'write london_c6(i) in qe.system, i = position of the species in pseudos'),
+    ('rvdw-outside-the-namelists', W, {'london_rvdw': {'Cu': 1.0}}, 'london_rvdw',
+     'write london_rvdw(i) in qe.system'),
+    *[(f'{key}-of-xbulk', W, {key: value}, key, hint) for key, value, hint in (
+        ('ecutwfc', 60, 'write it in qe.system'), ('ecutrho', 480, 'write it in qe.system'),
+        ('dual', 8, 'write ecutwfc and ecutrho in qe.system'),
+        ('spin', True, 'write nspin in qe.system, and starting_magnetization'))],
+    ('cluster-as-in-xbulk', W, {'cluster': '#!/bin/bash\nmpirun pw.x -in scf.in\n'}, 'cluster',
+     'cluster is a section here: the text of the jobscript goes in cluster.calculations, without '
+     'the line that runs pw.x'),
+    ('str-for-float', W, {'masses.Cu': '63.5'}, 'masses.Cu', "expected float, got '63.5'"),
+    ('bool-for-int', W, {'cluster.groups': True}, 'cluster.groups', 'expected int, got True'),
+    ('bool-for-float', W, {'kpoints.kdens': True}, 'kpoints.kdens', 'expected float, got True'),
     ('bool-in-list', S, {'structure.constraints.default_if_pos': [True, True, False]},
-     'structure.constraints.default_if_pos', 'expected int'),
+     'structure.constraints.default_if_pos[0]', 'expected int, got True'),
     ('str-for-bool', W, {'interface.set_bm': 'yes'}, 'interface.set_bm', "expected bool, got 'yes'"),
-    ('scalar-for-table', W, {'namelists': 5}, 'namelists', 'expected a table, got 5'),
-    ('scalar-for-namelist', W, {f'{CONTROL}': 5}, CONTROL, 'expected a table, got 5'),
-    ('missing-key', W, {'atomic_species[0].mass': DELETE}, 'atomic_species.mass', 'required key missing'),
-    ('missing-table', W, {'k_points': DELETE}, 'k_points', 'required by pw.x'),
+    ('scalar-for-section', W, {'qe': 5}, 'qe', 'expected a section, got 5'),
+    ('scalar-for-namelist', W, {f'{CONTROL}': 5}, CONTROL, 'expected a section, got 5'),
+    ('scalar-for-list', W, {'interface.steps': 'match'}, 'interface.steps',
+     "expected a list of str, got 'match'"),
+    ('section-for-list', W, {'interface.steps': {'match': True}}, 'interface.steps',
+     "expected a list of str, got {'match': True}"),
+    ('one-slab-for-list', W, {'interface.slabs': {'file': 'a.pwi'}}, 'interface.slabs',
+     "expected a list of sections, got {'file': 'a.pwi'}"),
+    ('one-of-two-types', W, {'interface.slabs[0].bulk_modulus': [130]},
+     'interface.slabs[0].bulk_modulus', 'expected float | str | None, got [130]'),
+    ('list-in-list', S, {'structure.cell.vectors': [[1, 0, 'a']]}, 'structure.cell.vectors[0][2]',
+     "expected float, got 'a'"),
+    ('missing-key', W, {'interface.slabs': DELETE}, 'interface.slabs', 'required key missing'),
+    ('missing-section', W, {'kpoints': DELETE}, 'kpoints', 'required by pw.x'),
     # namelists
     ('array-value', W, {f'{SYSTEM}.london_c6': [1.0, 2.0]}, f'{SYSTEM}.london_c6', 'one key per element'),
     ('table-value', W, {f'{SYSTEM}.hubbard': {'u': 1.0}}, f'{SYSTEM}.hubbard', 'one key per element'),
@@ -750,31 +839,34 @@ ERRORS = [
     ('cell-a', W, {f'{SYSTEM}.A': 3.6}, f'{SYSTEM}.A', 'ibrav = 0 always'),
     ('cell-cosab', W, {f'{SYSTEM}.cosAB': 0.5}, f'{SYSTEM}.cosAB', 'ibrav = 0 always'),
     ('nat', W, {f'{SYSTEM}.nat': 4}, f'{SYSTEM}.nat', 'set by the generator from the structure'),
-    ('ntyp', W, {f'{SYSTEM}.ntyp': 2}, f'{SYSTEM}.ntyp', 'from [[atomic_species]]'),
+    ('ntyp', W, {f'{SYSTEM}.ntyp': 2}, f'{SYSTEM}.ntyp', 'set by the generator from pseudos'),
     ('magnetization-in-system', W, {f'{SYSTEM}."starting_magnetization(1)"': 0.5},
-     f'{SYSTEM}.starting_magnetization(1)', 'for each species in [[atomic_species]]'),
+     f'{SYSTEM}.starting_magnetization(1)', 'for each species in starting_magnetization, outside qe'),
+    ('pseudo-dir-in-control', W, {f'{CONTROL}.pseudo_dir': '/pseudo'}, f'{CONTROL}.pseudo_dir',
+     'give pseudo_dir outside qe, at the start of the line, as in XBulk and XSurf'),
     ('calculation', S, {f'{CONTROL}.calculation': 'vc-relax'}, f'{CONTROL}.calculation',
      "'vc-relax' is not allowed; allowed values: 'scf', 'relax'"),
     *[(f'nstep-{value!r}', W, {f'{CONTROL}.nstep': value}, f'{CONTROL}.nstep',
        f'an integer >= 1 is required, got {value!r}') for value in (0, -50, 150.0, '150', True)],
     ('nstep-case', W, {f'{CONTROL}.nstep': DELETE, f'{CONTROL}.NSTEP': 0}, f'{CONTROL}.NSTEP',
      'an integer >= 1 is required'),
-    *[(f'mixing-beta-{value!r}', W, {'namelists.ELECTRONS.mixing_beta': value},
-       'namelists.ELECTRONS.mixing_beta', f'a number in (0, 1] is required, got {value!r}')
+    *[(f'mixing-beta-{value!r}', W, {'qe.electrons.mixing_beta': value},
+       'qe.electrons.mixing_beta', f'a number in (0, 1] is required, got {value!r}')
       for value in (0, 0.0, -0.3, 1.5, 2.0, '0.4', False)],
     *[(f'wfcdir-{value!r}', W, {f'{CONTROL}.wfcdir': value}, f'{CONTROL}.wfcdir',
        'a relative directory inside the calculation directory is required')
       for value in ('/scratch/local', '.', './', '../shared', 'WFC/../..', 'C:\\tmp', 1)],
     # whole file
-    ('both-modes', W, {'structure': {'file': 'a.xyz'}}, '', 'give either [structure]'),
-    ('no-mode', W, {'interface': DELETE}, '', 'give either [structure]'),
+    ('both-modes', W, {'structure': {'file': 'a.xyz'}}, '', 'give either structure'),
+    ('no-mode', W, {'interface': DELETE}, '', 'give either structure'),
     *[(f'workflow-{name}', W, {f'{CONTROL}.{name}': value}, f'{CONTROL}.{name}', 'not allowed in a workflow')
       for name, value in (('calculation', 'scf'), ('title', 'x'), ('prefix', 'x'),
                           ('restart_mode', 'from_scratch'), ('outdir', 'OUT'), ('PREFIX', 'x'))],
-    ('no-species', W, {'atomic_species': []}, 'atomic_species', 'at least one species'),
-    ('same-label', W, {'atomic_species[1].label': 'Cu'}, 'atomic_species[1].label',
-     "'Cu' is already atomic_species[0]"),
-    # [structure]
+    ('no-species', W, {'pseudos': DELETE}, 'pseudos', 'at least one species'),
+    ('mass-of-no-species', W, {'masses.Ni': 58.693}, 'masses.Ni', 'no such species in pseudos: Cu, Al'),
+    ('magnetization-of-no-species', W, {'starting_magnetization.Ni': 0.5}, 'starting_magnetization.Ni',
+     'no such species in pseudos: Cu, Al'),
+    # structure
     ('cell-source', S, {'structure.cell.source': 'auto'}, 'structure.cell.source', "'auto' is not allowed"),
     ('cell-units', S, {'structure.cell.units': 'bohr'}, 'structure.cell.units', "'bohr' is not allowed"),
     ('cell-vectors-shape', S, {'structure.cell.source': 'config', 'structure.cell.vectors': [[1, 0, 0]]},
@@ -796,88 +888,106 @@ ERRORS = [
      'only true'),
     ('species-labels', S, {'structure.preserve_species_labels': False},
      'structure.preserve_species_labels', 'only true'),
-    # [k_points]
-    ('k-mode', W, {'k_points': {'mode': 'tpiba'}}, 'k_points.mode', "'tpiba' is not allowed"),
-    ('k-grid-missing', W, {'k_points': {'mode': 'automatic', 'offset': [0, 0, 0]}}, 'k_points.grid',
-     "required with mode = 'automatic'"),
-    ('k-grid-length', W, {'k_points': {'mode': 'automatic', 'grid': [8, 8], 'offset': [0, 0, 0]}},
-     'k_points.grid', 'three values'),
-    ('k-offset-missing', W, {'k_points': {'mode': 'automatic', 'grid': [8, 8, 1]}}, 'k_points.offset',
-     "required with mode = 'automatic'"),
-    ('k-offset-length', W, {'k_points': {'mode': 'automatic', 'grid': [8, 8, 1], 'offset': [0]}},
-     'k_points.offset', 'three values'),
-    ('k-kdens-missing', W, {'k_points': {'mode': 'kdens'}}, 'k_points.kdens', "required with mode = 'kdens'"),
-    # [generation]
+    # kpoints
+    *[(f'kpoints-{value!r}', W, {'kpoints': value}, 'kpoints',
+       'give auto, a density as {kdens: 3}, or a grid as 6 6 1 0 0 0: three divisions and three '
+       f'shifts (0 0 0 if left out); got {value!r}')
+      for value in ('6 6', '6 6 1 0', 'tpiba', 3, [6, 6, 1.5], {'mode': 'kdens'}, {})],
+    ('kpoints-both', W, {'kpoints': {'kdens': 3, 'grid': '6 6 1'}}, 'kpoints', 'give auto, a density'),
+    ('kpoints-key', W, {'kpoints': {'kdens': 3, 'shift': 1}}, 'kpoints.shift', 'unknown key (give auto, '),
+    ('kpoints-kdens-text', W, {'kpoints': {'kdens': '3'}}, 'kpoints.kdens', "expected float, got '3'"),
+    ('kpoints-auto-of-one-calculation', S, {'kpoints': 'auto'}, 'kpoints',
+     'auto takes the density of the k-points of the two slabs of interface'),
+    ('kpoints-of-a-slab', W, {'interface.slabs[1].kpoints': {'kdens': 3}}, 'interface.slabs[1].kpoints',
+     'give the grid used for the slab, e.g. 8 8 1'),
+    ('kpoints-of-a-slab-form', W, {'interface.slabs[0].kpoints': '8'}, 'interface.slabs[0].kpoints',
+     "got '8'"),
+    # generation
     ('positions-units', S, {'generation.atomic_positions_units': 'bohr'},
      'generation.atomic_positions_units', "'bohr' is not allowed"),
     ('cell-parameters-units', S, {'generation.cell_parameters_units': 'alat'},
      'generation.cell_parameters_units', "'alat' is not allowed"),
-    # [execution]
-    ('scheduler', W, {'execution.scheduler': 'Slurm'}, 'execution.scheduler', "'Slurm' is not allowed"),
-    ('groups', W, {'execution.groups': 0}, 'execution.groups', 'must be > 0'),
-    ('walltime-seconds', W, {'execution.walltime': 14400}, 'execution.walltime',
+    # cluster
+    ('scheduler', W, {'cluster.scheduler': 'Slurm'}, 'cluster.scheduler', "'Slurm' is not allowed"),
+    ('groups', W, {'cluster.groups': 0}, 'cluster.groups', 'must be > 0'),
+    ('walltime-outside-the-steps', W, {'cluster.walltime': '12:00:00'}, 'cluster.walltime',
      'unknown key (the walltime of the jobs of each step goes in the section of the step, e.g. '
-     '[execution.pes] walltime = "12:00:00")'),
-    ('walltime-table', W, {'execution.walltime': {'pes': '12:00:00'}}, 'execution.walltime',
-     'unknown key (the walltime of the jobs of each step goes in the section of the step'),
-    ('step-section', W, {'execution.relax': {'walltime': '01:00:00'}}, 'execution.relax',
-     'unknown key (allowed keys: scheduler, jobscript'),
-    ('step-key', W, {'execution.pes.time': '01:00:00'}, 'execution.pes.time',
+     'cluster.steps.pes.walltime: "12:00:00")'),
+    ('step-outside-the-steps', W, {'cluster.pes': {'walltime': '01:00:00'}}, 'cluster.pes',
+     'unknown key (write it as cluster.steps.pes)'),
+    ('step-unknown', W, {'cluster.steps.relax': {'walltime': '01:00:00'}}, 'cluster.steps.relax',
+     'unknown key (allowed keys: pes, pes_scf, adhesion'),
+    ('step-key', W, {'cluster.steps.pes.time': '01:00:00'}, 'cluster.steps.pes.time',
      'unknown key (allowed keys: walltime, groups, submit_options)'),
-    ('max-walltime-number', W, {'execution.max_walltime': 3600}, 'execution.max_walltime',
+    ('max-walltime-number', W, {'cluster.max_walltime': 3600}, 'cluster.max_walltime',
      'expected str, got 3600'),
-    ('max-walltime-format', W, {'execution.max_walltime': '24:60:00'}, 'execution.max_walltime',
-     'give "HH:MM:SS" > 0'),
-    ('max-walltime-zero', W, {'execution.max_walltime': '00:00:00'}, 'execution.max_walltime',
-     'give "HH:MM:SS" > 0'),
-    ('walltime-number', W, {'execution.pes.walltime': 3600}, 'execution.pes.walltime',
+    ('max-walltime-format', W, {'cluster.max_walltime': '24:60:00'}, 'cluster.max_walltime',
+     'give HH:MM:SS > 0'),
+    ('max-walltime-zero', W, {'cluster.max_walltime': '00:00:00'}, 'cluster.max_walltime',
+     'give HH:MM:SS > 0'),
+    ('walltime-number', W, {'cluster.steps.pes.walltime': 3600}, 'cluster.steps.pes.walltime',
      'expected str, got 3600'),
-    ('walltime-format', W, {'execution.pes.walltime': '1-00:00:00'}, 'execution.pes.walltime',
-     'give "HH:MM:SS" > 0 (hours may pass 24, minutes and seconds are below 60), got '
+    ('walltime-format', W, {'cluster.steps.pes.walltime': '1-00:00:00'}, 'cluster.steps.pes.walltime',
+     'give HH:MM:SS > 0 (hours may pass 24, minutes and seconds are below 60), got '
      "'1-00:00:00'"),
-    ('walltime-minutes', W, {'execution.shear.walltime': '00:60:00'}, 'execution.shear.walltime',
-     'give "HH:MM:SS"'),
-    ('walltime-zero', W, {'execution.ppes.walltime': '00:00:00'}, 'execution.ppes.walltime',
-     'give "HH:MM:SS" > 0'),
-    ('groups-of-an-analysis', W, {'execution.shear.groups': 2}, 'execution.shear.groups',
+    ('walltime-minutes', W, {'cluster.steps.shear.walltime': '00:60:00'}, 'cluster.steps.shear.walltime',
+     'give HH:MM:SS'),
+    ('walltime-zero', W, {'cluster.steps.ppes.walltime': '00:00:00'}, 'cluster.steps.ppes.walltime',
+     'give HH:MM:SS > 0'),
+    ('groups-of-an-analysis', W, {'cluster.steps.shear.groups': 2}, 'cluster.steps.shear.groups',
      'shear runs its analysis in one job: groups is only for the steps that run calculations'),
-    ('groups-of-a-step-0', W, {'execution.ppes.groups': 0}, 'execution.ppes.groups',
+    ('groups-of-a-step-0', W, {'cluster.steps.ppes.groups': 0}, 'cluster.steps.ppes.groups',
      'must be > 0'),
-    ('max-seconds', W, {'namelists.CONTROL.max_seconds': 90000}, 'namelists.CONTROL.max_seconds',
+    ('max-seconds', W, {'qe.control.max_seconds': 90000}, 'qe.control.max_seconds',
      'not allowed in a workflow: the worker sets it before each run, from the walltime of the '
      'step'),
-    ('polling', W, {'execution.polling_interval': -5}, 'execution.polling_interval', 'must be > 0'),
-    ('margin-0', W, {'execution.max_seconds_margin': 0}, 'execution.max_seconds_margin', 'must be > 0'),
-    ('report-wait-0', W, {'execution.job_report_wait': 0}, 'execution.job_report_wait',
+    ('polling', W, {'cluster.polling_interval': -5}, 'cluster.polling_interval', 'must be > 0'),
+    ('margin-0', W, {'cluster.max_seconds_margin': 0}, 'cluster.max_seconds_margin', 'must be > 0'),
+    ('report-wait-0', W, {'cluster.job_report_wait': 0}, 'cluster.job_report_wait',
      'must be > 0'),
-    ('margin-walltime', W, {'execution.ppes.walltime': '00:10:00', 'execution.max_seconds_margin': 600},
-     'execution.max_seconds_margin', 'must be < the walltime of ppes (600 s), got 600'),
-    ('margin-default-walltime', W, {**{f'execution.{step}.walltime': '48:00:00'
+    ('margin-walltime', W, {'cluster.steps.ppes.walltime': '00:10:00', 'cluster.max_seconds_margin': 600},
+     'cluster.max_seconds_margin', 'must be < the walltime of ppes (600 s), got 600'),
+    ('margin-default-walltime', W, {**{f'cluster.steps.{step}.walltime': '48:00:00'
                                        for step in ('pes', 'pes_scf', 'adhesion', 'ppes')},
-                                    'execution.charge.walltime': DELETE,
-                                    'execution.max_seconds_margin': 86400},
-     'execution.max_seconds_margin', 'must be < the walltime of charge (86400 s), got 86400'),
-    ('margin-float', W, {'execution.max_seconds_margin': 600.0}, 'execution.max_seconds_margin',
+                                    'cluster.steps.charge.walltime': DELETE,
+                                    'cluster.max_seconds_margin': 86400},
+     'cluster.max_seconds_margin', 'must be < the walltime of charge (86400 s), got 86400'),
+    ('margin-float', W, {'cluster.max_seconds_margin': 600.0}, 'cluster.max_seconds_margin',
      'expected int, got 600.0'),
-    ('pp-command-empty', W, {'execution.pp_command': '  '}, 'execution.pp_command',
+    ('pp-command-empty', W, {'cluster.pp_command': '  '}, 'cluster.pp_command',
      'must not be empty'),
-    ('pp-command-type', W, {'execution.pp_command': 1}, 'execution.pp_command',
+    ('pp-command-type', W, {'cluster.pp_command': 1}, 'cluster.pp_command',
      'expected str, got 1'),
-    # [execution.analysis]: the job of the analyses that need a compute node.
-    ('analysis-jobscript-type', W, {'execution.analysis.jobscript': 1},
-     'execution.analysis.jobscript', 'expected str, got 1'),
-    ('analysis-key', W, {'execution.analysis': {'jobscript': 'analysis.sh', 'memory': '200G'}},
-     'execution.analysis.memory', 'unknown key (allowed keys: jobscript, submit_options)'),
-    ('analysis-scalar', W, {'execution.analysis': 'analysis.sh'}, 'execution.analysis',
-     'expected a table'),
-    # [interface]
+    # The two jobscripts: their text, not the name of a file.
+    ('jobscript-missing', W, {'cluster.calculations': DELETE}, 'cluster.calculations',
+     'required key missing'),
+    ('jobscript-file', W, {'cluster.calculations': 'jobscript.sh'}, 'cluster.calculations',
+     'the text of a jobscript is required: "|" after the colon, then its lines, all indented and '
+     "starting with e.g. #!/bin/bash; the first line read is 'jobscript.sh'"),
+    ('jobscript-on-one-line', W, {'cluster.analysis': '#!/bin/bash #SBATCH --nodes=1'},  # ">" for "|"
+     'cluster.analysis', 'the text of a jobscript is required'),
+    *[(f'jobscript-{name}', W, {'cluster.calculations': f'#!/bin/bash\n{line}\nmodule load qe\n'},
+       'cluster.calculations', f'{line!r}: the scheduler reads a directive only at the start of a line')
+      for name, line in (('directives-joined', '#SBATCH --nodes=1 #SBATCH --account=x'),  # ">" for "|"
+                         ('directive-indented', '  #SBATCH --nodes=1'), ('pbs-indented', ' #PBS -l select=1'))],
+    ('jobscript-type', W, {'cluster.analysis': 1}, 'cluster.analysis', 'expected str, got 1'),
+    ('jobscript-key', W, {'cluster.jobscript': 'jobscript.sh'}, 'cluster.jobscript',
+     'the text of the jobscript goes in cluster.calculations, and the one of the analyses in '
+     'cluster.analysis'),
+    ('engines', W, {'cluster.engines': {'qe': {'max_active': 1}}}, 'cluster.engines',
+     "'qe' is not allowed; allowed values: 'mlip-torchsim': only these engines take resources here"),
+    ('engine-resource', W, {'cluster.engines': {'mlip-torchsim': {'memory': 1}}},
+     'cluster.engines.mlip-torchsim.memory', 'unknown key (allowed keys: max_active, max_atoms)'),
+    ('engine-resource-value', W, {'cluster.engines': {'mlip-torchsim': {'max_active': 0}}},
+     'cluster.engines.mlip-torchsim.max_active', 'an integer >= 1 is required, got 0'),
+    # interface
     ('one-slab', W, {'interface.slabs': WORKFLOW['interface']['slabs'][:1]}, 'interface.slabs',
      'give two slabs; got 1'),
     ('slab-key', W, {'interface.slabs[0].thickness': 3}, 'interface.slabs[0].thickness', 'unknown key'),
     ('slab-mid', W, {'interface.slabs[0].mid': 'mp-30'}, 'interface.slabs[0].mid',
-     'unknown key (a slab is named by "id", e.g. id = "Fe110"; the system is <id1>_<id2>)'),
-    ('slab-id-missing', W, {'interface.slabs[1].id': DELETE}, 'interface.slabs.id',
-     'required key missing'),  # dacite does not give the index of the entry
+     'unknown key (a slab is named by id, e.g. id: Fe110; the system is <id1>_<id2>)'),
+    ('slab-id-missing', W, {'interface.slabs[1].id': DELETE}, 'interface.slabs[1].id',
+     'required key missing'),
     ('slab-id-underscore', W, {'interface.slabs[1].id': 'Al_111'}, 'interface.slabs[1].id',
      'letters, digits, "-" and "." only'),
     ('slab-id-hidden', W, {'interface.slabs[0].id': '.Cu'}, 'interface.slabs[0].id',
@@ -896,7 +1006,7 @@ ERRORS = [
     ('engines-per-step', W, {'interface.engines': {'pes': 'qe'}}, 'interface.engines',
      'one engine runs every calculation of the workflow'),
     ('set-bm-missing', W, {'interface.slabs[1].bulk_modulus': DELETE}, 'interface.slabs[1].bulk_modulus',
-     'required with set_bm = true'),
+     'required with set_bm: true'),
     ('inter-params-key', W, {'interface.inter_params.vacuum': 15.0}, 'interface.inter_params.vacuum',
      'allowed keys: max_area, '),
     # Only the match of smallest area is available.
@@ -906,23 +1016,23 @@ ERRORS = [
      'of smallest area'),
     ('best-match-other', W, {'interface.inter_params.best_match': 'strain'},
      'interface.inter_params.best_match', "'strain' is not allowed"),
-    # [interface.pes_scf]: reduced slabs of the static PES; the relaxed PES has no table.
+    # interface.pes_scf: reduced slabs of the static PES; the relaxed PES has no section.
     ('pes-scf-layers-without-short', W, {'interface.pes_scf.layers': [3, 2]},
-     'interface.pes_scf.layers', 'only with short = true: the complete slabs keep all their layers'),
+     'interface.pes_scf.layers', 'only with short: true, the complete slabs keep all their layers'),
     ('pes-scf-layers-one', W, {'interface.pes_scf.short': True, 'interface.pes_scf.layers': [3]},
      'interface.pes_scf.layers', 'give two values, for the bottom and the top slab; got [3]'),
     ('pes-scf-layers-zero', W, {'interface.pes_scf.short': True, 'interface.pes_scf.layers': [3, 0]},
      'interface.pes_scf.layers[1]', 'must be >= 1, got 0'),
     ('pes-scf-layers-bool', W, {'interface.pes_scf.short': True,
                                 'interface.pes_scf.layers': [3, True]},
-     'interface.pes_scf.layers', 'expected int'),
+     'interface.pes_scf.layers[1]', 'expected int, got True'),
     ('pes-scf-short-int', W, {'interface.pes_scf.short': 1}, 'interface.pes_scf.short',
      'expected bool, got 1'),
     ('pes-scf-key', W, {'interface.pes_scf.top_layers': 3}, 'interface.pes_scf.top_layers',
      'allowed keys: short, layers'),
-    ('pes-table', W, {'interface.pes': {'short': True}}, 'interface.pes',
+    ('pes-section', W, {'interface.pes': {'short': True}}, 'interface.pes',
      'unknown key (allowed keys: slabs, steps, '),
-    # [interface.adhesion]: one surface and one kind of adhesion for the run.
+    # interface.adhesion: one surface and one kind of adhesion for the run.
     ('adhesion-pes', W, {'interface.adhesion.pes': 'plotpes'}, 'interface.adhesion.pes',
      "'plotpes' is not allowed; allowed values: 'pes', 'pes_scf'"),
     ('adhesion-type', W, {'interface.adhesion.type': 'long'}, 'interface.adhesion.type',
@@ -934,11 +1044,11 @@ ERRORS = [
     # The relaxed surface has only complete slabs.
     ('adhesion-short-on-relaxed-pes', W, {'interface.adhesion.type': 'short',
                                           'interface.pes_scf.short': True},
-     'interface.adhesion.type', "'short' needs pes = 'pes_scf'"),
+     'interface.adhesion.type', 'short needs pes: pes_scf'),
     ('adhesion-short-on-complete-slabs', W, {'interface.adhesion.pes': 'pes_scf',
                                              'interface.adhesion.type': 'short'},
-     'interface.adhesion.type', 'set short = true in [interface.pes_scf]'),
-    # [interface.ppes]: one site, the shifts without repetitions, the fits that work.
+     'interface.adhesion.type', 'set short: true in interface.pes_scf'),
+    # interface.ppes: one site, the shifts without repetitions, the fits that work.
     ('ppes-site', W, {'interface.ppes.site': 'both'}, 'interface.ppes.site',
      "'both' is not allowed; allowed values: 'min_site', 'max_site'"),
     ('ppes-fit-name', W, {'interface.ppes.fit': 'UBER'}, 'interface.ppes.fit',
@@ -960,13 +1070,13 @@ ERRORS = [
      'interface.ppes.shifts[1]', 'must be a finite number, got nan'),
     ('ppes-shifts-inf', W, {'interface.ppes.shifts': [float('inf')]},
      'interface.ppes.shifts[0]', 'must be a finite number, got inf'),
-    ('ppes-shifts-text', W, {'interface.ppes.shifts': ['0.5']}, 'interface.ppes.shifts',
-     'expected a list of float'),
+    ('ppes-shifts-text', W, {'interface.ppes.shifts': ['0.5']}, 'interface.ppes.shifts[0]',
+     "expected float, got '0.5'"),
     ('ppes-shifts-not-a-list', W, {'interface.ppes.shifts': 0.5}, 'interface.ppes.shifts',
      'expected a list of float, got 0.5'),
     ('ppes-key', W, {'interface.ppes.type': 'short'}, 'interface.ppes.type',
      'allowed keys: site, shifts, fit'),
-    # [interface.charge]: one site, the two operations of the algebra of the three densities.
+    # interface.charge: one site, the two operations of the algebra of the three densities.
     ('charge-site', W, {'interface.charge.site': 'both'}, 'interface.charge.site',
      "'both' is not allowed; allowed values: 'min_site', 'max_site'"),
     ('charge-site-number', W, {'interface.charge.site': 1}, 'interface.charge.site',
@@ -985,7 +1095,7 @@ ERRORS = [
     ('charge-operations-text', W, {'interface.charge.operations': '[-, -]'},
      'interface.charge.operations', 'expected a list of str'),
     ('charge-operations-number', W, {'interface.charge.operations': ['-', 1]},
-     'interface.charge.operations', 'expected a list of str'),
+     'interface.charge.operations[1]', 'expected str, got 1'),
     # The integration range, the axis and the number of points are the ones of the original
     # command line: they are not settings.
     ('charge-integrate-in', W, {'interface.charge.integrate_in': [8.0, 10.0]},
@@ -994,7 +1104,7 @@ ERRORS = [
      'allowed keys: site, operations'),
     ('charge-type', W, {'interface.charge.type': 'short'}, 'interface.charge.type',
      'allowed keys: site, operations'),
-    # [interface.shear] and [interface.shear.mep]: numbers that the algorithm can use. The
+    # interface.shear and interface.shear.mep: numbers that the algorithm can use. The
     # method, the optimizations, the surface and the entry are not settings.
     ('shear-delta-zero', W, {'interface.shear.delta': 0.0}, 'interface.shear.delta',
      'must be a finite number > 0, got 0.0'),
@@ -1043,7 +1153,7 @@ ERRORS = [
     ('shear-extent-text', W, {'interface.shear.mep.extent': '1.5'}, 'interface.shear.mep.extent',
      'expected a list of float'),
     ('shear-extent-text-item', W, {'interface.shear.mep.extent': [1.5, 'a']},
-     'interface.shear.mep.extent', 'expected a list of float'),
+     'interface.shear.mep.extent[1]', "expected float, got 'a'"),
     ('shear-h-zero', W, {'interface.shear.mep.h': 0.0}, 'interface.shear.mep.h',
      'must be a finite number > 0, got 0.0'),
     ('shear-tol-negative', W, {'interface.shear.mep.tol': -1e-8}, 'interface.shear.mep.tol',
@@ -1061,8 +1171,8 @@ ERRORS = [
     ('shear-mep-key', W, {'interface.shear.mep.optimization': 'x'},
      'interface.shear.mep.optimization', 'allowed keys: npts, extent, h, nstepmax, tol, delta'),
     ('shear-mep-scalar', W, {'interface.shear.mep': 101}, 'interface.shear.mep',
-     'expected a table'),
-    # [qe]
+     'expected a section'),
+    # qe.version
     ('qe-version', W, {'qe.version': '7.2MaX'}, 'qe.version',
      "'7.2MaX' is not a version of pw.x: give major.minor or major.minor.patch"),
     ('qe-version-one-part', W, {'qe.version': '7'}, 'qe.version', 'not a version of pw.x'),
@@ -1072,30 +1182,25 @@ ERRORS = [
      'required by the steps that run pw.x'),
     ('qe-missing', W, {'qe': DELETE}, 'qe.version', 'required by the steps that run pw.x'),
     ('qe-key', W, {'qe.md5': 'pseudo.md5'}, 'qe.md5', 'allowed keys: version'),
-    # [execution]: options of the submission and most jobs
-    ('submit-options-empty', W, {'execution.pes': {'submit_options': ['--qos=dbg', ' ']}},
-     'execution.pes.submit_options[1]', 'an option must not be empty'),
-    ('submit-options-string', W, {'execution.pes': {'submit_options': '--qos=dbg'}},
-     'execution.pes.submit_options', 'expected a list of str'),
-    ('submit-options-time', W, {'execution.ppes': {'submit_options': ['--time=01:00:00']}},
-     'execution.ppes.submit_options[0]', 'the time limit of the jobs of a step is its walltime'),
-    ('submit-options-time-short', W, {'execution.shear': {'submit_options': ['-t']}},
-     'execution.shear.submit_options[0]', 'its walltime'),
-    ('submit-options-time-analysis', W, {'execution.analysis': {'submit_options': ['--time=1']}},
-     'execution.analysis.submit_options[0]', 'its walltime'),
-    ('submit-options-time-glued', W, {'execution.pes': {'submit_options': ['-t01:00:00']}},
-     'execution.pes.submit_options[0]', 'its walltime'),
-    ('submit-options-time-spaced', W, {'execution.pes': {'submit_options': ['-t 01:00:00']}},
-     'execution.pes.submit_options[0]', 'its walltime'),
-    ('submit-options-time-min', W, {'execution.ppes': {'submit_options': ['--time-min=01:00:00']}},
-     'execution.ppes.submit_options[0]', '--time-min'),
-    ('submit-options-time-min-cut', W, {'execution.ppes': {'submit_options': ['--time-m=30']}},
-     'execution.ppes.submit_options[0]', 'its walltime'),
-    ('max-jobs-0', W, {'execution.max_jobs': 0}, 'execution.max_jobs', 'must be > 0'),
-    ('qe-upf-md5', W, {'qe.upf_md5': 'pseudo.md5'}, 'qe.upf_md5',
-     'unknown key (the name of the UPF file identifies the pseudopotential and its content is '
-     'not checked: remove this line (and the manifest of the checksums))'),
-    # [mlip]
+    # cluster: options of the submission and most jobs
+    ('submit-options-empty', W, {'cluster.steps.pes': {'submit_options': ['--qos=dbg', ' ']}},
+     'cluster.steps.pes.submit_options[1]', 'an option must not be empty'),
+    ('submit-options-string', W, {'cluster.steps.pes': {'submit_options': '--qos=dbg'}},
+     'cluster.steps.pes.submit_options', 'expected a list of str'),
+    ('submit-options-time', W, {'cluster.steps.ppes': {'submit_options': ['--time=01:00:00']}},
+     'cluster.steps.ppes.submit_options[0]', 'the time limit of the jobs of a step is its walltime'),
+    ('submit-options-time-short', W, {'cluster.steps.shear': {'submit_options': ['-t']}},
+     'cluster.steps.shear.submit_options[0]', 'its walltime'),
+    ('submit-options-time-glued', W, {'cluster.steps.pes': {'submit_options': ['-t01:00:00']}},
+     'cluster.steps.pes.submit_options[0]', 'its walltime'),
+    ('submit-options-time-spaced', W, {'cluster.steps.pes': {'submit_options': ['-t 01:00:00']}},
+     'cluster.steps.pes.submit_options[0]', 'its walltime'),
+    ('submit-options-time-min', W, {'cluster.steps.ppes': {'submit_options': ['--time-min=01:00:00']}},
+     'cluster.steps.ppes.submit_options[0]', '--time-min'),
+    ('submit-options-time-min-cut', W, {'cluster.steps.ppes': {'submit_options': ['--time-m=30']}},
+     'cluster.steps.ppes.submit_options[0]', 'its walltime'),
+    ('max-jobs-0', W, {'cluster.max_jobs': 0}, 'cluster.max_jobs', 'must be > 0'),
+    # mlip
     ('mlip-type-missing', W, {'mlip': {'path': MLIP_PATH}}, 'mlip.type', 'required key missing'),
     ('mlip-path-missing', W, {'mlip': {'type': 'DP'}}, 'mlip.path', 'required key missing'),
     *[(f'mlip-type-{name!r}', W, {'mlip': {**MLIP, 'type': name}}, 'mlip.type',
@@ -1118,7 +1223,7 @@ ERRORS = [
                                       'kwargs': {'model': 'medium'}}},
      'mlip.kwargs', "'model' is the path of the model, which is set by \"path\""),
     ('mlip-kwargs-list', W, {'mlip': {**MLIP, 'kwargs': [1, 2]}}, 'mlip.kwargs',
-     'expected a table, got [1, 2]'),
+     'expected a section, got [1, 2]'),
     *[(f'mlip-version-{version!r}', W, {'mlip': {**MLIP, 'version': version}}, 'mlip.version',
        'is not a version of the package of the model: give major.minor or major.minor.patch')
       for version in ('0.3b', 'v0.3', '3', '3.1.0rc1', '')],
@@ -1138,7 +1243,7 @@ ERRORS = [
     *[(f'mlip-key-{key}', W, {'mlip': {**MLIP, key: 'x'}}, f'mlip.{key}',
        'allowed keys: type, path, kwargs, version, fmax, maxsteps')
       for key in ('device', 'backend', 'head', 'default_dtype', 'model')],
-    ('mlip-scalar', W, {'mlip': 'MACE'}, 'mlip', 'expected a table'),
+    ('mlip-scalar', W, {'mlip': 'MACE'}, 'mlip', 'expected a section'),
     # Of the MLIP engines only mlip-torchsim runs the calculations of a workflow.
     ('engine-mlip', W, {'interface.engine': 'mlip-lammps'}, 'interface.engine',
      "'mlip-lammps' is not allowed"),

@@ -1,26 +1,26 @@
 """Golden (characterisation) values of the TribChem physics modules.
 
 Every case calls TribChem code under a root package, 'tribchem' in the
-historic environment or 'triboworkflow.vendored' in the development one,
+historic environment or 'xinterface.vendored' in the development one,
 with the arguments that the TribChem Firetasks and workflows pass, and
 returns plain JSON data. The custom_slab cases instead compare a Firetask that
-is not vendored (FT_StoreCustomSlab) with its port in triboworkflow.core.structures,
+is not vendored (FT_StoreCustomSlab) with its port in xinterface.core.structures,
 the match_step cases the Firetasks of the matching with the step match
-(triboworkflow.workflows.interface.match), the pes_step cases the
+(xinterface.workflows.interface.match), the pes_step cases the
 Firetasks of the PES with the steps pes and pes_scf
-(triboworkflow.workflows.interface.pes), starting from the document that the
+(xinterface.workflows.interface.pes), starting from the document that the
 match_step golden calls build, and the plotpes_step cases the Firetasks of
 the interpolation with the steps plotpes and plotpes_scf
-(triboworkflow.workflows.interface.plotpes), starting from the document that
+(xinterface.workflows.interface.plotpes), starting from the document that
 the match_step and pes_step golden calls build; the figure is not compared:
 the key image that TribChem writes (the PNG of the figure encoded again) is
 dropped, the port writes no image (DEV-42) and draws another figure (DEV-60),
 the shear_step cases
 the Firetasks of the shear strength with the step shear
-(triboworkflow.workflows.interface.shear), starting from the document that the
+(xinterface.workflows.interface.shear), starting from the document that the
 match_step, pes_step and plotpes_step golden calls build, and the adhesion_step
 cases the Firetasks of the adhesion with the step adhesion
-(triboworkflow.workflows.interface.adhesion), starting from the document that
+(xinterface.workflows.interface.adhesion), starting from the document that
 the match_step and pes_step golden calls build.
 The golden values are the results obtained in the
 historic environment, stored in tests/golden/<case>.json:
@@ -66,7 +66,7 @@ import vendoring  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'tests' / 'data' / 'tribchem'
 GOLDEN = ROOT / 'tests' / 'golden'
-HISTORIC, VENDORED = 'tribchem', 'triboworkflow.vendored'
+HISTORIC, VENDORED = 'tribchem', 'xinterface.vendored'
 
 # Seed set by the cases before every MEP calculation: get_bs_line adds
 # unseeded np.random noise to the starting string (A05).
@@ -533,7 +533,7 @@ def case_uber0(tc):
 # Slabs read from a file as the custom-slab workflow stores them: in the
 # historic environment FT_StoreCustomSlab.from_input_files on POSCAR, KPOINTS
 # and INCAR, then Slab.from_dict as FT_StartInterfaceMatch (run.py:1028); in
-# the development one its port, triboworkflow.core.structures.custom_slab, on
+# the development one its port, xinterface.core.structures.custom_slab, on
 # the same POSCAR read by read_structure. Cells: hexagonal with a along x,
 # the same rotated by 30 degrees about z, rectangular with opposite moments,
 # c tilted, left-handed; workflow_slab rejects the tilted one and exchanges a and
@@ -586,13 +586,13 @@ def case_custom_slab(tc, name):
         store = tc['highput.firetasks.custom_slab'].FT_StoreCustomSlab
         slab = Slab.from_dict(store.from_input_files(None, params)['structure']['opt'])
     else:
-        from triboworkflow.core.structures import custom_slab, read_structure
+        from xinterface.core.structures import custom_slab, read_structure
         slab = custom_slab(read_structure('POSCAR'), CUSTOM_SLAB_MILLER, magmom)
     return {'slab': slab.as_dict(), 'labels': slab.labels}
 
 
 # Step match: the Firetasks of TribChem (historic) and the step of
-# triboworkflow (port) on the same slabs and parameters, compared through the
+# xinterface (port) on the same slabs and parameters, compared through the
 # database calls that they make. The matching parameters are those that
 # TribChem's command line passes to FT_StartInterfaceMatch
 # (core/cli/calc_interface_cli.py:151-167: floats, best_match dropped), with
@@ -691,12 +691,11 @@ def match_step_historic(tc, names, inter_params, set_bm):
 def match_step_port(names, inter_params, set_bm):
     """The inputs of the step from settings with the slabs written to files,
     then run_match on a store that records the database calls."""
-    import tomllib
-
-    from triboworkflow.core.settings.loader import settings_from_dict
-    from triboworkflow.core.store import SystemDocument
-    from triboworkflow.core.store.legacy import LegacyStore
-    from triboworkflow.workflows.interface import match as step
+    from xinterface.core.settings.loader import settings_from_dict
+    from xinterface.core.settings.yaml_file import read_yaml
+    from xinterface.core.store import SystemDocument
+    from xinterface.core.store.legacy import LegacyStore
+    from xinterface.workflows.interface import match as step
 
     class Recording(LegacyStore):
         def __init__(self, *args, **kwargs):
@@ -717,7 +716,7 @@ def match_step_port(names, inter_params, set_bm):
                                'collection': collection})
             super().insert_db(field, collection, duplicates=duplicates)
 
-    data = tomllib.loads((ROOT / 'examples' / 'interface.toml').read_text(encoding='utf-8'))
+    data = read_yaml(ROOT / 'examples' / 'interface.yaml')
     dicts = slab_dicts()
     slabs = []
     for i, name in enumerate(names, 1):
@@ -930,13 +929,12 @@ def port_settings(pair, mids, steps, short, adhesion=None, ppes=None, charge=Non
     """Settings of a run of the port on the slabs of a pair of MATCH_STEPS,
     written as JSON files in the current folder, with the parameters of the
     PES of the golden cases (distance, k-points of COMP_PARAMS, short slabs)
-    and, when given, [interface.adhesion], [interface.ppes],
-    [interface.charge] and [interface.shear] (with its table mep)."""
-    import tomllib
+    and, when given, interface.adhesion, interface.ppes,
+    interface.charge and interface.shear (with its section mep)."""
+    from xinterface.core.settings.loader import settings_from_dict
+    from xinterface.core.settings.yaml_file import read_yaml
 
-    from triboworkflow.core.settings.loader import settings_from_dict
-
-    data = tomllib.loads((ROOT / 'examples' / 'interface.toml').read_text(encoding='utf-8'))
+    data = read_yaml(ROOT / 'examples' / 'interface.yaml')
     dicts = slab_dicts()
     slabs = []
     for i, (name, mid) in enumerate(zip(MATCH_STEPS[pair][:2], mids), 1):
@@ -956,7 +954,7 @@ def port_settings(pair, mids, steps, short, adhesion=None, ppes=None, charge=Non
         data['interface']['charge'] = dict(charge)
     if shear is not None:
         data['interface']['shear'] = copy.deepcopy(shear)
-    data['k_points'].update({'mode': 'kdens', 'kdens': float(COMP_PARAMS['kdens'])})
+    data['kpoints'] = {'kdens': float(COMP_PARAMS['kdens'])}
     return settings_from_dict(data)
 
 
@@ -964,10 +962,10 @@ def pes_step_port(tc, pair, step, short):
     """pes_inputs of the step from settings and a run with the document of
     match, then run_pes_analysis on a store that records the database calls
     and gives the task documents."""
-    from triboworkflow.core.store import SystemWriter
-    from triboworkflow.core.store.legacy import TASKS, LegacyStore
-    from triboworkflow.execution.layout import system_dir
-    from triboworkflow.workflows.interface import pes
+    from xinterface.core.store import SystemWriter
+    from xinterface.core.store.legacy import TASKS, LegacyStore
+    from xinterface.execution.layout import system_dir
+    from xinterface.workflows.interface import pes
 
     dbtools = tc['highput.database.dbtools']
     tasks = {}
@@ -1100,10 +1098,10 @@ def plotpes_step_port(tc, name):
     """plotpes_inputs of the step from settings and a run with the document
     after the PES, then interpolate, without its figure, and write_interpolation
     on a store that records the database calls."""
-    from triboworkflow.core.store import SystemWriter
-    from triboworkflow.core.store.legacy import LegacyStore
-    from triboworkflow.execution.layout import system_dir
-    from triboworkflow.workflows.interface import plotpes
+    from xinterface.core.store import SystemWriter
+    from xinterface.core.store.legacy import LegacyStore
+    from xinterface.execution.layout import system_dir
+    from xinterface.workflows.interface import plotpes
 
     class Recording(LegacyStore):
         def __init__(self, *args, **kwargs):
@@ -1149,7 +1147,7 @@ def case_plotpes_step(tc, name):
 # packages, one thread of BLAS and the same seed. np.random is seeded once before the three
 # strings in the historic arm and before each one in the port: only the first string draws
 # random numbers, so they are the same.
-# Each case is (case of PLOTPES_STEPS, settings of [interface.shear] or None). With None the
+# Each case is (case of PLOTPES_STEPS, settings of interface.shear or None). With None the
 # step runs with its defaults, which are the values that the Firetask used (A94): the
 # historic arm is the Firetask as the command line calls it, whose options for the string
 # method are ignored. With settings the historic arm gives those of the string method to the
@@ -1271,10 +1269,10 @@ def shear_step_historic(tc, name):
 def shear_step_port(tc, name):
     """shear_inputs of the step from settings and a run with the document after plotpes, then
     compute_shear and write_shear on a store that records the database calls."""
-    from triboworkflow.core.store import SystemWriter
-    from triboworkflow.core.store.legacy import LegacyStore
-    from triboworkflow.execution.layout import system_dir
-    from triboworkflow.workflows.interface import shear
+    from xinterface.core.store import SystemWriter
+    from xinterface.core.store.legacy import LegacyStore
+    from xinterface.execution.layout import system_dir
+    from xinterface.workflows.interface import shear
 
     class Recording(LegacyStore):
         def __init__(self, *args, **kwargs):
@@ -1432,10 +1430,10 @@ def adhesion_step_port(tc, name):
     """adhesion_inputs of the step from settings and a run with the document
     after match and the PES, then run_adhesion_analysis on a store that records
     the database calls and gives the task documents."""
-    from triboworkflow.core.store import SystemWriter
-    from triboworkflow.core.store.legacy import TASKS, LegacyStore
-    from triboworkflow.execution.layout import system_dir
-    from triboworkflow.workflows.interface import adhesion
+    from xinterface.core.store import SystemWriter
+    from xinterface.core.store.legacy import TASKS, LegacyStore
+    from xinterface.execution.layout import system_dir
+    from xinterface.workflows.interface import adhesion
 
     dbtools = tc['highput.database.dbtools']
     tasks = {}
@@ -1600,10 +1598,10 @@ def ppes_step_port(tc, name):
     """ppes_inputs of the step from settings and a run with the document after
     match, the PES and the adhesion, then run_ppes_analysis on a store that
     records the database calls and gives the task documents."""
-    from triboworkflow.core.store import Engine, Record, SystemWriter, write_record
-    from triboworkflow.core.store.legacy import TASKS, LegacyStore
-    from triboworkflow.execution.layout import system_dir
-    from triboworkflow.workflows.interface import ppes
+    from xinterface.core.store import Engine, Record, SystemWriter, write_record
+    from xinterface.core.store.legacy import TASKS, LegacyStore
+    from xinterface.execution.layout import system_dir
+    from xinterface.workflows.interface import ppes
 
     dbtools = tc['highput.database.dbtools']
     tasks = {}
@@ -1824,11 +1822,11 @@ def charge_step_port(tc, name):
     PES and the adhesion, then run_charge_analysis on a store that records the database
     calls and gives the task documents, with the Chgcar of the pp.x file of every density."""
     import charge_files
-    from triboworkflow.core.store import Engine, Record, SystemWriter, write_record
-    from triboworkflow.core.store.legacy import TASKS, LegacyStore
-    from triboworkflow.engines.qe import density
-    from triboworkflow.execution.layout import system_dir
-    from triboworkflow.workflows.interface import charge, ppes
+    from xinterface.core.store import Engine, Record, SystemWriter, write_record
+    from xinterface.core.store.legacy import TASKS, LegacyStore
+    from xinterface.engines.qe import density
+    from xinterface.execution.layout import system_dir
+    from xinterface.workflows.interface import charge, ppes
 
     dbtools = tc['highput.database.dbtools']
     tasks = {}

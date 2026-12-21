@@ -1,11 +1,11 @@
 # Author: Vito Foderà
 # Created: 2026-11-02
 
-"""Tests of ``triboworkflow.engines.qe.pwi``: the pw.x input writer.
+"""Tests of ``xinterface.engines.qe.pwi``: the pw.x input writer.
 
 The reference is ``tests/data/qe/example_relax.pwi``, the reference relax
 example with its placeholders filled with illustrative values, and
-``example_relax.toml``, the settings with the same parameters.
+``example_relax.yaml``, the settings with the same parameters.
 """
 
 import contextlib
@@ -24,14 +24,14 @@ from pymatgen.core.structure import Structure
 from pymatgen.io.vasp.inputs import Kpoints
 
 import golden_cases
-from triboworkflow.core import structures as st
-from triboworkflow.core.settings import load_settings
-from triboworkflow.core.settings.schema import KPoints, Namelists, Species
-from triboworkflow.engines.qe.pwi import (CALC_TYPES, KPointsCard, PwInputError, calculation_for,
-                                          fortran_value, grid_card, kpoints_card,
-                                          mesh_from_density, namelist_lines, pw_input, vasp_grid,
-                                          workflow_input)
-from triboworkflow.execution.worker import read_input, with_value
+from xinterface.core import structures as st
+from xinterface.core.settings import load_settings
+from xinterface.core.settings.schema import KPoints, QEParams, Species
+from xinterface.engines.qe.pwi import (CALC_TYPES, KPointsCard, PwInputError, calculation_for,
+                                       fortran_value, grid_card, kpoints_card,
+                                       mesh_from_density, namelist_lines, pseudo_dir_entry,
+                                       pw_input, vasp_grid, workflow_input)
+from xinterface.execution.worker import read_input, with_value
 
 DATA = Path(__file__).resolve().parent / 'data' / 'qe'
 
@@ -51,12 +51,13 @@ def structure():
 
 
 def namelists(**tables):
-    return Namelists(**{name: dict(values) for name, values in tables.items()})
+    """Settings ``qe`` with these namelists, e.g. ``namelists(SYSTEM={...})``."""
+    return QEParams(**{name.lower(): dict(values) for name, values in tables.items()})
 
 
 def write(nl=None, **kwargs):
-    args = dict(structure=structure(), species=SPECIES, namelists=nl or namelists(),
-                k_points=GRID, if_pos=FREE)
+    args = dict(structure=structure(), species=SPECIES, qe=nl or namelists(), k_points=GRID,
+                if_pos=FREE)
     args.update(kwargs)
     return pw_input(**args)
 
@@ -89,12 +90,13 @@ def card(text, name):
 
 
 def example():
-    settings = load_settings(DATA / 'example_relax.toml')
+    settings = load_settings(DATA / 'example_relax.yaml')
     settings.require_complete()
     loaded = st.load_structure(settings)
-    k = settings.k_points
-    result = pw_input(loaded.structure, settings.atomic_species, settings.namelists,
-                      KPointsCard(k.mode, tuple(k.grid), tuple(k.offset)), loaded.constraints)
+    k = settings.kpoints
+    result = pw_input(loaded.structure, settings.atomic_species, settings.qe,
+                      KPointsCard(k.mode, tuple(k.grid), tuple(k.offset)), loaded.constraints,
+                      pseudo_dir_entry(settings))
     return settings, result
 
 
@@ -120,11 +122,11 @@ def test_equivalent_to_the_reference_example(tmp_path):
 
 def test_reference_example_keys_in_the_order_of_the_settings():
     settings, result = example()
-    assert keys_in_order(result.text, 'CONTROL') == list(settings.namelists.CONTROL)
+    assert keys_in_order(result.text, 'CONTROL') == ['pseudo_dir', *settings.qe.control]
     assert keys_in_order(result.text, 'SYSTEM') == (['ibrav', 'nat', 'ntyp']
-                                                    + list(settings.namelists.SYSTEM)
+                                                    + list(settings.qe.system)
                                                     + ['starting_magnetization(1)'])
-    assert keys_in_order(result.text, 'ELECTRONS') == list(settings.namelists.ELECTRONS)
+    assert keys_in_order(result.text, 'ELECTRONS') == list(settings.qe.electrons)
     assert keys_in_order(result.text, 'IONS') == ['ion_dynamics']
 
 
@@ -212,8 +214,8 @@ def test_fortran_values():
 
 @pytest.mark.parametrize('value', [math.nan, math.inf, "a'b", 'two\nlines', None, [1, 2]])
 def test_values_that_cannot_be_written(value):
-    with pytest.raises(PwInputError, match='namelists.SYSTEM.x'):
-        namelist_lines('SYSTEM', [('x', value)], 'namelists.SYSTEM')
+    with pytest.raises(PwInputError, match='qe.system.x'):
+        namelist_lines('SYSTEM', [('x', value)], 'qe.system')
 
 
 @pytest.mark.parametrize('key', ['ecut wfc', 'nat=3', '1st', 'london_c6(1', 'a(b)'])
@@ -245,8 +247,8 @@ def test_scf_without_ions_and_with_one_step(tmp_path):
     assert data['control'] == {'calculation': 'scf', 'nstep': 1, 'tprnfor': True}
     assert keys_in_order(result.text, 'CONTROL') == ['calculation', 'nstep', 'tprnfor']
     assert result.changes == (
-        'namelists.CONTROL.nstep = 150 written as 1: an scf calculation makes a single step',
-        'namelists.IONS (ion_dynamics) not written: an scf calculation does not move the atoms')
+        'qe.control.nstep = 150 written as 1: an scf calculation makes a single step',
+        'qe.ions (ion_dynamics) not written: an scf calculation does not move the atoms')
     path = tmp_path / 'input.pwi'
     path.write_text(result.text)
     assert read_input(path) == ('scf', None)
@@ -295,7 +297,7 @@ def test_calculation_of_the_caller_decides():
 
 
 def test_control_key_given_twice_rejected():
-    with pytest.raises(PwInputError, match='namelists.CONTROL.Prefix: set for this calculation'):
+    with pytest.raises(PwInputError, match='qe.control.Prefix: set for this calculation'):
         write(namelists(CONTROL={'Prefix': 'mine'}), control={'prefix': 'pes_scf_hs1'})
 
 
@@ -408,7 +410,7 @@ def test_kdens_needs_the_structure():
 def test_kdens_grid_as_the_workflow_code(calc_type):
     """The grid of the vendored VaspInputSet for the calc_types of the
     interfaces, and the same grid for a single calculation with 'auto'."""
-    from triboworkflow.vendored.highput.utils.vasp_tools import VaspInputSet
+    from xinterface.vendored.highput.utils.vasp_tools import VaspInputSet
     s = Structure(Lattice.hexagonal(2.556, 25), ['Cu', 'Cu', 'H'],
                   [[0, 0, 0.1], [1 / 3, 2 / 3, 0.18], [2 / 3, 1 / 3, 0.25]])
     kdens = golden_cases.COMP_PARAMS['kdens']
@@ -433,13 +435,14 @@ def test_other_vasp_k_points_not_converted(kpoints):
 
 # --- calc_types of the workflows ---------------------------------------------------------
 
-def workflow_settings(**k_points):
+def workflow_settings(**kpoints):
     """The parts of the settings that workflow_input reads."""
     return SimpleNamespace(
+        pseudo_dir='/pseudo',
         atomic_species=[Species('Cu', 63.546, 'Cu.pbe.UPF'), Species('H', 1.008, 'H.pbe.UPF')],
-        namelists=namelists(CONTROL={'tprnfor': True}, SYSTEM={'ecutwfc': 40.0},
-                            IONS={'ion_dynamics': 'bfgs'}),
-        k_points=KPoints('kdens', kdens=6.0, **k_points))
+        qe=namelists(CONTROL={'tprnfor': True}, SYSTEM={'ecutwfc': 40.0},
+                     IONS={'ion_dynamics': 'bfgs'}),
+        kpoints=KPoints('kdens', kdens=6.0, **kpoints))
 
 
 @pytest.mark.parametrize('calc_type, calculation, flags', [
@@ -450,7 +453,7 @@ def workflow_settings(**k_points):
 def test_input_of_each_calc_type(calc_type, calculation, flags):
     """calculation, &IONS, constraints and k-points of the calc_types of the
     interfaces, from the structure and k-points of the vendored VaspInputSet."""
-    from triboworkflow.vendored.highput.utils.vasp_tools import VaspInputSet
+    from xinterface.vendored.highput.utils.vasp_tools import VaspInputSet
     s = Structure(Lattice.hexagonal(2.556, 25), ['Cu', 'Cu', 'H'],
                   [[0, 0, 0.1], [1 / 3, 2 / 3, 0.18], [2 / 3, 1 / 3, 0.25]])
     with contextlib.redirect_stdout(io.StringIO()):
@@ -459,7 +462,7 @@ def test_input_of_each_calc_type(calc_type, calculation, flags):
     data = parse(result.text)[0]
     assert result.calculation == calculation
     assert data['control'] == {'calculation': calculation, 'prefix': 'pes_hs1', 'outdir': 'OUT',
-                               'tprnfor': True}
+                               'pseudo_dir': '/pseudo', 'tprnfor': True}
     assert ('ions' in data) == (calculation == 'relax')
     assert [row[4:] for row in card(result.text, 'ATOMIC_POSITIONS')[1]] == flags
     assert card(result.text, 'K_POINTS') == (['K_POINTS', 'automatic'], [['17', '17', '1', '0', '0', '0']])
@@ -489,15 +492,15 @@ def test_mapped_calc_types():
 
 
 def test_label_of_the_structure_not_in_the_species():
-    with pytest.raises(PwInputError, match='not in atomic_species: Fe2'):
+    with pytest.raises(PwInputError, match='not in pseudos: Fe2'):
         write(species=[SPECIES[0], SPECIES[2]])
 
 
 @pytest.mark.parametrize('species, message', [
     ([Species('Fe1', 55.8, 'Fe.UPF'), Species('Fe1', 55.8, 'Fe.UPF')], 'given twice'),
-    ([Species('Fe 1', 55.8, 'Fe.UPF')], r'atomic_species\[0\].label'),
-    ([Species('Fe1', 55.8, 'my Fe.UPF')], r'atomic_species\[0\].pseudopotential'),
-    ([Species('Fe1', 55.8, '')], r'atomic_species\[0\].pseudopotential'),
+    ([Species('Fe 1', 55.8, 'Fe.UPF')], r'pseudos\.Fe 1: '),
+    ([Species('Fe1', 55.8, 'my Fe.UPF')], r'pseudos\.Fe1: '),
+    ([Species('Fe1', 55.8, '')], r'pseudos\.Fe1: '),
 ])
 def test_species_that_cannot_be_written(species, message):
     with pytest.raises(PwInputError, match=message):

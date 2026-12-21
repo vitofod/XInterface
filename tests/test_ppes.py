@@ -1,10 +1,10 @@
 # Author: Vito Foderà
 # Created: 2026-11-08
 
-"""Tests of the step ppes (``triboworkflow.workflows.interface.ppes``).
+"""Tests of the step ppes (``xinterface.workflows.interface.ppes``).
 
 The example run is matched, its PES are analysed on synthetic energies and its
-adhesion is analysed for each of the three variants of ``[interface.adhesion]``
+adhesion is analysed for each of the three variants of ``interface.adhesion``
 (``test_adhesion``); the tests check what the step reads from that document and
 the calculations it makes: one static calculation of the interface relaxed by
 the adhesion for each shift of the slab on top. The atoms moved are those of the
@@ -41,24 +41,24 @@ from test_adhesion import (JOULE, NO_RESULT, RELAX_DONE, RESULT_KEYS,  # noqa: F
                            adhesion_run, analysed, analysed_copy, change_model, configure,
                            finish_adhesion, matched, short_surface, structure_of, surface_step,
                            surfaces, surfaces_copy)
-from test_pes import document, edit_config, finish, pes_run, position_flags, status_of
-from triboworkflow.cli.main import main
-from triboworkflow.cli.run import build_orchestrator, load_run
-from triboworkflow.core.settings import SettingsError
-from triboworkflow.core.settings.schema import PPES_SHIFTS
-from triboworkflow.core.store import (Engine, PrerequisiteError, Record, Status, StoreError,
-                                      SystemDocument, SystemWriter, check_prerequisites,
-                                      read_record, read_system, record_path, write_record)
-from triboworkflow.core.store.legacy import LegacyStore
-from triboworkflow.core.structures.readers import read_extxyz_text
-from triboworkflow.engines.qe.results import parse_output
-from triboworkflow.execution.layout import system_dir
-from triboworkflow.vendored.physics.base.units import Converter
-from triboworkflow.vendored.physics.tribology.ppes import PPESModel, fit_ppes
-from triboworkflow.workflows.interface import adhesion, pes, ppes
-from triboworkflow.workflows.interface.figures import figure_paths
-from triboworkflow.workflows.interface.match import MatchStep
-from triboworkflow.workflows.interface.outputs import file_stamp
+from test_pes import (GIVEN_KPOINTS, document, edit_config, finish, pes_run, position_flags,
+                      status_of)
+from xinterface.cli.main import main
+from xinterface.cli.run import build_orchestrator, load_run
+from xinterface.core.settings.schema import PPES_SHIFTS
+from xinterface.core.store import (Engine, PrerequisiteError, Record, Status, StoreError,
+                                   SystemDocument, SystemWriter, check_prerequisites,
+                                   read_record, read_system, record_path, write_record)
+from xinterface.core.store.legacy import LegacyStore
+from xinterface.core.structures.readers import read_extxyz_text
+from xinterface.engines.qe.results import parse_output
+from xinterface.execution.layout import system_dir
+from xinterface.vendored.physics.base.units import Converter
+from xinterface.vendored.physics.tribology.ppes import PPESModel, fit_ppes
+from xinterface.workflows.interface import adhesion, pes, ppes
+from xinterface.workflows.interface.figures import figure_paths
+from xinterface.workflows.interface.match import MatchStep
+from xinterface.workflows.interface.outputs import file_stamp
 
 SHIFT_LABELS = [f'min_site_{shift}' for shift in PPES_SHIFTS]
 
@@ -126,15 +126,15 @@ def test_inputs_read_from_the_document(analysed):
     assert inputs.parameters == {
         'type': kind, 'site': 'min_site', 'shifts': list(PPES_SHIFTS), 'fit': 'none',
         'calc_type': 'slab_from_scratch', 'ppes_type': 'energy',
-        'comp_params': {'kdens': load_run(run_dir).k_points.kdens}}
+        'comp_params': {'kdens': load_run(run_dir).kpoints.kdens}}
     assert [label for label, *_ in inputs.points] == SHIFT_LABELS
     assert [shift for _, shift, *_ in inputs.points] == list(PPES_SHIFTS)
 
 
 def test_the_site_and_the_shifts_come_from_the_settings(analysed_copy):
     run_dir, _, _, kind = analysed_copy
-    edit_config(run_dir, 'site = "min_site"', 'site = "max_site"')
-    edit_config(run_dir, '\nfit = "none"', '\nshifts = [0.5, -1, 2.0]\nfit = "uber"')
+    edit_config(run_dir, 'site: min_site', 'site: max_site')
+    edit_config(run_dir, '\n    fit: none', '\n    shifts: [0.5, -1, 2.0]\n    fit: uber')
     inputs = inputs_of(run_dir)
     assert (inputs.site, inputs.shifts, inputs.fit) == ('max_site', [0.5, -1.0, 2.0], 'uber')
     assert inputs.read == {'interface': interface_of(run_dir, kind, 'max_site')}
@@ -163,7 +163,7 @@ def test_the_entry_read_is_not_changed_by_the_preparation(analysed):
 def test_only_the_slab_on_top_moves(analysed_copy, site):
     run_dir, _, _, kind = analysed_copy
     if site == 'max_site':
-        edit_config(run_dir, 'site = "min_site"', 'site = "max_site"')
+        edit_config(run_dir, 'site: min_site', 'site: max_site')
     original = structure_of(interface_of(run_dir, kind, site))
     top = slabs_of(original)
     assert top.any() and not top.all()
@@ -211,12 +211,14 @@ def test_k_points_from_the_density(analysed):
     assert 'K_POINTS' in ppes.ppes_calculations(SYSTEM, inputs_of(run_dir))[0].input_text
 
 
-def test_k_points_from_their_density_only(surfaces):
-    settings = load_run(surfaces)
-    settings = dataclasses.replace(settings, k_points=dataclasses.replace(
-        settings.k_points, mode='automatic', grid=[4, 4, 1], offset=[0, 0, 0]))
-    with pytest.raises(SettingsError, match=r'k_points\.mode.*kdens'):
-        ppes.ppes_inputs(surfaces, SYSTEM, settings)
+@pytest.mark.parametrize('kpoints, card, comp_params', GIVEN_KPOINTS, ids=['grid', 'gamma'])
+def test_k_points_given(analysed, kpoints, card, comp_params):
+    run_dir, _, _, _ = analysed
+    settings = load_run(run_dir)
+    settings.kpoints = kpoints
+    inputs = ppes.ppes_inputs(run_dir, SYSTEM, settings)
+    assert inputs.parameters['comp_params'] == comp_params
+    assert all(card in c.input_text for c in ppes.ppes_calculations(SYSTEM, inputs))
 
 
 def test_fingerprints_follow_the_structures_and_not_the_fit(analysed_copy):
@@ -224,10 +226,10 @@ def test_fingerprints_follow_the_structures_and_not_the_fit(analysed_copy):
     plan = ppes.PpesStep().plan(run_dir, SYSTEM)
     assert len(plan) == 16 and len(set(plan.values())) == 16
     # The fit is not part of a calculation (P4): the same plan with the other fit.
-    edit_config(run_dir, 'fit = "none"', 'fit = "uber"')
+    edit_config(run_dir, 'fit: none', 'fit: uber')
     assert ppes.PpesStep().plan(run_dir, SYSTEM) == plan
     # Another list of shifts: the calculations of the shifts in common are the same.
-    edit_config(run_dir, '\nfit = "uber"', '\nshifts = [0.0, 0.25, 9.0]\nfit = "uber"')
+    edit_config(run_dir, '\n    fit: uber', '\n    shifts: [0.0, 0.25, 9.0]\n    fit: uber')
     other = ppes.PpesStep().plan(run_dir, SYSTEM)
     assert list(other) == ['ppes/min_site_0.0', 'ppes/min_site_0.25', 'ppes/min_site_9.0']
     assert other['ppes/min_site_0.0'] == plan['ppes/min_site_0.0']
@@ -238,7 +240,7 @@ def test_fingerprints_follow_the_structures_and_not_the_fit(analysed_copy):
 def test_the_site_changes_the_calculations(analysed_copy):
     run_dir, _, _, _ = analysed_copy
     plan = ppes.PpesStep().plan(run_dir, SYSTEM)
-    edit_config(run_dir, 'site = "min_site"', 'site = "max_site"')
+    edit_config(run_dir, 'site: min_site', 'site: max_site')
     other = ppes.PpesStep().plan(run_dir, SYSTEM)
     assert set(other) == {calc_id.replace('min_site', 'max_site') for calc_id in plan}
     # The two interfaces differ, so the calculations of the same shift differ too.
@@ -273,7 +275,7 @@ def test_expected_is_the_interface_with_the_provenance_of_the_adhesion(analysed)
 
 def test_expected_follows_the_site(analysed_copy):
     run_dir, _, _, kind = analysed_copy
-    edit_config(run_dir, 'site = "min_site"', 'site = "max_site"')
+    edit_config(run_dir, 'site: min_site', 'site: max_site')
     assert list(ppes.PpesStep().expected(run_dir, SYSTEM)) == [
         ('structure', 'opt', kind, 'interface_max')]
 
@@ -303,7 +305,7 @@ def test_the_settings_of_the_surface_changed_after_its_analysis_stop_the_step(an
     run_dir, _, pes_name, kind = analysed_copy
     if (pes_name, kind) != ('pes_scf', 'regular'):
         pytest.skip('a setting of the static surface only')
-    edit_config(run_dir, 'short = false', 'short = true')
+    edit_config(run_dir, 'short: false', 'short: true')
     with pytest.raises(PrerequisiteError, match='upstream of adhesion not done or not current: '
                                                 'pes_scf; run them first'):
         ppes.PpesStep().expected(run_dir, SYSTEM)
@@ -311,7 +313,7 @@ def test_the_settings_of_the_surface_changed_after_its_analysis_stop_the_step(an
 
 def test_match_changed_after_its_analysis_stops_the_step(analysed_copy):
     run_dir, _, pes_name, _ = analysed_copy
-    edit_config(run_dir, 'max_area = 160.0', 'max_area = 150.0')
+    edit_config(run_dir, 'max_area: 160.0', 'max_area: 150.0')
     with pytest.raises(PrerequisiteError, match=f'upstream of adhesion not done or not current: '
                                                 f'match, {pes_name}; run them first'):
         ppes.PpesStep().expected(run_dir, SYSTEM)
@@ -343,14 +345,14 @@ def test_without_the_adhesion_the_step_stops(surfaces):
 
 def test_without_the_interface_of_the_other_site_the_step_stops(analysed_copy):
     run_dir, _, _, kind = analysed_copy
-    edit_config(run_dir, 'site = "min_site"', 'site = "max_site"')
+    edit_config(run_dir, 'site: min_site', 'site: max_site')
     with SystemWriter(system_dir(run_dir, SYSTEM)) as writer:
         writer.document.replace(('structure', 'opt', kind, 'interface_max'), {})
         writer.save()
     with pytest.raises(PrerequisiteError, match=rf'structure\.opt\.{kind}\.interface_max'):
         inputs_of(run_dir)
     # The other site is still there.
-    edit_config(run_dir, 'site = "max_site"', 'site = "min_site"')
+    edit_config(run_dir, 'site: max_site', 'site: min_site')
     assert inputs_of(run_dir).site == 'min_site'
 
 
@@ -481,7 +483,7 @@ def test_the_flags_of_a_relaxation_do_not_fix_a_static_calculation(surfaces_copy
     final = structure_of(output)
     assert {tuple(f) for f in final.site_properties['if_pos']} == {(0, 0, 1)}
     put_interface(run_dir, final, site='max_site', given=structure_in)
-    edit_config(run_dir, 'site = "min_site"', 'site = "max_site"')
+    edit_config(run_dir, 'site: min_site', 'site: max_site')
     inputs = inputs_of(run_dir)
     assert len(inputs.points) == 16
     for calc in ppes.ppes_calculations(SYSTEM, inputs):
@@ -885,7 +887,7 @@ def test_provenance_on_the_entries_written(done_run):
 
 
 def test_units_of_the_fit(ppes_copy):
-    edit_config(ppes_copy, 'fit = "none"', 'fit = "uber"')
+    edit_config(ppes_copy, 'fit: none', 'fit: uber')
     calc_ids = finish_ppes(ppes_copy, prepare=False)
     ppes.PpesStep().analyse(ppes_copy, SYSTEM, calc_ids)
     energy = ppes_doc(ppes_copy)['energy']['min_site']
@@ -923,7 +925,7 @@ def test_no_fit_is_asked_for_with_none(ppes_copy, monkeypatch):
 
 def run_with(run_dir, shifts, fit='uber'):
     """Settings with the shifts and the fit given, the calculations of the step completed."""
-    edit_config(run_dir, '\nfit = "none"', f'\nshifts = {shifts}\nfit = "{fit}"')
+    edit_config(run_dir, '\n    fit: none', f'\n    shifts: {shifts}\n    fit: {fit}')
     return finish_ppes(run_dir)
 
 
@@ -1055,11 +1057,11 @@ def without(doc, *entries):
 
 def test_other_shifts_and_no_fit_leave_nothing_of_the_old_run(ppes_copy):
     # First with the fit, then with other shifts and no fit.
-    edit_config(ppes_copy, 'fit = "none"', 'fit = "uber"')
+    edit_config(ppes_copy, 'fit: none', 'fit: uber')
     ppes.PpesStep().analyse(ppes_copy, SYSTEM, finish_ppes(ppes_copy, prepare=False))
     assert 'uber' in ppes_doc(ppes_copy)['energy']['min_site']
     before = document(ppes_copy)
-    edit_config(ppes_copy, '\nfit = "uber"', '\nshifts = [0.0, 0.5, 1.0, 2.0, 5.0]\nfit = "none"')
+    edit_config(ppes_copy, '\n    fit: uber', '\n    shifts: [0.0, 0.5, 1.0, 2.0, 5.0]\n    fit: none')
     calc_ids = finish_ppes(ppes_copy)
     ppes.PpesStep().analyse(ppes_copy, SYSTEM, calc_ids)
     doc = ppes_doc(ppes_copy)
@@ -1082,7 +1084,7 @@ def test_the_other_site_the_other_kind_and_the_other_steps_stay(ppes_copy):
         writer.save()
     before = document(ppes_copy)
     # A different run of the site: other shifts, so that the two entries do change.
-    edit_config(ppes_copy, '\nfit = "none"', '\nshifts = [0.0, 1.0, 2.0]\nfit = "none"')
+    edit_config(ppes_copy, '\n    fit: none', '\n    shifts: [0.0, 1.0, 2.0]\n    fit: none')
     ppes.PpesStep().analyse(ppes_copy, SYSTEM, finish_ppes(ppes_copy))
     after = document(ppes_copy)
     assert list(after['ppes']['regular']['data']['min_site']) == ['shift_0,0', 'shift_1,0',
@@ -1097,7 +1099,7 @@ def test_the_other_site_the_other_kind_and_the_other_steps_stay(ppes_copy):
 
 
 def test_the_other_site_is_computed_beside_the_first(ppes_copy):
-    edit_config(ppes_copy, 'site = "min_site"', 'site = "max_site"')
+    edit_config(ppes_copy, 'site: min_site', 'site: max_site')
     assert not ppes.PpesStep().done(ppes_copy, SYSTEM)
     before = document(ppes_copy)
     calc_ids = finish_ppes(ppes_copy)
@@ -1109,7 +1111,7 @@ def test_the_other_site_is_computed_beside_the_first(ppes_copy):
     assert doc['energy']['min_site'] == before['ppes']['regular']['energy']['min_site']
     assert ppes.PpesStep().done(ppes_copy, SYSTEM)
     # Going back to the first site is done at once: its entries and calculations are there.
-    edit_config(ppes_copy, 'site = "max_site"', 'site = "min_site"')
+    edit_config(ppes_copy, 'site: max_site', 'site: min_site')
     assert ppes.PpesStep().done(ppes_copy, SYSTEM)
 
 
@@ -1145,14 +1147,14 @@ def check_exports_of_the_new_fit(run_dir, before, new):
 @pytest.mark.parametrize('old, new', [('none', 'uber'), ('uber', 'none')])
 def test_changing_only_the_fit_runs_the_analysis_again(ppes_copy, old, new):
     if old == 'uber':
-        edit_config(ppes_copy, 'fit = "none"', 'fit = "uber"')
+        edit_config(ppes_copy, 'fit: none', 'fit: uber')
         ppes.PpesStep().analyse(ppes_copy, SYSTEM, finish_ppes(ppes_copy, prepare=False))
     step = ppes.PpesStep()
     assert step.done(ppes_copy, SYSTEM)
     plan, files, before = step.plan(ppes_copy, SYSTEM), files_of(ppes_copy), document(ppes_copy)
     exports = exports_of(ppes_copy)
 
-    edit_config(ppes_copy, f'fit = "{old}"', f'fit = "{new}"')
+    edit_config(ppes_copy, f'fit: {old}', f'fit: {new}')
     # Not done any more, with the same calculations: nothing to launch.
     assert not step.done(ppes_copy, SYSTEM)
     assert step.plan(ppes_copy, SYSTEM) == plan
@@ -1184,7 +1186,7 @@ def test_a_save_that_fails_leaves_the_table_and_the_figure_as_they_were(ppes_cop
     step = ppes.PpesStep()
     paths, _ = step.exports(ppes_copy, SYSTEM)
     before, json_before = {path: path.read_bytes() for path in paths}, system_bytes(ppes_copy)
-    edit_config(ppes_copy, 'fit = "none"', 'fit = "uber"')
+    edit_config(ppes_copy, 'fit: none', 'fit: uber')
     calc_ids = step.prepare(ppes_copy, SYSTEM)
 
     def fails(self):
@@ -1197,7 +1199,7 @@ def test_a_save_that_fails_leaves_the_table_and_the_figure_as_they_were(ppes_cop
     # Nothing moved: the files of the fit none beside system.json of the fit none.
     assert {path: path.read_bytes() for path in paths} == before
     assert system_bytes(ppes_copy) == json_before and partials_left(ppes_copy) == []
-    edit_config(ppes_copy, 'fit = "uber"', 'fit = "none"')
+    edit_config(ppes_copy, 'fit: uber', 'fit: none')
     assert step.done(ppes_copy, SYSTEM)
 
 
@@ -1205,7 +1207,7 @@ def test_an_interruption_after_the_save_is_never_done(ppes_copy, monkeypatch):
     # system.json saved with the fit uber, the table and the figure still those of the fit none.
     step = ppes.PpesStep()
     paths, _ = step.exports(ppes_copy, SYSTEM)
-    edit_config(ppes_copy, 'fit = "none"', 'fit = "uber"')
+    edit_config(ppes_copy, 'fit: none', 'fit: uber')
     calc_ids = step.prepare(ppes_copy, SYSTEM)
 
     def interrupted(partials):
@@ -1220,7 +1222,7 @@ def test_an_interruption_after_the_save_is_never_done(ppes_copy, monkeypatch):
     # The entries are current, their files are not: the step is not done, and runs again.
     assert step.entries_done(ppes_copy, SYSTEM) and not step.done(ppes_copy, SYSTEM)
     # Back to the fit none, the files match the settings but not system.json: still not done.
-    edit_config(ppes_copy, 'fit = "uber"', 'fit = "none"')
+    edit_config(ppes_copy, 'fit: uber', 'fit: none')
     assert not step.entries_done(ppes_copy, SYSTEM) and not step.done(ppes_copy, SYSTEM)
     # The analysis run again puts the files and system.json in agreement.
     step.analyse(ppes_copy, SYSTEM, calc_ids)
@@ -1232,11 +1234,11 @@ def test_a_file_of_another_analysis_is_never_taken_for_the_saved_one(ppes_copy, 
     # One file of the fit uber beside system.json and the other files of the fit none.
     step = ppes.PpesStep()
     paths, _ = step.exports(ppes_copy, SYSTEM)
-    edit_config(ppes_copy, 'fit = "none"', 'fit = "uber"')
+    edit_config(ppes_copy, 'fit: none', 'fit: uber')
     calc_ids = step.prepare(ppes_copy, SYSTEM)
     step.analyse(ppes_copy, SYSTEM, calc_ids)
     of_uber = paths[which].read_bytes()
-    edit_config(ppes_copy, 'fit = "uber"', 'fit = "none"')
+    edit_config(ppes_copy, 'fit: uber', 'fit: none')
     step.analyse(ppes_copy, SYSTEM, calc_ids)
     assert step.done(ppes_copy, SYSTEM)
     paths[which].write_bytes(of_uber)
@@ -1260,9 +1262,9 @@ def test_not_done_without_the_adhesion(surfaces_copy):
 
 
 @pytest.mark.parametrize('old, new', [
-    ('kdens = 7.5', 'kdens = 8.0'),
-    ('site = "min_site"', 'site = "max_site"'),
-    ('\nfit = "none"', '\nshifts = [0.0, 1.0, 2.0]\nfit = "none"'),
+    ('kdens: 7.5', 'kdens: 8.0'),
+    ('site: min_site', 'site: max_site'),
+    ('\n    fit: none', '\n    shifts: [0.0, 1.0, 2.0]\n    fit: none'),
 ])
 def test_done_follows_the_settings(ppes_copy, old, new):
     edit_config(ppes_copy, old, new)
@@ -1295,7 +1297,7 @@ def test_done_follows_the_results_of_the_surface(ppes_copy):
 
 
 def test_done_follows_match(ppes_copy):
-    edit_config(ppes_copy, 'max_area = 160.0', 'max_area = 150.0')
+    edit_config(ppes_copy, 'max_area: 160.0', 'max_area: 150.0')
     assert not ppes.PpesStep().done(ppes_copy, SYSTEM)
 
 
@@ -1305,7 +1307,7 @@ def test_analysis_stops_when_the_chain_is_not_current(ppes_copy, change):
     if change == 'surface':
         change_energy(ppes_copy, surface_step('pes').calculations(ppes_copy, SYSTEM)[0].calc_id)
     else:
-        edit_config(ppes_copy, 'max_area = 160.0', 'max_area = 150.0')
+        edit_config(ppes_copy, 'max_area: 160.0', 'max_area: 150.0')
     before = system_bytes(ppes_copy)
     with pytest.raises(PrerequisiteError, match='upstream of adhesion not done or not current'):
         ppes.PpesStep().analyse(ppes_copy, SYSTEM, calc_ids)
@@ -1325,7 +1327,7 @@ def test_analysis_stops_when_the_adhesion_is_not_current(ppes_copy):
 # --- message of the analysis -------------------------------------------------------------------------
 
 def test_message_of_the_analysis(adhered_copy, caplog):
-    edit_config(adhered_copy, 'fit = "none"', 'fit = "uber"')
+    edit_config(adhered_copy, 'fit: none', 'fit: uber')
     calc_ids = finish_ppes(adhered_copy)
     with caplog.at_level(logging.INFO, logger=ppes.__name__):
         ppes.PpesStep().analyse(adhered_copy, SYSTEM, calc_ids)
@@ -1353,7 +1355,7 @@ def test_message_without_a_fit(adhered_copy, caplog):
     with caplog.at_level(logging.INFO, logger=ppes.__name__):
         ppes.PpesStep().analyse(adhered_copy, SYSTEM, calc_ids)
     lines = [record.getMessage() for record in caplog.records if record.name == ppes.__name__]
-    assert len(lines) == 4 and lines[2] == f'{SYSTEM}: no fit (fit = "none")'
+    assert len(lines) == 4 and lines[2] == f'{SYSTEM}: no fit (fit: none)'
 
 
 # --- the text file and the figure ---------------------------------------------------------------
@@ -1421,12 +1423,12 @@ def drawn_figure(monkeypatch):
     return drawn
 
 
-NO_ZERO = '\nshifts = [-0.5, 0.25, 1.0, 3.0]\nfit = "none"'
+NO_ZERO = '\n    shifts: [-0.5, 0.25, 1.0, 3.0]\n    fit: none'
 
 
 def test_without_the_shift_0_the_energies_are_referred_to_the_slabs_apart(ppes_copy, monkeypatch):
     """The points where the calculations put them: E(shift) - E(bot_slab) - E(top_slab)."""
-    edit_config(ppes_copy, '\nfit = "none"', NO_ZERO)
+    edit_config(ppes_copy, '\n    fit: none', NO_ZERO)
     drawn = drawn_figure(monkeypatch)
     ppes.PpesStep().analyse(ppes_copy, SYSTEM, finish_ppes(ppes_copy))
     slabs = sum(document(ppes_copy)['data'][label]['energy'] for label in ('bot_slab', 'top_slab'))
@@ -1442,7 +1444,7 @@ def test_without_the_shift_0_the_energies_are_referred_to_the_slabs_apart(ppes_c
 
 
 def test_slabs_of_another_energy_model_are_not_subtracted(ppes_copy, monkeypatch, caplog):
-    edit_config(ppes_copy, '\nfit = "none"', NO_ZERO)
+    edit_config(ppes_copy, '\n    fit: none', NO_ZERO)
     real = ppes.check_energy_model
 
     def check(records):
@@ -1471,7 +1473,7 @@ def test_done_needs_the_files(ppes_copy, suffix):
 
 
 def test_the_uber_curve_is_the_fit(ppes_copy):
-    edit_config(ppes_copy, 'fit = "none"', 'fit = "uber"')
+    edit_config(ppes_copy, 'fit: none', 'fit: uber')
     ppes.PpesStep().analyse(ppes_copy, SYSTEM, finish_ppes(ppes_copy, prepare=False))
     energy = ppes_doc(ppes_copy)['energy']['min_site']
     g, l, s0 = ppes.uber_parameters(energy, 'uber')
@@ -1642,7 +1644,7 @@ def test_the_orchestrator_does_not_keep_the_step_of_a_surface_not_current(tmp_pa
     run_dir, orch = orchestrated_chain(tmp_path, fake_slurm)
     # The static surface is to be computed on reduced slabs: it is no longer current, and
     # neither is what was computed from it, whatever the entries that were read.
-    edit_config(run_dir, 'short = false', 'short = true')
+    edit_config(run_dir, 'short: false', 'short: true')
     assert not pes.StaticPesStep().done(run_dir, SYSTEM)
     orch.run_pass()
     statuses = statuses_of(orch)
@@ -1655,7 +1657,7 @@ def test_the_orchestrator_does_not_keep_the_step_of_a_surface_not_current(tmp_pa
 def test_changing_only_the_fit_runs_the_analysis_alone(tmp_path, fake_slurm):
     run_dir, orch = orchestrated_chain(tmp_path, fake_slurm)
     jobs, files, exports = dict(orch.manager.jobs), files_of(run_dir), exports_of(run_dir)
-    edit_config(run_dir, 'fit = "none"', 'fit = "uber"')
+    edit_config(run_dir, 'fit: none', 'fit: uber')
     assert not ppes.PpesStep().done(run_dir, SYSTEM)
     report = orch.run_pass()
     # No calculation to run and no job: the step goes to its analysis at once.
@@ -1703,7 +1705,7 @@ def test_calculations_of_another_selection_are_never_overwritten(adhered_copy):
     message = str(error.value)
     assert f'{len(changed)} calculations of {SYSTEM} differ from the settings' in message
     assert all(f'{calc_id}: fingerprint differs' in message for calc_id in changed)
-    assert '"triboworkflow prepare ppes --replace"' in message
+    assert '"xinterface prepare ppes --replace"' in message
     # Nothing was overwritten: the records on disk are still those of the first selection.
     sdir = system_dir(adhered_copy, SYSTEM)
     assert {calc_id: read_record(sdir, calc_id).fingerprint for calc_id in old} == old

@@ -1,12 +1,12 @@
-"""Comparison of triboworkflow/vendored/ with the TribChem originals.
+"""Comparison of xinterface/vendored/ with the TribChem originals.
 
-Every file of triboworkflow/vendored/, apart from OWN_FILES, mirrors
+Every file of xinterface/vendored/, apart from OWN_FILES, mirrors
 tribchem/<same relative path> of the TribChem sources and is one of:
 
 - a byte copy (data files, empty __init__.py), identical to the original;
 - a whole module: a provenance header, then the original file in which only
   the import statements of TribChem modules are rewritten ('tribchem.' ->
-  'triboworkflow.vendored.', or the redirects listed in the header as
+  'xinterface.vendored.', or the redirects listed in the header as
   'Import line N') and, where the header has a 'Canonical SHA-256', the
   authorship notices of the group are removed (see canonical);
 - a partial module: a provenance header listing the original line ranges of
@@ -32,7 +32,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VENDORED = ROOT / 'triboworkflow' / 'vendored'
+VENDORED = ROOT / 'xinterface' / 'vendored'
 MANIFEST = ROOT / 'envs' / 'historic' / 'tribchem-source.sha256'
 
 # Files of the vendored tree that are not TribChem copies.
@@ -41,9 +41,9 @@ OWN_FILES = {
     'highput/database/__init__.py',  # TribChem has '__init__py' there (no dot)
 }
 
-START = '# --- TribChem code vendored by TriboWorkFlow '
-END = '# --- end of the TriboWorkFlow header '
-OLD, NEW = 'tribchem.', 'triboworkflow.vendored.'
+START = '# --- TribChem code vendored by Xinterface '
+END = '# --- end of the Xinterface header '
+OLD, NEW = 'tribchem.', 'xinterface.vendored.'
 REQUIRED = ('Source', 'Version', 'Source SHA-256', 'Copied', 'Licence', 'Kind')
 
 FIELD = re.compile(r'^# (Source|Version|Source SHA-256|Canonical SHA-256|Copied|Licence|Kind): (.+)$')

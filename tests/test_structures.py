@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-10-23
 
-"""Tests of ``triboworkflow.core.structures``.
+"""Tests of ``xinterface.core.structures``.
 
 Readers, ASE <-> pymatgen conversion, writers, constraints and the slabs of
 the workflows, with their checks and records.
@@ -19,7 +19,6 @@ import contextlib
 import copy
 import io
 import json
-import tomllib
 from pathlib import Path
 
 import ase.io
@@ -34,10 +33,11 @@ from pymatgen.core.surface import Slab
 from pymatgen.io.ase import AseAtomsAdaptor
 
 import golden_cases
-from triboworkflow.core import structures as st
-from triboworkflow.core.settings import settings_from_dict
-from triboworkflow.core.settings.schema import ConstraintsParams, Override
-from triboworkflow.core.structures import slab as slab_module
+from xinterface.core import structures as st
+from xinterface.core.settings import settings_from_dict
+from xinterface.core.settings.schema import ConstraintsParams, Override
+from xinterface.core.settings.yaml_file import read_yaml
+from xinterface.core.structures import slab as slab_module
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -152,7 +152,7 @@ def test_detect_format_unknown():
 
 
 def test_format_json_in_the_settings():
-    data = tomllib.loads((ROOT / 'examples' / 'single_input.toml').read_text())
+    data = read_yaml(ROOT / 'examples' / 'single_input.yaml')
     data['structure']['format'] = 'json'
     assert settings_from_dict(data).structure.format == 'json'
 
@@ -629,7 +629,7 @@ def test_both_frames_rejected():
 def test_constraints_of_the_calc_type(calc_type, expected):
     """In the workflows the constraints are those that the vendored
     VaspInputSet sets for the calc_type, with the H exception."""
-    from triboworkflow.vendored.highput.utils.vasp_tools import VaspInputSet
+    from xinterface.vendored.highput.utils.vasp_tools import VaspInputSet
     s = Structure(Lattice.hexagonal(2.556, 25), ['Cu', 'Cu', 'H'],
                   [[0, 0, 0.1], [1 / 3, 2 / 3, 0.18], [2 / 3, 1 / 3, 0.25]])
     with contextlib.redirect_stdout(io.StringIO()):
@@ -769,10 +769,10 @@ def test_workflow_slab_database_path(tmp_path):
 # --- settings -------------------------------------------------------------------
 
 def single_settings(tmp_path, structure):
-    data = tomllib.loads((ROOT / 'examples' / 'single_input.toml').read_text())
+    data = read_yaml(ROOT / 'examples' / 'single_input.yaml')
     data['structure'].update(structure)
     settings = settings_from_dict(data)
-    settings.source = tmp_path / 'settings.toml'
+    settings.source = tmp_path / 'settings.yaml'
     return settings
 
 
@@ -803,11 +803,11 @@ def test_load_structure_placeholder(tmp_path):
 def test_load_workflow_slabs(tmp_path):
     poscar(tmp_path, file='bottom.vasp')
     write(tmp_path, 'top.json', json.dumps(golden_cases.slab_dicts()['pt111']))
-    data = tomllib.loads((ROOT / 'examples' / 'interface.toml').read_text())
+    data = read_yaml(ROOT / 'examples' / 'interface.yaml')
     data['interface']['slabs'][0]['file'] = 'bottom.vasp'
     data['interface']['slabs'][1]['file'] = 'top.json'
     settings = settings_from_dict(data)
-    settings.source = tmp_path / 'settings.toml'
+    settings.source = tmp_path / 'settings.yaml'
     bottom, top = st.load_workflow_slabs(settings)
     assert (bottom.path, top.path) == ('custom_slab', 'database')
     assert isinstance(bottom.slab, Slab) and list(bottom.slab.miller_index) == [1, 1, 1]

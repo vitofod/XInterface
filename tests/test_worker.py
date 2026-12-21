@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-10-27
 
-"""Tests of the worker of a group of jobs (``triboworkflow.execution.worker``).
+"""Tests of the worker of a group of jobs (``xinterface.execution.worker``).
 
 pw.x never runs: the run command is a small Python program written by the
 tests, which prints a synthetic pw.x output (the one given in ``fake.json``
@@ -24,15 +24,15 @@ import pytest
 
 import charge_files
 import pwo_helpers as pwo
-from triboworkflow.core import store
-from triboworkflow.engines.qe.ppi import density_input
-from triboworkflow.core.structures import extxyz_text, read_structure
-from triboworkflow.execution import layout
-from triboworkflow.execution.archive import archive_attempt
-from triboworkflow.execution.jobs import MANIFEST_FILE, Launch, Manifest, read_manifest, write_job
-from triboworkflow.execution.worker import (Worker, WorkerError, job_id_from_environment,
-                                            read_input, restart_count_from_environment,
-                                            with_value)
+from xinterface.core import store
+from xinterface.engines.qe.ppi import density_input
+from xinterface.core.structures import extxyz_text, read_structure
+from xinterface.execution import layout
+from xinterface.execution.archive import archive_attempt
+from xinterface.execution.jobs import MANIFEST_FILE, Launch, Manifest, read_manifest, write_job
+from xinterface.execution.worker import (Worker, WorkerError, job_id_from_environment,
+                                         read_input, restart_count_from_environment,
+                                         with_value)
 
 posix_only = pytest.mark.skipif(os.name != 'posix' or not Path('/bin/bash').exists(),
                                 reason='the worker launches the engine with /bin/bash')
@@ -127,8 +127,6 @@ def run(tmp_path):
     fake = tmp_path / 'fake_engine.py'
     fake.write_text(FAKE_ENGINE)
     log = tmp_path / 'engine.log'
-    jobscript = tmp_path / 'job.sh'
-    jobscript.write_text('#!/bin/bash\n')
     run_dir = tmp_path / 'run'
 
     fake_pp = tmp_path / 'fake_pp.py'
@@ -165,7 +163,7 @@ def run(tmp_path):
         manifest = Manifest(name=name, scheduler='slurm', run_command=command, walltime=WALLTIME,
                             max_seconds_margin=MARGIN, calculations=tuple(calcs),
                             pp_command=pp_command)
-        return write_job(run_dir, manifest, jobscript) / MANIFEST_FILE
+        return write_job(run_dir, manifest, '#!/bin/bash\n') / MANIFEST_FILE
 
     build.run_dir, build.log = run_dir, log
     return build
@@ -529,7 +527,7 @@ def test_new_attempt_clears_the_results_and_archives_the_final_structure(run):
         name='again', scheduler='slurm', run_command=read_manifest(manifest)[0].run_command,
         walltime=WALLTIME, max_seconds_margin=MARGIN,
         calculations=(Launch(SYSTEM, 'pes_scf/aa', 2, 'unchanged', 1, {}, {}),)),
-        run.run_dir.parent / 'job.sh') / MANIFEST_FILE
+        '#!/bin/bash\n') / MANIFEST_FILE
     Worker(second, clock=Clock(0.0)).run()
     record = record_of(run, 'aa')
     assert record.status == store.Status('crashed', None, 'n/a', None)
@@ -844,7 +842,7 @@ def test_removal_recorded_before_it_starts(run, monkeypatch):
         seen['run.pwi'] = (calc_path(run, 'aa') / layout.RUN_INPUT_FILE).exists()
         os.rmdir(target)
 
-    monkeypatch.setattr('triboworkflow.execution.worker.shutil.rmtree', rmtree)
+    monkeypatch.setattr('xinterface.execution.worker.shutil.rmtree', rmtree)
     assert Worker(manifest).run() == [(SYSTEM, 'pes_scf/aa', 'ran')]
     assert seen['claim']['n'] == 2 and seen['claim']['pid'] == os.getpid()
     assert (seen['attempt'].n, seen['attempt'].status.process,
@@ -862,7 +860,7 @@ def test_removal_that_fails_ends_the_attempt_without_running(run, monkeypatch, c
     def rmtree(target):
         raise PermissionError(13, 'Permission denied', str(target))
 
-    monkeypatch.setattr('triboworkflow.execution.worker.shutil.rmtree', rmtree)
+    monkeypatch.setattr('xinterface.execution.worker.shutil.rmtree', rmtree)
     assert Worker(manifest).run() == [(SYSTEM, 'pes_scf/aa', 'error')]
     assert ('attempt 2 not run: the output directories of the previous attempts were not '
             'removed') in caplog.text
@@ -974,7 +972,7 @@ def test_values_of_a_level_that_cannot_be_written(run, values, source, message, 
 @posix_only
 def test_attempt_recorded_as_running_while_the_engine_runs(run):
     manifest = run(sleep=3)
-    worker = subprocess.Popen([sys.executable, '-m', 'triboworkflow.execution.worker', str(manifest)],
+    worker = subprocess.Popen([sys.executable, '-m', 'xinterface.execution.worker', str(manifest)],
                               stderr=subprocess.PIPE, text=True)
     try:
         output = calc_path(run, 'aa') / layout.OUTPUT_FILE
@@ -995,7 +993,7 @@ def test_attempt_recorded_as_running_while_the_engine_runs(run):
 def test_concurrent_workers_run_each_calculation_once(run):
     labels = [f'c{i:02d}' for i in range(12)]
     manifest = run(labels=labels, sleep=0.2)
-    workers = [subprocess.Popen([sys.executable, '-m', 'triboworkflow.execution.worker',
+    workers = [subprocess.Popen([sys.executable, '-m', 'xinterface.execution.worker',
                                  str(manifest)],
                                 env={**os.environ, 'SLURM_JOB_ID': str(100 + i)},
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)

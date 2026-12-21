@@ -23,7 +23,7 @@ that ``plotpes`` writes and measures what the analysis of ``shear`` does with it
 
 The parameters of the string method are the recommended ones; ``--npts``, ``--h``,
 ``--nstepmax``, ``--tol`` and ``--mep-delta`` change them, to show their effect on the
-cost (they are the settings ``[interface.shear.mep]``). An interface whose matrix would
+cost (they are the settings ``interface.shear.mep``). An interface whose matrix would
 exceed ``--max-gib`` is only counted. The BLAS libraries run on one thread, as in the
 golden cases: on a node with more threads the solution is faster, and the numbers can
 differ in the last digits.
@@ -50,11 +50,11 @@ import plotpes_cost as pc
 
 import numpy as np  # noqa: E402
 
-from triboworkflow.core.settings.schema import SHEAR_DELTA, SHEAR_MEP  # noqa: E402
-from triboworkflow.vendored.physics.base.solidstate import generate_uniform_grid  # noqa: E402
-from triboworkflow.vendored.physics.tribology import potensurf  # noqa: E402
-from triboworkflow.vendored.physics.tribology.mep import MEP, get_bs_line  # noqa: E402
-from triboworkflow.vendored.physics.tribology.pes import PES  # noqa: E402
+from xinterface.core.settings.schema import SHEAR_DELTA, SHEAR_MEP  # noqa: E402
+from xinterface.vendored.physics.base.solidstate import generate_uniform_grid  # noqa: E402
+from xinterface.vendored.physics.tribology import potensurf  # noqa: E402
+from xinterface.vendored.physics.tribology.mep import MEP, get_bs_line  # noqa: E402
+from xinterface.vendored.physics.tribology.pes import PES  # noqa: E402
 
 # Interfaces of the golden cases of match, from the smallest.
 PAIRS = pc.PAIRS

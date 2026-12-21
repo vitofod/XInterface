@@ -3,8 +3,8 @@ requires = ['setuptools >= 64']
 build-backend = 'setuptools.build_meta'
 
 [project]
-name = 'TriboWorkFlow'
-description = 'Conservative port of the TribChem workflows to Quantum ESPRESSO, MLIPs and CP2K, without MongoDB, FireWorks and atomate.'
+name = 'Xinterface'
+description = 'Workflows for the study of solid interfaces with Quantum ESPRESSO and MACE.'
 dynamic = ['version']
 authors = [
     { name = 'Vito Foderà', email = 'vitofode87@gmail.com' },
@@ -21,12 +21,15 @@ dependencies = [
     'pymatgen==2024.6.10',
     # Same version as Xsorb, whose ASE calculator uses private ASE symbols.
     'ase==3.26.0',
-    # TOML settings into dataclasses, as in Xsorb.
+    # Settings into dataclasses, as in Xsorb.
     'dacite>=1.8.1',
+    # Settings in YAML, as in XBulk and XSurf.
+    'PyYAML>=6.0',
+    # Web interface of ase.db, for "xinterface view".
+    'flask>=3.0',
 ]
 # Licence still to be decided; third-party licences are listed in NOTICE.
 classifiers = [
-    'Development Status :: 2 - Pre-Alpha',
     'Programming Language :: Python :: 3',
     'Programming Language :: Python :: 3.12',
     'Intended Audience :: Science/Research',
@@ -35,7 +38,7 @@ classifiers = [
 ]
 
 [project.scripts]
-triboworkflow = 'triboworkflow.cli.main:main'
+xinterface = 'xinterface.cli.main:main'
 
 [project.optional-dependencies]
 # Filled in when the MLIP and CP2K engines are added.
@@ -44,14 +47,16 @@ cp2k = []
 dev = ['pytest']
 
 [tool.setuptools.dynamic]
-version = {attr = 'triboworkflow.__version__'}
+version = {attr = 'xinterface.__version__'}
 
 [tool.setuptools.packages.find]
-include = ['triboworkflow*']
+include = ['xinterface*']
 
 [tool.setuptools.package-data]
 # JSON files that the vendored TribChem code reads next to its modules.
-'triboworkflow.vendored' = ['**/*.json']
+'xinterface.vendored' = ['**/*.json']
+# Pages of "xinterface view".
+'xinterface.database' = ['templates/**/*.html', 'static/*']
 
 [tool.pytest.ini_options]
 testpaths = ['tests']

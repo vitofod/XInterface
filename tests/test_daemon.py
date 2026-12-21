@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-10-29
 
-"""Tests of the orchestrator in the background (``triboworkflow.execution.daemon``).
+"""Tests of the orchestrator in the background (``xinterface.execution.daemon``).
 
 The background process runs a fictitious orchestrator (``daemon_fake``) that
 submits nothing; the submission command of the scheduler is looked for in a
@@ -23,10 +23,10 @@ from pathlib import Path
 
 import pytest
 
-from triboworkflow.core.guard import NotOnHPCError, require_scheduler
-from triboworkflow.execution import daemon
-from triboworkflow.execution.daemon import DaemonError, start, status, stop
-from triboworkflow.execution.lock import LOCK_FILE, RunLock, RunLockError, holder
+from xinterface.core.guard import NotOnHPCError, require_scheduler
+from xinterface.execution import daemon
+from xinterface.execution.daemon import DaemonError, start, status, stop
+from xinterface.execution.lock import LOCK_FILE, RunLock, RunLockError, holder
 
 posix_only = pytest.mark.skipif(os.name != 'posix', reason='signals and sessions are POSIX only')
 
@@ -81,7 +81,7 @@ def report(run_dir):
 
 def pid_file(run_dir, **content):
     data = {'pid': 4242, 'host': socket.gethostname(), 'since': '2026-10-29T10:00:00+01:00',
-            'command': 'python -m triboworkflow.execution.daemon serve', 'token': 'abc',
+            'command': 'python -m xinterface.execution.daemon serve', 'token': 'abc',
             **content}
     (run_dir / daemon.PID_FILE).write_text(json.dumps(data))
 
@@ -120,7 +120,7 @@ def test_start_status_and_stop(run_dir):
     # The pid was written by the process itself, in the file created for its start.
     content = json.loads((run_dir / daemon.PID_FILE).read_text())
     assert content['pid'] == started.pid and content['command'].endswith(
-        f'-m triboworkflow.execution.daemon serve {run_dir.resolve()} {FACTORY} '
+        f'-m xinterface.execution.daemon serve {run_dir.resolve()} {FACTORY} '
         f'{content["token"]}'), report(run_dir)
     assert wait_for(lambda: (run_dir / 'passes').exists()), report(run_dir)
     assert status(run_dir).running is True, report(run_dir)
@@ -149,7 +149,7 @@ def test_stop_names_the_run_by_its_whole_path(run_dir, monkeypatch, caplog):
     """stop() of a run given as a relative path says which run it stops, with its whole path."""
     start(run_dir, FACTORY, 'slurm')
     monkeypatch.chdir(run_dir.parent)
-    with caplog.at_level(logging.INFO, logger='triboworkflow'):
+    with caplog.at_level(logging.INFO, logger='xinterface'):
         assert stop(Path(run_dir.name), timeout=20) is True, report(run_dir)
     assert f'orchestrator of {run_dir.resolve()} (pid' in caplog.text
 
@@ -325,19 +325,19 @@ def test_factory_arguments_reach_the_background_process(run_dir):
 
 
 def test_start_refused_while_a_command_holds_the_run(run_dir):
-    with RunLock(run_dir, 'triboworkflow relaunch pes_scf/aa'):
-        with pytest.raises(DaemonError, match='not started: the run is in use by triboworkflow '
+    with RunLock(run_dir, 'xinterface relaunch pes_scf/aa'):
+        with pytest.raises(DaemonError, match='not started: the run is in use by xinterface '
                                               'relaunch pes_scf/aa'):
             start(run_dir, FACTORY, 'slurm')
         assert not (run_dir / daemon.PID_FILE).exists()
-        assert holder(run_dir)['command'] == 'triboworkflow relaunch pes_scf/aa'
+        assert holder(run_dir)['command'] == 'xinterface relaunch pes_scf/aa'
     assert not (run_dir / 'passes').exists()
 
 
 @posix_only
 def test_background_process_refused_if_the_run_is_taken(run_dir, monkeypatch):
     other = {'pid': os.getpid(), 'host': socket.gethostname(), 'since': '2026-10-30T10:00:00+01:00',
-             'command': 'triboworkflow retry pes', 'token': 'other'}
+             'command': 'xinterface retry pes', 'token': 'other'}
 
     class Usurper(subprocess.Popen):
         """Another command takes the run between start() and the adoption of its lock."""
@@ -362,7 +362,7 @@ def test_daemon_holds_the_run_while_it_runs(run_dir):
     assert (found['pid'], found['command'], found['stale']) == (started.pid, 'orchestrator',
                                                                 False), report(run_dir)
     with pytest.raises(RunLockError, match='the run is in use by orchestrator'):
-        RunLock(run_dir, 'triboworkflow retry pes').acquire()
+        RunLock(run_dir, 'xinterface retry pes').acquire()
     assert stop(run_dir, timeout=20) is True, report(run_dir)
     assert holder(run_dir) is None, report(run_dir)
 

@@ -1,7 +1,7 @@
 # Author: Vito Foderà
 # Created: 2026-10-27
 
-"""Tests of ``triboworkflow.engines.qe.status``.
+"""Tests of ``xinterface.engines.qe.status``.
 
 The outputs are synthetic: each one is built from the lines pw.x prints, as
 written in its format statements, with only the lines the states depend on
@@ -14,10 +14,10 @@ import re
 
 import pytest
 
-from triboworkflow.core.store import Status
-from triboworkflow.engines.qe import status as qe
-from triboworkflow.engines.qe.status import (PwError, PwOutputError, pw_status, read_pw_status,
-                                             record_status)
+from xinterface.core.store import Status
+from xinterface.engines.qe import status as qe
+from xinterface.engines.qe.status import (PwError, PwOutputError, pw_status, read_pw_status,
+                                          record_status)
 
 ERROR_RULE = ' ' + '%' * 78
 

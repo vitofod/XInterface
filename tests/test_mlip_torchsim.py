@@ -18,10 +18,10 @@ from ase.io import read
 from ase.units import GPa
 
 from mlip_ase_helpers import CUEQ_VERSIONS, FAKE_DEVICE, mace_network, run, slab
-from triboworkflow.core.settings.schema import MlipDispersion, MlipParams
-from triboworkflow.core.store import fingerprint
-from triboworkflow.core.structures import extxyz_text, read_structure
-from triboworkflow.engines.mlip import ase_job, ase_run, torchsim_engine, torchsim_job
+from xinterface.core.settings.schema import MlipDispersion, MlipParams
+from xinterface.core.store import fingerprint
+from xinterface.core.structures import extxyz_text, read_structure
+from xinterface.engines.mlip import ase_job, ase_run, torchsim_engine, torchsim_job
 
 
 MODEL_PATH = '/models/omat.model'
@@ -33,7 +33,7 @@ MOVE_MASK = [[0, 0, 0]] * 4 + [[0, 0, 1]] * 4 + [[1, 1, 1]] * 4
 @pytest.fixture
 def runner(monkeypatch):
     pytest.importorskip('atombatch', reason='run with the atombatch 0.2.3 test overlay')
-    from triboworkflow.engines.mlip import torchsim_run
+    from xinterface.engines.mlip import torchsim_run
 
     monkeypatch.setattr(torchsim_run.ase_run, 'cueq_versions', lambda: dict(CUEQ_VERSIONS))
     return torchsim_run
@@ -439,7 +439,7 @@ reference = SequentialBackend(EMT())
 checkpoint = Path(sys.argv[4])
 
 def evaluate(structures, properties):
-    assert {'triboworkflow', 'pymatgen', 'torch'}.isdisjoint(sys.modules)
+    assert {'xinterface', 'pymatgen', 'torch'}.isdisjoint(sys.modules)
     if checkpoint.exists():
         os._exit(73)
     return reference.evaluate(structures, properties)

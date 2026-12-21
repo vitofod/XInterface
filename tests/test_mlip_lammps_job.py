@@ -21,10 +21,10 @@ from pymatgen.core import Lattice, Structure
 
 import mlip_lammps_helpers as helpers
 from mlip_ase_helpers import slab
-from triboworkflow.core.settings.schema import MlipParams
-from triboworkflow.engines.mlip import lammps_job
-from triboworkflow.engines.mlip.registry import ModelError, ModelType, register_model_type
-from triboworkflow.engines.qe.results import Parsed
+from xinterface.core.settings.schema import MlipParams
+from xinterface.engines.mlip import lammps_job
+from xinterface.engines.mlip.registry import ModelError, ModelType, register_model_type
+from xinterface.engines.qe.results import Parsed
 
 DEEPMD = MlipParams(type='DP', path='/models/dpa31-3m-omat24.pth')
 MACE = MlipParams(type='MACE', path='/models/mace-omat-0-medium-f64.model-mliap_lammps.pt')
@@ -556,8 +556,8 @@ def test_a_snapshot_of_another_structure_is_an_error(tmp_path):
 
 def test_import_needs_no_mlip_library():
     code = ('import sys\n'
-            'from triboworkflow.core.settings.schema import MlipParams\n'
-            'from triboworkflow.engines.mlip import lammps_job\n'
+            'from xinterface.core.settings.schema import MlipParams\n'
+            'from xinterface.engines.mlip import lammps_job\n'
             'from pymatgen.core import Lattice, Structure\n'
             'structure = Structure(Lattice.cubic(4.0), ["Cu"], [[0, 0, 0]])\n'
             'mlip = MlipParams(type="DP", path="/m.pth")\n'

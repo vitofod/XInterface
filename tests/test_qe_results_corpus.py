@@ -1,10 +1,10 @@
 # Author: Vito Foderà
 # Created: 2026-11-03
 
-"""Tests of ``triboworkflow.engines.qe.results`` on real pw.x outputs.
+"""Tests of ``xinterface.engines.qe.results`` on real pw.x outputs.
 
 Real outputs are never stored in the repository: they are read from the
-directory named by ``TRIBOWORKFLOW_PWO_CORPUS``, as in
+directory named by ``XINTERFACE_PWO_CORPUS``, as in
 ``test_qe_status_corpus.py``, whose comment lines (``###``) are removed
 before reading. Without the variable these tests are skipped.
 
@@ -30,8 +30,8 @@ from ase.io.espresso import units as ase_units
 from pymatgen.core.lattice import Lattice
 from pymatgen.core.structure import Structure
 
-from triboworkflow.engines.qe import results as qe
-from triboworkflow.engines.qe.results import parse_output, pw_values
+from xinterface.engines.qe import results as qe
+from xinterface.engines.qe.results import parse_output, pw_values
 
 from test_qe_status_corpus import CORPUS, CORPUS_VARIABLE, read_corpus_file
 

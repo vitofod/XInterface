@@ -21,12 +21,12 @@ PY_FILES = sorted(p.relative_to(vendoring.VENDORED).as_posix()
 
 
 def module_name(rel):
-    parts = ('triboworkflow', 'vendored', *rel.removesuffix('.py').split('/'))
+    parts = ('xinterface', 'vendored', *rel.removesuffix('.py').split('/'))
     return '.'.join(parts[:-1] if parts[-1] == '__init__' else parts)
 
 
 def imports(rel):
-    """(line, module) of every absolute import in triboworkflow/vendored/<rel>."""
+    """(line, module) of every absolute import in xinterface/vendored/<rel>."""
     tree = ast.parse((vendoring.VENDORED / rel).read_text())
     for node in ast.walk(tree):
         for name in vendoring.imported_modules(node):
@@ -42,7 +42,7 @@ def test_no_forbidden_imports(rel):
 def test_vendored_imports_point_to_vendored_modules():
     modules = {module_name(rel) for rel in PY_FILES}
     missing = [f'{rel}:{n}: {m}' for rel in PY_FILES for n, m in imports(rel)
-               if m.startswith('triboworkflow.') and m not in modules]
+               if m.startswith('xinterface.') and m not in modules]
     assert not missing
 
 
@@ -99,7 +99,7 @@ def test_check_detects_changes(tmp_path, rel, old, new):
 def test_package_data_includes_vendored_data():
     with open(vendoring.ROOT / 'pyproject.toml', 'rb') as f:
         package_data = tomllib.load(f)['tool']['setuptools']['package-data']
-    patterns = package_data['triboworkflow.vendored']
+    patterns = package_data['xinterface.vendored']
     data = [rel for rel in vendoring.vendored_files() if not rel.endswith('.py')]
     assert data
     assert [rel for rel in data if not any(fnmatch(rel, p) for p in patterns)] == []
