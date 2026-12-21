@@ -1,11 +1,16 @@
-# Environments
+# Development environments
+
+For the XInterface alpha and the `xinterface` command, follow the
+[installation guide](https://vitofod.github.io/XInterface/installation/)
+from the [alpha checkout](https://vitofod.github.io/XInterface/download/).
+The notes below describe regression testing on the TOML branch.
 
 Two locked environments, both built with [uv](https://docs.astral.sh/uv/)
 in WSL2 (Ubuntu 22.04, x86_64):
 
 | | historic | development |
 |---|---|---|
-| Purpose | runs the original TribChem code and produces the golden values | runs TriboWorkFlow and its tests |
+| Purpose | runs the original TribChem code and produces the golden values | runs the package on this branch and its tests |
 | venv | `~/.venvs/tribchem-storico` | `~/.venvs/tribchem` |
 | Python | 3.12.4 | 3.12 (3.12.13 from the system `python3.12`) |
 | Lock | `historic/requirements.lock` (105 packages) | `dev/requirements.lock` (45 packages) |
@@ -165,8 +170,8 @@ settings into dataclasses as in Xsorb (Xsorb requires `dacite>=1.8.1`).
 that the two locks differ only in ASE and dacite.
 
 `dev/create_env.sh` synchronises the venv with the lock (packages not in
-the lock are removed) and installs TriboWorkFlow in editable mode, which
-also creates the `triboworkflow` command. The installation runs without
+the lock are removed) and installs the current checkout in editable mode,
+including its command-line entry point. The installation runs without
 build isolation and without an index, with the setuptools of the lock
 (70.3.0, as in the historic lock), so it downloads nothing and leaves the
 venv equal to the lock. After a change to `[project.scripts]` in

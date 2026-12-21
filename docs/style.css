@@ -1,0 +1,64 @@
+/* Leave fonts local so the manual works on restricted networks. */
+:root {
+  --md-text-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --md-code-font: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --md-primary-fg-color: #142f45;
+  --md-primary-bg-color: white;
+  --md-accent-fg-color: #00756d;
+  --md-typeset-a-color: #006965;
+}
+[data-md-color-scheme="slate"] {
+  --md-typeset-a-color: #64dcd0;
+  --md-accent-fg-color: #83e9db;
+}
+.md-header { box-shadow: none; border-bottom: 3px solid #35b5a7; }
+.md-header__button.md-logo { color: #82e2d5; }
+.md-grid { max-width: 70rem; }
+.md-typeset { line-height: 1.65; }
+.md-typeset h1, .md-typeset h2 {
+  color: var(--md-default-fg-color);
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+.md-typeset h1 { margin-bottom: .65em; }
+.md-typeset h2 { margin-top: 1.6em; }
+.md-typeset table:not([class]) { font-size: .73rem; }
+.md-typeset table:not([class]) th {
+  background: rgba(32, 162, 150, .09);
+  white-space: normal;
+}
+.md-typeset .md-button {
+  color: var(--md-typeset-a-color);
+  border: 1px solid currentColor;
+  border-radius: .24rem;
+  padding: .5em .9em;
+  font-size: .74rem;
+  margin-top: .35em;
+}
+.md-typeset .md-button--primary {
+  background: #006965;
+  border-color: #006965;
+  color: white;
+}
+.md-typeset .md-button:hover, .md-typeset .md-button:focus {
+  color: #112d40;
+  background: #91e3d8;
+  border-color: #91e3d8;
+}
+.md-typeset figure img { background: white; border-radius: .25rem; padding: .4rem; }
+.md-typeset figcaption { font-size: .69rem; font-style: normal; color: var(--md-default-fg-color--light); }
+.md-typeset .intro {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 1.75rem;
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+  padding: .6rem 0 1.5rem;
+}
+.md-typeset .intro h1 { font-size: clamp(2.2rem, 5vw, 3rem); margin: .2em 0; letter-spacing: -.05em; }
+.md-typeset .intro figure { margin: 0; }
+.edition { color: var(--md-typeset-a-color); font-weight: 750; font-size: .64rem; letter-spacing: .12em; text-transform: uppercase; }
+@media (max-width: 46em) {
+  .md-typeset .intro { grid-template-columns: 1fr; gap: .6rem; }
+  .md-typeset .intro figure { max-width: 22rem; margin: auto; }
+}

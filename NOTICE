@@ -1,8 +1,8 @@
-TriboWorkFlow
-=============
+XInterface
+==========
 
-Conservative port of the TribChem workflows to Quantum ESPRESSO, MLIPs and
-CP2K, without MongoDB, FireWorks and atomate.
+Atomistic workflows for solid interfaces with Quantum ESPRESSO and MACE.
+The source paths below refer to the implementation on this branch.
 
 Licence of this package: not decided yet.
 The third-party code it contains stays under its own licence, listed below.
