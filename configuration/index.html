@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Atomistic workflows for solid interfaces with Quantum ESPRESSO and MACE.">
+        <meta name="description" content="Workflows for the study of solid interfaces with Quantum ESPRESSO and MACE.">
       
       
       
@@ -16,7 +16,7 @@
         <link rel="prev" href="../installation/">
       
       
-        <link rel="next" href="../structures/">
+        <link rel="next" href="../database/">
       
       
         
@@ -27,7 +27,7 @@
     
     
       
-        <title>Configuration files - XInterface</title>
+        <title>Configuration file - XInterface</title>
       
     
     
@@ -74,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#configuration-files" class="md-skip">
+        <a href="#configuration-file" class="md-skip">
           Skip to content
         </a>
       
@@ -110,7 +110,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Configuration files
+              Configuration file
             
           </span>
         </div>
@@ -340,67 +340,6 @@
   
   
   
-    
-    
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-    
-    
-    
-    
-    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
-        
-          
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Configuration files
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_4">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Configuration files
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-    
-  
-  
-  
     <li class="md-nav__item md-nav__item--active">
       
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
@@ -416,7 +355,7 @@
   <span class="md-ellipsis">
     
   
-    Configuration files
+    Configuration file
   
 
     
@@ -434,7 +373,7 @@
   <span class="md-ellipsis">
     
   
-    Configuration files
+    Configuration file
   
 
     
@@ -460,10 +399,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#choose-a-file-layout" class="md-nav__link">
+  <a href="#introduction" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Choose a file layout
+        Introduction
       
     </span>
   </a>
@@ -471,10 +410,176 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#match-the-cells" class="md-nav__link">
+  <a href="#overview" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Match the cells
+        Overview
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Overview">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#example-with-quantum-espresso" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example with Quantum ESPRESSO
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example-with-mace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example with MACE
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sections-used-by-each-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sections used by each step
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#syntax" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Syntax
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#interface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        interface
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="interface">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#keys-of-each-slab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keys of each slab
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interfaceinter_params" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        interface.inter_params
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interfacepes_scf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        interface.pes_scf
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interfaceadhesion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        interface.adhesion
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interfaceppes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        interface.ppes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interfacecharge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        interface.charge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interfaceshear" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        interface.shear
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interfaceshearmep" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        interface.shear.mep
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#species-and-pseudopotentials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Species and pseudopotentials
       
     </span>
   </a>
@@ -482,10 +587,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#select-the-analyses" class="md-nav__link">
+  <a href="#kpoints" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Select the analyses
+        kpoints
       
     </span>
   </a>
@@ -493,150 +598,208 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#yaml-conventions" class="md-nav__link">
+  <a href="#qe" class="md-nav__link">
     <span class="md-ellipsis">
       
-        YAML conventions
+        qe
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="qe">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#qecontrol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        qe.control
       
     </span>
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#from-toml-to-yaml" class="md-nav__link">
+        
+          <li class="md-nav__item">
+  <a href="#qesystem" class="md-nav__link">
     <span class="md-ellipsis">
       
-        From TOML to YAML
+        qe.system
       
     </span>
   </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#qeelectrons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        qe.electrons
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#qeions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        qe.ions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#keys-set-by-xinterface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keys set by XInterface
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mlip" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mlip
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="mlip">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#choice-of-the-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choice of the model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mlipdispersion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mlip.dispersion
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        cluster
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="cluster">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#clustersteps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        cluster.steps
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#clusterengines" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        cluster.engines
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#distribution-of-the-calculations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Distribution of the calculations
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#generation-of-a-single-input" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generation of a single input
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Generation of a single input">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#structure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        structure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#generation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        generation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
     </ul>
   
 </nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../structures/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Slabs and constraints
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../qe/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Quantum ESPRESSO and k-points
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../mlip_torchsim/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MACE with TorchSim
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../execution/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Cluster and jobscripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
       
     </li>
   
@@ -677,10 +840,6 @@
   
     
     
-      
-        
-      
-        
       
         
       
@@ -872,62 +1031,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../qe_results/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Energies and units
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../qe_charge/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Charge displacement
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -937,59 +1040,6 @@
     
       
       
-  
-  
-  
-  
-    
-    
-      
-        
-      
-        
-      
-    
-    
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
-        
-          
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    How to
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    How to
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
   
   
   
@@ -1014,42 +1064,6 @@
     </li>
   
 
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../run_report/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Audit a run
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
     
       
       
@@ -1065,7 +1079,7 @@
   <span class="md-ellipsis">
     
   
-    Complete tutorial
+    Tutorial
   
 
     
@@ -1105,10 +1119,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#choose-a-file-layout" class="md-nav__link">
+  <a href="#introduction" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Choose a file layout
+        Introduction
       
     </span>
   </a>
@@ -1116,10 +1130,176 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#match-the-cells" class="md-nav__link">
+  <a href="#overview" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Match the cells
+        Overview
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Overview">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#example-with-quantum-espresso" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example with Quantum ESPRESSO
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example-with-mace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example with MACE
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sections-used-by-each-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sections used by each step
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#syntax" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Syntax
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#interface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        interface
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="interface">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#keys-of-each-slab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keys of each slab
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interfaceinter_params" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        interface.inter_params
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interfacepes_scf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        interface.pes_scf
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interfaceadhesion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        interface.adhesion
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interfaceppes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        interface.ppes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interfacecharge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        interface.charge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interfaceshear" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        interface.shear
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interfaceshearmep" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        interface.shear.mep
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#species-and-pseudopotentials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Species and pseudopotentials
       
     </span>
   </a>
@@ -1127,10 +1307,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#select-the-analyses" class="md-nav__link">
+  <a href="#kpoints" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Select the analyses
+        kpoints
       
     </span>
   </a>
@@ -1138,24 +1318,202 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#yaml-conventions" class="md-nav__link">
+  <a href="#qe" class="md-nav__link">
     <span class="md-ellipsis">
       
-        YAML conventions
+        qe
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="qe">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#qecontrol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        qe.control
       
     </span>
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#from-toml-to-yaml" class="md-nav__link">
+        
+          <li class="md-nav__item">
+  <a href="#qesystem" class="md-nav__link">
     <span class="md-ellipsis">
       
-        From TOML to YAML
+        qe.system
       
     </span>
   </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#qeelectrons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        qe.electrons
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#qeions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        qe.ions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#keys-set-by-xinterface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keys set by XInterface
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mlip" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mlip
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="mlip">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#choice-of-the-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choice of the model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mlipdispersion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mlip.dispersion
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        cluster
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="cluster">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#clustersteps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        cluster.steps
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#clusterengines" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        cluster.engines
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#distribution-of-the-calculations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Distribution of the calculations
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#generation-of-a-single-input" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generation of a single input
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Generation of a single input">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#structure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        structure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#generation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        generation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1176,195 +1534,1190 @@
 
 
 
-<h1 id="configuration-files">Configuration files<a class="headerlink" href="#configuration-files" title="Permanent link">&para;</a></h1>
-<p>Put <strong><code>config.yaml</code></strong> in the run directory. Begin with the <a href="https://github.com/vitofod/XInterface/blob/97530676d1a51cf08f7618a2bad09555f87aa6f8/examples/interface.yaml">annotated interface template</a> or the <a href="https://github.com/vitofod/XInterface/blob/97530676d1a51cf08f7618a2bad09555f87aa6f8/examples/ni_ni/config.yaml">complete Ni example</a>. Use <code>xinterface check</code> after each edit.</p>
-<h2 id="choose-a-file-layout">Choose a file layout<a class="headerlink" href="#choose-a-file-layout" title="Permanent link">&para;</a></h2>
+<h1 id="configuration-file">Configuration file<a class="headerlink" href="#configuration-file" title="Permanent link">&para;</a></h1>
+<h2 id="introduction">Introduction<a class="headerlink" href="#introduction" title="Permanent link">&para;</a></h2>
+<p>XInterface needs two kinds of input: the structure files of the two slabs, and one configuration file, <code>config.yaml</code>, placed in the directory of the run. The configuration file defines the interface, the steps of the workflow, the parameters of the calculations and the resources requested on the cluster. No other file has to be written: the inputs of Quantum ESPRESSO or MACE and the scripts submitted to the scheduler are generated from it.</p>
+<p>The file is written in <a href="https://yaml.org/">YAML</a>. Before starting a run, validate it with</p>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>check
+</code></pre></div>
+<p>which reports invalid keys and values, lists the values still to be filled in and prints a summary of the calculations.</p>
+<h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
+<p>The configuration file is divided into the following sections.</p>
 <table>
 <thead>
 <tr>
-<th>Root key</th>
-<th>Purpose</th>
-<th>Also supply</th>
+<th>Section</th>
+<th>Content</th>
+<th>Required</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>interface</code></td>
-<td>A workflow for two slabs</td>
-<td><a href="../structures/">Slab files</a>, one engine and <a href="../execution/"><code>cluster</code></a> for submission</td>
+<td><a href="#interface"><code>interface</code></a></td>
+<td>Slabs, steps of the workflow and parameters of each step</td>
+<td>always</td>
 </tr>
 <tr>
-<td><code>structure</code></td>
-<td>A single <code>pw.x</code> input with <code>xinterface gen</code></td>
-<td><a href="../qe/">QE settings</a> and optional <code>generation</code> settings</td>
+<td><a href="#species-and-pseudopotentials"><code>pseudo_dir</code>, <code>pseudos</code>, <code>masses</code>, <code>starting_magnetization</code></a></td>
+<td>Atomic species and pseudopotentials</td>
+<td>with Quantum ESPRESSO</td>
+</tr>
+<tr>
+<td><a href="#kpoints"><code>kpoints</code></a></td>
+<td>Sampling of the Brillouin zone</td>
+<td>with Quantum ESPRESSO</td>
+</tr>
+<tr>
+<td><a href="#qe"><code>qe</code></a></td>
+<td>Version and input parameters of <code>pw.x</code></td>
+<td>with Quantum ESPRESSO</td>
+</tr>
+<tr>
+<td><a href="#mlip"><code>mlip</code></a></td>
+<td>Machine-learned potential</td>
+<td>with MACE</td>
+</tr>
+<tr>
+<td><a href="#cluster"><code>cluster</code></a></td>
+<td>Scheduler, commands, jobscripts and resources</td>
+<td>to run the calculations</td>
 </tr>
 </tbody>
 </table>
-<p>For a workflow, use <code>interface.steps</code> to request the work and <code>cluster.steps</code> to assign resources. The following <strong>fragment</strong> selects the two stages needed for a relaxed potential energy surface. Keep the remaining sections of the example.</p>
+<p>Two further sections, <code>structure</code> and <code>generation</code>, are used only to <a href="#generation-of-a-single-input">generate a single <code>pw.x</code> input</a>, without the interface workflow.</p>
+<h3 id="example-with-quantum-espresso">Example with Quantum ESPRESSO<a class="headerlink" href="#example-with-quantum-espresso" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="nt">interface</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">steps</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">match</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">pes</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">steps</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">match</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">pes</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">plotpes</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">shear</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">adhesion</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">ppes</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">charge</span><span class="p p-Indicator">]</span>
 <span class="w">  </span><span class="nt">engine</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">qe</span>
-<span class="w">  </span><span class="nt">set_bm</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">  </span><span class="nt">slabs</span><span class="p">:</span>
-<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Ni_111_2x2.pwi</span>
-<span class="w">      </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Ni111</span>
-<span class="w">      </span><span class="nt">miller</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">]</span>
-<span class="w">      </span><span class="nt">bulk_modulus</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">173.8</span>
-<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Ni_111_2x2.pwi</span>
-<span class="w">      </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Ni111</span>
-<span class="w">      </span><span class="nt">miller</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">]</span>
-<span class="w">      </span><span class="nt">bulk_modulus</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">173.8</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">file</span><span class="p">:</span><span class="w"> </span><span class="nv">Fe110.pwo</span><span class="p p-Indicator">,</span><span class="nt"> id</span><span class="p">:</span><span class="w"> </span><span class="nv">Fe110</span><span class="p p-Indicator">,</span><span class="nt"> miller</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">],</span><span class="nt"> bulk_modulus</span><span class="p">:</span><span class="w"> </span><span class="nv">170</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">file</span><span class="p">:</span><span class="w"> </span><span class="nv">Ni111.pwo</span><span class="p p-Indicator">,</span><span class="nt"> id</span><span class="p">:</span><span class="w"> </span><span class="nv">Ni111</span><span class="p p-Indicator">,</span><span class="nt"> miller</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">],</span><span class="nt"> bulk_modulus</span><span class="p">:</span><span class="w"> </span><span class="nv">190</span><span class="p p-Indicator">}</span>
 <span class="w">  </span><span class="nt">inter_params</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">interface_distance</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2.2</span>
+<span class="w">    </span><span class="nt">max_area</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">120</span>
+<span class="w">  </span><span class="nt">ppes</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">fit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">uber</span>
+
+<span class="nt">pseudo_dir</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/path/to/pseudopotentials</span>
+<span class="nt">pseudos</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">Fe</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Fe.pbe-spn-kjpaw_psl.1.0.0.UPF</span>
+<span class="w">  </span><span class="nt">Ni</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Ni.pbe-spn-kjpaw_psl.1.0.0.UPF</span>
+<span class="nt">starting_magnetization</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">Fe</span><span class="p">:</span><span class="w"> </span><span class="nv">0.5</span><span class="p p-Indicator">,</span><span class="nt"> Ni</span><span class="p">:</span><span class="w"> </span><span class="nv">0.3</span><span class="p p-Indicator">}</span>
+<span class="nt">kpoints</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">kdens</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">}</span>
+
+<span class="nt">qe</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">7.2</span>
+<span class="w">  </span><span class="nt">control</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">nstep</span><span class="p">:</span><span class="w"> </span><span class="nv">150</span><span class="p p-Indicator">,</span><span class="nt"> forc_conv_thr</span><span class="p">:</span><span class="w"> </span><span class="nv">1.0e-3</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">system</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">ecutwfc</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">60</span>
+<span class="w">    </span><span class="nt">ecutrho</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">480</span>
+<span class="w">    </span><span class="nt">occupations</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smearing</span>
+<span class="w">    </span><span class="nt">smearing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mv</span>
+<span class="w">    </span><span class="nt">degauss</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.01</span>
+<span class="w">    </span><span class="nt">nspin</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">  </span><span class="nt">electrons</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">conv_thr</span><span class="p">:</span><span class="w"> </span><span class="nv">1.0e-6</span><span class="p p-Indicator">,</span><span class="nt"> mixing_beta</span><span class="p">:</span><span class="w"> </span><span class="nv">0.4</span><span class="p p-Indicator">}</span>
+
+<span class="nt">cluster</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">scheduler</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">slurm</span>
+<span class="w">  </span><span class="nt">run_command</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mpirun -np 4 pw.x -nk 2</span>
+<span class="w">  </span><span class="nt">pp_command</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mpirun -np 4 pp.x</span>
+<span class="w">  </span><span class="nt">calculations</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">    </span><span class="no">#!/bin/bash</span>
+<span class="w">    </span><span class="no">#SBATCH --job-name=FeNi</span>
+<span class="w">    </span><span class="no">#SBATCH --nodes=1</span>
+<span class="w">    </span><span class="no">#SBATCH --ntasks-per-node=4</span>
+<span class="w">    </span><span class="no">#SBATCH --cpus-per-task=8</span>
+<span class="w">    </span><span class="no">#SBATCH --gres=gpu:4</span>
+<span class="w">    </span><span class="no">#SBATCH --account=&lt;account&gt;</span>
+<span class="w">    </span><span class="no">#SBATCH --partition=&lt;partition&gt;</span>
+<span class="w">    </span><span class="no">module load &lt;quantum-espresso&gt;</span>
+<span class="w">    </span><span class="no">source &lt;path-to-the-environment&gt;/bin/activate</span>
+<span class="w">    </span><span class="no">export OMP_NUM_THREADS=8</span>
+<span class="w">  </span><span class="nt">analysis</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">    </span><span class="no">#!/bin/bash</span>
+<span class="w">    </span><span class="no">#SBATCH --job-name=FeNi</span>
+<span class="w">    </span><span class="no">#SBATCH --nodes=1</span>
+<span class="w">    </span><span class="no">#SBATCH --cpus-per-task=8</span>
+<span class="w">    </span><span class="no">#SBATCH --mem=64G</span>
+<span class="w">    </span><span class="no">#SBATCH --account=&lt;account&gt;</span>
+<span class="w">    </span><span class="no">#SBATCH --partition=&lt;partition&gt;</span>
+<span class="w">    </span><span class="no">source &lt;path-to-the-environment&gt;/bin/activate</span>
+<span class="w">    </span><span class="no">export OMP_NUM_THREADS=8</span>
+<span class="w">  </span><span class="nt">groups</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">  </span><span class="nt">steps</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">match</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">walltime</span><span class="p">:</span><span class="w"> </span><span class="nv">00</span><span class="p p-Indicator">:</span><span class="nv">30</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">pes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">walltime</span><span class="p">:</span><span class="w"> </span><span class="nv">12</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">,</span><span class="nt"> groups</span><span class="p">:</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">adhesion</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">walltime</span><span class="p">:</span><span class="w"> </span><span class="nv">12</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">}</span>
 </code></pre></div>
-<p><code>engine</code> defaults to <code>qe</code>. For <code>mlip-torchsim</code>, supply <a href="../mlip_torchsim/"><code>mlip</code> settings</a> and omit <code>charge</code>. Pick one engine for the entire run. See <a href="../interface/">step dependencies</a> before shortening the list.</p>
-<h2 id="match-the-cells">Match the cells<a class="headerlink" href="#match-the-cells" title="Permanent link">&para;</a></h2>
-<p>Set the following under <code>interface.inter_params</code>. Inspect the <strong>used</strong> values in <code>match/match.output</code> before committing resources. After an unsuccessful search, the matcher enlarges the area, length and area-ratio tolerances on successive attempts. The angle tolerance stays fixed.</p>
+<h3 id="example-with-mace">Example with MACE<a class="headerlink" href="#example-with-mace" title="Permanent link">&para;</a></h3>
+<p>The sections of the species, <code>kpoints</code> and <code>qe</code> are replaced by <code>mlip</code>, and <code>run_command</code> is <code>python</code>, the interpreter of the environment activated in the jobscript.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">interface</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">steps</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">match</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">pes</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">plotpes</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">shear</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">adhesion</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">ppes</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">engine</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mlip-torchsim</span>
+<span class="w">  </span><span class="nt">slabs</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">file</span><span class="p">:</span><span class="w"> </span><span class="nv">Fe110.extxyz</span><span class="p p-Indicator">,</span><span class="nt"> id</span><span class="p">:</span><span class="w"> </span><span class="nv">Fe110</span><span class="p p-Indicator">,</span><span class="nt"> miller</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">],</span><span class="nt"> bulk_modulus</span><span class="p">:</span><span class="w"> </span><span class="nv">170</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">file</span><span class="p">:</span><span class="w"> </span><span class="nv">Ni111.extxyz</span><span class="p p-Indicator">,</span><span class="nt"> id</span><span class="p">:</span><span class="w"> </span><span class="nv">Ni111</span><span class="p p-Indicator">,</span><span class="nt"> miller</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">],</span><span class="nt"> bulk_modulus</span><span class="p">:</span><span class="w"> </span><span class="nv">190</span><span class="p p-Indicator">}</span>
+
+<span class="nt">mlip</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">MACE</span>
+<span class="w">  </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/path/to/mace-omat-0-medium.model</span>
+<span class="w">  </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.3.17</span>
+<span class="w">  </span><span class="nt">kwargs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">default_dtype</span><span class="p">:</span><span class="w"> </span><span class="nv">float64</span><span class="p p-Indicator">}</span>
+
+<span class="nt">cluster</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">scheduler</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">slurm</span>
+<span class="w">  </span><span class="nt">run_command</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">python</span>
+<span class="w">  </span><span class="nt">calculations</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">    </span><span class="no">#!/bin/bash</span>
+<span class="w">    </span><span class="no">#SBATCH --job-name=FeNi</span>
+<span class="w">    </span><span class="no">#SBATCH --nodes=1</span>
+<span class="w">    </span><span class="no">#SBATCH --cpus-per-task=8</span>
+<span class="w">    </span><span class="no">#SBATCH --gres=gpu:1</span>
+<span class="w">    </span><span class="no">#SBATCH --account=&lt;account&gt;</span>
+<span class="w">    </span><span class="no">#SBATCH --partition=&lt;partition&gt;</span>
+<span class="w">    </span><span class="no">source &lt;path-to-the-environment&gt;/bin/activate</span>
+<span class="w">  </span><span class="nt">groups</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+</code></pre></div>
+<h3 id="sections-used-by-each-step">Sections used by each step<a class="headerlink" href="#sections-used-by-each-step" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
-<th>Key</th>
-<th>Default</th>
+<th>Step</th>
+<th>Specific parameters</th>
+<th>General sections</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>match</code></td>
+<td><a href="#slabs"><code>interface.slabs</code></a>, <a href="#interfaceinter_params"><code>interface.inter_params</code></a>, <a href="#set_bm"><code>set_bm</code></a></td>
+<td><code>cluster</code>, and <code>kpoints</code> with <code>auto</code></td>
+</tr>
+<tr>
+<td><code>pes</code></td>
+<td>none</td>
+<td>species, <code>kpoints</code>, <code>qe</code> or <code>mlip</code>, <code>cluster</code></td>
+</tr>
+<tr>
+<td><code>pes_scf</code></td>
+<td><a href="#interfacepes_scf"><code>interface.pes_scf</code></a></td>
+<td>as <code>pes</code></td>
+</tr>
+<tr>
+<td><code>plotpes</code>, <code>plotpes_scf</code></td>
+<td>none</td>
+<td><code>cluster</code></td>
+</tr>
+<tr>
+<td><code>shear</code></td>
+<td><a href="#interfaceshear"><code>interface.shear</code></a></td>
+<td><code>cluster</code></td>
+</tr>
+<tr>
+<td><code>adhesion</code></td>
+<td><a href="#interfaceadhesion"><code>interface.adhesion</code></a></td>
+<td>as <code>pes</code></td>
+</tr>
+<tr>
+<td><code>ppes</code></td>
+<td><a href="#interfaceppes"><code>interface.ppes</code></a></td>
+<td>as <code>pes</code></td>
+</tr>
+<tr>
+<td><code>charge</code></td>
+<td><a href="#interfacecharge"><code>interface.charge</code></a></td>
+<td>as <code>pes</code>, and <a href="#pp_command"><code>pp_command</code></a> in <code>cluster</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="syntax">Syntax<a class="headerlink" href="#syntax" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Indent the keys of a section with spaces. Tabs are not allowed.</li>
+<li>Leave a blank after the colon: <code>{Fe: 0.5}</code>, not <code>{Fe:0.5}</code>.</li>
+<li>Numbers can be written as <code>1e-8</code> or <code>1.0d-8</code>. Walltimes and versions need no quotes.</li>
+<li>Relative paths start from the directory of the configuration file.</li>
+<li>Placeholders are empty texts (<code>""</code>), cutoffs equal to 0 and texts of the form <code>&lt;account&gt;</code> in the jobscripts. They are listed by <code>xinterface check</code>, and the calculations cannot start until they are replaced.</li>
+<li>Unknown or repeated keys are errors. The message gives the path of the key, for example <code>interface.slabs[1].miller</code>, where the entries of a list are counted from 0.</li>
+</ul>
+<h2 id="interface"><code>interface</code><a class="headerlink" href="#interface" title="Permanent link">&para;</a></h2>
+<p>This section defines the interface and the workflow.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">interface</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">steps</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">match</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">pes</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">plotpes</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">shear</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">adhesion</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">ppes</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">charge</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">engine</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">qe</span>
+<span class="w">  </span><span class="nt">slabs</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">file</span><span class="p">:</span><span class="w"> </span><span class="nv">Fe110.pwo</span><span class="p p-Indicator">,</span><span class="nt"> id</span><span class="p">:</span><span class="w"> </span><span class="nv">Fe110</span><span class="p p-Indicator">,</span><span class="nt"> miller</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">],</span><span class="nt"> bulk_modulus</span><span class="p">:</span><span class="w"> </span><span class="nv">170</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">file</span><span class="p">:</span><span class="w"> </span><span class="nv">Ni111.pwo</span><span class="p p-Indicator">,</span><span class="nt"> id</span><span class="p">:</span><span class="w"> </span><span class="nv">Ni111</span><span class="p p-Indicator">,</span><span class="nt"> miller</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">],</span><span class="nt"> bulk_modulus</span><span class="p">:</span><span class="w"> </span><span class="nv">190</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">inter_params</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">max_area</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">120</span>
+<span class="w">  </span><span class="nt">ppes</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">fit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">uber</span>
+</code></pre></div>
+<h4 id="slabs"><code>slabs</code><a class="headerlink" href="#slabs" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> list of two slabs. <em>Required.</em></p>
+<p>The two slabs that form the interface. Each one is described by the <a href="#keys-of-each-slab">keys below</a>. The order of the list determines the name of the system, <code>&lt;id1&gt;_&lt;id2&gt;</code>. It does not determine which slab is on top: the top slab is the one whose formula and Miller indices come first in alphabetical order, or the first of the list when they coincide.</p>
+<p>For a homogeneous interface between surfaces with the same Miller indices, such as Ni(111)/Ni(111) or Fe(110)/Fe(110), one structure file is sufficient. Write the same file name in the entry of each slab:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">interface</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">slabs</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">file</span><span class="p">:</span><span class="w"> </span><span class="nv">Ni111.pwo</span><span class="p p-Indicator">,</span><span class="nt"> id</span><span class="p">:</span><span class="w"> </span><span class="nv">Ni111</span><span class="p p-Indicator">,</span><span class="nt"> miller</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">],</span><span class="nt"> bulk_modulus</span><span class="p">:</span><span class="w"> </span><span class="nv">190</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">file</span><span class="p">:</span><span class="w"> </span><span class="nv">Ni111.pwo</span><span class="p p-Indicator">,</span><span class="nt"> id</span><span class="p">:</span><span class="w"> </span><span class="nv">Ni111</span><span class="p p-Indicator">,</span><span class="nt"> miller</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">],</span><span class="nt"> bulk_modulus</span><span class="p">:</span><span class="w"> </span><span class="nv">190</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<h4 id="steps"><code>steps</code><a class="headerlink" href="#steps" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> list of strings. <em>Required.</em></p>
+<p>Steps of the workflow to be run. Each step starts when the steps it depends on are completed. The steps are described in <a href="../interface/">Workflow steps</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Action</th>
+<th>Depends on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>match</code></td>
+<td>Builds the commensurate interface and finds its lateral shifts</td>
+<td>–</td>
+</tr>
+<tr>
+<td><code>pes</code></td>
+<td>Computes the PES with the atoms relaxed along z</td>
+<td><code>match</code></td>
+</tr>
+<tr>
+<td><code>pes_scf</code></td>
+<td>Computes the static PES</td>
+<td><code>match</code></td>
+</tr>
+<tr>
+<td><code>plotpes</code></td>
+<td>Interpolates and plots the PES computed by <code>pes</code></td>
+<td><code>pes</code></td>
+</tr>
+<tr>
+<td><code>plotpes_scf</code></td>
+<td>Interpolates and plots the PES computed by <code>pes_scf</code></td>
+<td><code>pes_scf</code></td>
+</tr>
+<tr>
+<td><code>shear</code></td>
+<td>Computes the minimum energy paths and the shear strength</td>
+<td><code>plotpes</code></td>
+</tr>
+<tr>
+<td><code>adhesion</code></td>
+<td>Computes the adhesion energy, the work of separation and the corrugation</td>
+<td><code>pes</code> or <code>pes_scf</code>, see <a href="#interfaceadhesion"><code>adhesion</code></a></td>
+</tr>
+<tr>
+<td><code>ppes</code></td>
+<td>Computes the energy as a function of the separation between the slabs</td>
+<td><code>adhesion</code></td>
+</tr>
+<tr>
+<td><code>charge</code></td>
+<td>Computes the charge displacement</td>
+<td><code>adhesion</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="engine"><code>engine</code><a class="headerlink" href="#engine" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> string. <em>Default:</em> <code>qe</code>.</p>
+<p>Method used for the energies and the forces of all the calculations of the run.</p>
+<ul>
+<li><code>qe</code>: density functional theory with <code>pw.x</code> of Quantum ESPRESSO.</li>
+<li><code>mlip-torchsim</code>: the MACE potential described in <a href="#mlip"><code>mlip</code></a>. The calculations of a step run together, in batches, on one GPU. The step <code>charge</code> is not available, since it requires an electronic density.</li>
+</ul>
+<h4 id="set_bm"><code>set_bm</code><a class="headerlink" href="#set_bm" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> boolean. <em>Default:</em> <code>true</code>.</p>
+<p>Determines how the mismatch strain is shared between the two slabs.</p>
+<ul>
+<li><code>true</code>: in proportion to the bulk moduli given in the slabs. The stiffer slab is strained less.</li>
+<li><code>false</code>: according to <code>strain_weight_1</code> and <code>strain_weight_2</code> of <a href="#interfaceinter_params"><code>inter_params</code></a>.</li>
+</ul>
+<h3 id="keys-of-each-slab">Keys of each slab<a class="headerlink" href="#keys-of-each-slab" title="Permanent link">&para;</a></h3>
+<p>Each slab can be written on one line, as above, or with one key per line:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">interface</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">slabs</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Fe110.pwo</span>
+<span class="w">      </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Fe110</span>
+<span class="w">      </span><span class="nt">miller</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">bulk_modulus</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">170</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Ni111.pwo</span>
+<span class="w">      </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Ni111</span>
+<span class="w">      </span><span class="nt">miller</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">bulk_modulus</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">../XBulk/Ni/Ni_results.txt</span>
+</code></pre></div>
+<h4 id="file"><code>file</code><a class="headerlink" href="#file" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> path. <em>Required.</em></p>
+<p>Structure of the slab. The slab is used as given and is not relaxed: it should be relaxed beforehand with the same parameters as the run. The format is recognised from the name of the file.</p>
+<table>
+<thead>
+<tr>
+<th>Format</th>
+<th>File name</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Output of <code>pw.x</code></td>
+<td><code>*.pwo</code></td>
+<td>The final structure is read. The calculation must have converged</td>
+</tr>
+<tr>
+<td>Input of <code>pw.x</code></td>
+<td><code>*.pwi</code></td>
+<td>With <code>ibrav = 0</code> and <code>CELL_PARAMETERS</code></td>
+</tr>
+<tr>
+<td>Extended XYZ</td>
+<td><code>*.extxyz</code></td>
+<td></td>
+</tr>
+<tr>
+<td>CIF</td>
+<td><code>*.cif</code></td>
+<td></td>
+</tr>
+<tr>
+<td>VASP</td>
+<td><code>POSCAR*</code>, <code>CONTCAR*</code>, <code>*.vasp</code>, <code>*.poscar</code></td>
+<td></td>
+</tr>
+<tr>
+<td>pymatgen</td>
+<td><code>*.json</code></td>
+<td><code>Structure</code> or <code>Slab</code> dictionary</td>
+</tr>
+</tbody>
+</table>
+<p>The structure must satisfy the following conditions:</p>
+<ul>
+<li>the <code>c</code> vector is perpendicular to <code>a</code> and <code>b</code>, and the vacuum lies along <code>c</code>;</li>
+<li>each species is labelled with its chemical symbol. Labels such as <code>Fe1</code> and <code>Fe2</code> are not supported in the interface workflow.</li>
+</ul>
+<p>Constraints on the atoms contained in the file are ignored, since each step sets its own.</p>
+<h4 id="id"><code>id</code><a class="headerlink" href="#id" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> string. <em>Required.</em></p>
+<p>Name of the slab, chosen by the user. It can contain letters, digits, <code>-</code> and <code>.</code>, but not <code>_</code>. The two names form the name of the system: <code>Fe110</code> and <code>Ni111</code> give <code>Fe110_Ni111</code>.</p>
+<h4 id="miller"><code>miller</code><a class="headerlink" href="#miller" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> list of three integers. <em>Required.</em></p>
+<p>Miller indices of the surface.</p>
+<h4 id="bulk_modulus"><code>bulk_modulus</code><a class="headerlink" href="#bulk_modulus" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> number, in GPa, or path. <em>Required</em> with <code>set_bm: true</code>.</p>
+<p>Bulk modulus of the material. It can be replaced by the path of the results file written by <a href="https://github.com/Luca-con-la-elle/XBulk">XBulk</a>, <code>&lt;prefix&gt;_results.txt</code>, from which the value is read.</p>
+<h4 id="slab-kpoints"><code>kpoints</code><a class="headerlink" href="#slab-kpoints" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> grid, for example <code>8 8 1</code>. <em>Default:</em> the grid read from the file of the slab.</p>
+<p>Grid used in the relaxation of the slab. It is needed only with <a href="#kpoints"><code>kpoints: auto</code></a>, when <code>file</code> is not an input or an output of <code>pw.x</code> or does not list the k-points.</p>
+<h4 id="formula-name"><code>formula</code>, <code>name</code><a class="headerlink" href="#formula-name" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> string. <em>Default:</em> derived from the structure and the Miller indices.</p>
+<p>Chemical formula and name of the slab, used in the labels of the figures. They must be given together, and for both slabs.</p>
+<h3 id="interfaceinter_params"><code>interface.inter_params</code><a class="headerlink" href="#interfaceinter_params" title="Permanent link">&para;</a></h3>
+<p>Parameters of the lattice matching, used by the step <a href="../interface/#match"><code>match</code></a>. The supercells of the two slabs are compared, and the pair with the smallest area that satisfies all the tolerances is selected.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">interface</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">set_bm</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">inter_params</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">max_area</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">120</span>
+<span class="w">    </span><span class="nt">max_length_tol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.02</span>
+<span class="w">    </span><span class="nt">max_area_ratio_tol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.05</span>
+<span class="w">    </span><span class="nt">max_angle_tol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.4</span>
+<span class="w">    </span><span class="nt">interface_distance</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2.0</span>
+</code></pre></div>
+<p>If no pair is found, <code>max_area</code>, <code>max_length_tol</code> and <code>max_area_ratio_tol</code> are multiplied by 1.01 and the search is repeated, then by 1.02, and so on. The step stops with an error when the factor reaches 1.5. The output of the step reports both the values requested and those used.</p>
+<h4 id="max_area"><code>max_area</code><a class="headerlink" href="#max_area" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> number, in Å². <em>Default:</em> <code>160.0</code>.</p>
+<p>Largest area of the interface cell. A larger value allows a smaller strain, at the cost of a larger number of atoms.</p>
+<h4 id="max_length_tol"><code>max_length_tol</code><a class="headerlink" href="#max_length_tol" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> number. <em>Default:</em> <code>0.02</code>.</p>
+<p>Largest relative difference between the lengths of the in-plane vectors of the two supercells.</p>
+<h4 id="max_area_ratio_tol"><code>max_area_ratio_tol</code><a class="headerlink" href="#max_area_ratio_tol" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> number. <em>Default:</em> <code>0.05</code>.</p>
+<p>Largest relative difference between the areas of the two supercells.</p>
+<h4 id="max_angle_tol"><code>max_angle_tol</code><a class="headerlink" href="#max_angle_tol" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> number. <em>Default:</em> <code>0.4</code>.</p>
+<p>Largest relative difference between the in-plane angles of the two supercells. The default is permissive and allows a considerable distortion of the cells: the change of the angle reported by <code>match</code> should always be examined. This tolerance is never enlarged. The same number, in degrees, is the tolerance used to map each slab onto its supercell.</p>
+<h4 id="interface_distance"><code>interface_distance</code><a class="headerlink" href="#interface_distance" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> number, in Å. <em>Default:</em> <code>2.0</code>.</p>
+<p>Initial distance between the two slabs. In <code>pes</code> it is the starting point of the relaxation. In <code>pes_scf</code>, which does not move the atoms, it is the distance at which the PES is computed.</p>
+<h4 id="strain_weight_1-strain_weight_2"><code>strain_weight_1</code>, <code>strain_weight_2</code><a class="headerlink" href="#strain_weight_1-strain_weight_2" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> number. <em>Default:</em> <code>1</code>, <code>1</code>.</p>
+<p>Weights of the first and of the second slab in the average that defines the common cell. The slab with the larger weight is strained less. They are used only with <code>set_bm: false</code>.</p>
+<h4 id="best_match"><code>best_match</code><a class="headerlink" href="#best_match" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> string. <em>Default:</em> <code>area</code>.</p>
+<p>Criterion for the selection of the match. The only value is <code>area</code>, which selects the match with the smallest area.</p>
+<h3 id="interfacepes_scf"><code>interface.pes_scf</code><a class="headerlink" href="#interfacepes_scf" title="Permanent link">&para;</a></h3>
+<p>Parameters of the static PES.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">interface</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">pes_scf</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">short</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">layers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<h4 id="short"><code>short</code><a class="headerlink" href="#short" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> boolean. <em>Default:</em> <code>false</code>.</p>
+<ul>
+<li><code>false</code>: the complete slabs are used.</li>
+<li><code>true</code>: each slab is reduced to the atomic layers closest to the interface, which lowers the cost of the calculations.</li>
+</ul>
+<h4 id="layers"><code>layers</code><a class="headerlink" href="#layers" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> list of two integers. <em>Default:</em> 3 layers for a (111) surface, 2 for the others.</p>
+<p>Number of layers kept in the bottom slab and in the top slab, in this order. It can be given only with <code>short: true</code>.</p>
+<h3 id="interfaceadhesion"><code>interface.adhesion</code><a class="headerlink" href="#interfaceadhesion" title="Permanent link">&para;</a></h3>
+<p>Parameters of the adhesion energy.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">interface</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">adhesion</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">pes</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pes</span>
+<span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">regular</span>
+</code></pre></div>
+<h4 id="pes"><code>pes</code><a class="headerlink" href="#pes" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> string. <em>Default:</em> <code>pes</code>.</p>
+<p>Potential energy surface that provides the sites of lowest and of highest energy, at which the adhesion is computed.</p>
+<ul>
+<li><code>pes</code>: the PES relaxed along z.</li>
+<li><code>pes_scf</code>: the static PES.</li>
+</ul>
+<h4 id="type"><code>type</code><a class="headerlink" href="#type" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> string. <em>Default:</em> <code>regular</code>.</p>
+<p>Slabs used in the calculations.</p>
+<ul>
+<li><code>regular</code>: the complete slabs.</li>
+<li><code>short</code>: the reduced slabs of the static PES. It requires <code>pes: pes_scf</code> and <code>short: true</code> in <a href="#interfacepes_scf"><code>interface.pes_scf</code></a>.</li>
+</ul>
+<p>The choice also applies to <code>ppes</code> and <code>charge</code>, which start from the interface relaxed by <code>adhesion</code>.</p>
+<h3 id="interfaceppes"><code>interface.ppes</code><a class="headerlink" href="#interfaceppes" title="Permanent link">&para;</a></h3>
+<p>Parameters of the perpendicular PES.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">interface</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">ppes</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">site</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">min_site</span>
+<span class="w">    </span><span class="nt">shifts</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">-0.5</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-0.25</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.25</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.5</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.5</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">2.0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">3.0</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">fit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">uber</span>
+</code></pre></div>
+<h4 id="site"><code>site</code><a class="headerlink" href="#site" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> string. <em>Default:</em> <code>min_site</code>.</p>
+<p>Lateral arrangement for which the curve is computed.</p>
+<ul>
+<li><code>min_site</code>: the site of lowest energy.</li>
+<li><code>max_site</code>: the site of highest energy.</li>
+</ul>
+<p>One site is computed at a time. To obtain both, change the value once the first is completed and start the workflow again: the results of the two sites are kept.</p>
+<h4 id="shifts"><code>shifts</code><a class="headerlink" href="#shifts" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> list of numbers, in Å. <em>Default:</em> from <code>-0.75</code> to <code>3.0</code> in steps of <code>0.25</code>.</p>
+<p>Displacements of the top slab along z with respect to the relaxed interface. Negative values bring the slabs closer. Each value is one calculation. The list should contain <code>0</code>, which is the reference of the adhesion energy and of the fit.</p>
+<h4 id="fit"><code>fit</code><a class="headerlink" href="#fit" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> string. <em>Default:</em> <code>none</code>.</p>
+<ul>
+<li><code>none</code>: only the energies are written.</li>
+<li><code>uber</code>: the energies are fitted with the <a href="../interface/#ppes">universal binding energy relation</a>. The fit uses the displacements that are zero or positive, and at least three are required; four are needed to estimate the uncertainties.</li>
+</ul>
+<h3 id="interfacecharge"><code>interface.charge</code><a class="headerlink" href="#interfacecharge" title="Permanent link">&para;</a></h3>
+<p>Parameters of the charge displacement.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">interface</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">charge</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">site</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">min_site</span>
+<span class="w">    </span><span class="nt">operations</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"-"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"-"</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<h4 id="charge-site"><code>site</code><a class="headerlink" href="#charge-site" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> string. <em>Default:</em> <code>min_site</code>.</p>
+<p>Lateral arrangement for which the charge displacement is computed: <code>min_site</code> for the site of lowest energy, <code>max_site</code> for the site of highest energy.</p>
+<h4 id="operations"><code>operations</code><a class="headerlink" href="#operations" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> list of two strings. <em>Default:</em> <code>["-", "-"]</code>.</p>
+<p>Signs with which the density of the bottom slab and that of the top slab are combined with the density of the interface. The values are <code>"+"</code> and <code>"-"</code>, in quotes. The default gives the charge displacement, that is, the interface minus the two slabs.</p>
+<h3 id="interfaceshear"><code>interface.shear</code><a class="headerlink" href="#interfaceshear" title="Permanent link">&para;</a></h3>
+<p>Parameters of the shear strength. The default values, reported here, are recommended.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">interface</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">shear</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">delta</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.01</span>
+<span class="w">    </span><span class="nt">seed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+</code></pre></div>
+<h4 id="shear-delta"><code>delta</code><a class="headerlink" href="#shear-delta" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> number, in Å. <em>Default:</em> <code>0.01</code>.</p>
+<p>Step of the numerical derivative of the PES along the path, from which the shear stress is obtained.</p>
+<h4 id="seed"><code>seed</code><a class="headerlink" href="#seed" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> integer, from 0 to 4294967295. <em>Default:</em> <code>0</code>.</p>
+<p>Seed of the random noise added to one of the three initial paths. The same seed gives the same result.</p>
+<h3 id="interfaceshearmep"><code>interface.shear.mep</code><a class="headerlink" href="#interfaceshearmep" title="Permanent link">&para;</a></h3>
+<p>Parameters of the string method used to find the minimum energy paths. The default values, reported here, are recommended.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">interface</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">shear</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">mep</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">npts</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">101</span>
+<span class="w">      </span><span class="nt">extent</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1.5</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.5</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">h</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.01</span>
+<span class="w">      </span><span class="nt">nstepmax</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">99999</span>
+<span class="w">      </span><span class="nt">tol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1e-8</span>
+<span class="w">      </span><span class="nt">delta</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1e-4</span>
+</code></pre></div>
+<h4 id="npts"><code>npts</code><a class="headerlink" href="#npts" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> integer, at least 6. <em>Default:</em> <code>101</code>.</p>
+<p>Number of points of each path.</p>
+<h4 id="extent"><code>extent</code><a class="headerlink" href="#extent" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> list of two numbers. <em>Default:</em> <code>[1.5, 1.5]</code>.</p>
+<p>Extent of the initial paths along x and y, in units of the lengths of the cell. Each path runs from <code>-extent</code> to <code>+extent</code>.</p>
+<h4 id="h"><code>h</code><a class="headerlink" href="#h" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> number. <em>Default:</em> <code>0.01</code>.</p>
+<p>Step of the evolution of the path.</p>
+<h4 id="nstepmax"><code>nstepmax</code><a class="headerlink" href="#nstepmax" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> integer. <em>Default:</em> <code>99999</code>.</p>
+<p>Maximum number of steps. If a path reaches it without converging, a warning is written in the output.</p>
+<h4 id="tol"><code>tol</code><a class="headerlink" href="#tol" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> number. <em>Default:</em> <code>1e-8</code>.</p>
+<p>Convergence threshold on the mean displacement of the points of the path in one step.</p>
+<h4 id="mep-delta"><code>delta</code><a class="headerlink" href="#mep-delta" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> number, in Å. <em>Default:</em> <code>1e-4</code>.</p>
+<p>Step of the numerical derivative of the PES during the search of the path.</p>
+<h2 id="species-and-pseudopotentials">Species and pseudopotentials<a class="headerlink" href="#species-and-pseudopotentials" title="Permanent link">&para;</a></h2>
+<p>These keys are written at the first level of the file. They are used only with <code>engine: qe</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">pseudo_dir</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/path/to/pseudopotentials</span>
+<span class="nt">pseudos</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">Fe</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Fe.pbe-spn-kjpaw_psl.1.0.0.UPF</span>
+<span class="w">  </span><span class="nt">Ni</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">auto</span>
+<span class="nt">masses</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">Fe</span><span class="p">:</span><span class="w"> </span><span class="nv">55.845</span><span class="p p-Indicator">,</span><span class="nt"> Ni</span><span class="p">:</span><span class="w"> </span><span class="nv">58.693</span><span class="p p-Indicator">}</span>
+<span class="nt">starting_magnetization</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">Fe</span><span class="p">:</span><span class="w"> </span><span class="nv">0.5</span><span class="p p-Indicator">,</span><span class="nt"> Ni</span><span class="p">:</span><span class="w"> </span><span class="nv">0.3</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<h4 id="pseudo_dir"><code>pseudo_dir</code><a class="headerlink" href="#pseudo_dir" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> path. <em>Default:</em> the default of <code>pw.x</code>.</p>
+<p>Directory of the pseudopotentials on the machine that runs the calculations. Shell variables, such as <code>$WORK</code>, and <code>~</code> are expanded.</p>
+<h4 id="pseudos"><code>pseudos</code><a class="headerlink" href="#pseudos" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> one entry <code>species: file</code> for each species. <em>Required.</em></p>
+<p>UPF file of each species. The value <code>auto</code> takes the name of the file from the structure of the slab, when this is an input or an output of <code>pw.x</code>.</p>
+<p>The order of the entries is the order of the species in the inputs of <code>pw.x</code>, and therefore the index of keys such as <code>london_c6(1)</code>.</p>
+<h4 id="masses"><code>masses</code><a class="headerlink" href="#masses" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> one entry <code>species: mass</code>, in atomic mass units. <em>Default:</em> the mass in the file of the slab or, if absent, the standard atomic weight.</p>
+<h4 id="starting_magnetization"><code>starting_magnetization</code><a class="headerlink" href="#starting_magnetization" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> one entry <code>species: value</code>. <em>Default:</em> not set.</p>
+<p>Initial magnetization of each species, as defined by <code>pw.x</code>. It is needed for magnetic systems, together with <code>nspin: 2</code> in <a href="#qesystem"><code>qe.system</code></a>.</p>
+<h2 id="kpoints"><code>kpoints</code><a class="headerlink" href="#kpoints" title="Permanent link">&para;</a></h2>
+<p>Sampling of the Brillouin zone, <em>required</em> with <code>engine: qe</code>. The same grid is used for the interface and for its slabs, which share the same cell.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">kpoints</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">kdens</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p>It is written in one of the following forms.</p>
+<table>
+<thead>
+<tr>
+<th>Form</th>
 <th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>max_area</code></td>
-<td>160.0</td>
-<td>Starting upper limit on the cell area in Å²</td>
+<td><code>kpoints: {kdens: 3}</code></td>
+<td>Density of k-points. The grid is generated for the cell of the interface</td>
 </tr>
 <tr>
-<td><code>interface_distance</code></td>
-<td>2.0</td>
-<td>Initial separation in Å</td>
+<td><code>kpoints: 6 6 1</code></td>
+<td>Explicit grid for the cell of the interface</td>
 </tr>
 <tr>
-<td><code>max_length_tol</code></td>
-<td>0.02</td>
-<td>Relative lattice-vector length tolerance</td>
+<td><code>kpoints: 6 6 1 1 1 0</code></td>
+<td>Explicit grid with shifts</td>
 </tr>
 <tr>
-<td><code>max_area_ratio_tol</code></td>
-<td>0.05</td>
-<td>Relative area-ratio tolerance</td>
+<td><code>kpoints: auto</code></td>
+<td>Grid derived from those of the two slabs</td>
 </tr>
 <tr>
-<td><code>max_angle_tol</code></td>
-<td>0.4</td>
-<td>Relative angle tolerance in the supercell search, then an absolute tolerance in degrees when mapping the slabs</td>
-</tr>
-<tr>
-<td><code>best_match</code></td>
-<td><code>area</code></td>
-<td>Choose the smallest matching area</td>
-</tr>
-<tr>
-<td><code>strain_weight_1</code>, <code>strain_weight_2</code></td>
-<td>1, 1</td>
-<td>Slab weights in input order when <code>interface.set_bm: false</code></td>
+<td><code>kpoints: gamma</code></td>
+<td>Γ point only</td>
 </tr>
 </tbody>
 </table>
-<p>With <code>set_bm: true</code> (default), the <a href="../structures/#identify-the-slabs">bulk moduli</a> supply the weights.</p>
-<h2 id="select-the-analyses">Select the analyses<a class="headerlink" href="#select-the-analyses" title="Permanent link">&para;</a></h2>
-<p>These are keys inside <code>interface</code>. Omitted values take the defaults below. Keep the default reference state unless you have a reason to change it.</p>
-<table>
-<thead>
-<tr>
-<th>Section</th>
-<th>Key and default</th>
-<th>Effect</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>pes_scf</code></td>
-<td><code>short: false</code></td>
-<td>Use full slabs. For reduced slabs set <code>short: true</code>. Optional <code>layers: [bottom, top]</code> counts layers nearest the interface, normally 3 for (111) and 2 otherwise.</td>
-</tr>
-<tr>
-<td><code>adhesion</code></td>
-<td><code>pes: pes</code>, <code>type: regular</code></td>
-<td>Choose extrema from <code>pes</code> or <code>pes_scf</code>. Only a reduced <code>pes_scf</code> allows <code>type: short</code>.</td>
-</tr>
-<tr>
-<td><code>ppes</code></td>
-<td><code>site: min_site</code>, <code>fit: none</code></td>
-<td>Use <code>min_site</code> or <code>max_site</code>. Select <code>uber</code> for a fit to the nonnegative shifts.</td>
-</tr>
-<tr>
-<td><code>ppes</code></td>
-<td><code>shifts</code></td>
-<td>Sixteen shifts in Å from −0.75 to 3.00 at 0.25 intervals. Keep zero for the <a href="../qe_results/#perpendicular-scan">energy reference</a>.</td>
-</tr>
-<tr>
-<td><code>charge</code></td>
-<td><code>site: min_site</code>, <code>operations: ["-", "-"]</code></td>
-<td>Choose either site. Apply the two signs to the bottom and top slab densities, in that order. <a href="../qe_charge/">QE only</a>.</td>
-</tr>
-<tr>
-<td><code>shear</code></td>
-<td><code>seed: 0</code>, <code>delta: 0.01</code></td>
-<td>Random seed for the initial string and finite-difference step in Å for the final derivative</td>
-</tr>
-</tbody>
-</table>
-<p>The string iteration has its own settings under <code>interface.shear.mep</code>. Its <code>delta</code> applies inside the iteration.</p>
-<div class="highlight"><pre><span></span><code><span class="nt">npts</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">101</span><span class="w">              </span><span class="c1"># Points along each string, at least 6</span>
-<span class="nt">extent</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1.5</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.5</span><span class="p p-Indicator">]</span><span class="w">     </span><span class="c1"># Half-extent in cell lengths along x and y</span>
-<span class="nt">h</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.01</span><span class="w">                </span><span class="c1"># Integration step</span>
-<span class="nt">nstepmax</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">99999</span>
-<span class="nt">tol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0e-8</span><span class="w">            </span><span class="c1"># Mean displacement stopping criterion</span>
-<span class="nt">delta</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0e-4</span><span class="w">          </span><span class="c1"># Internal finite-difference step in Å</span>
-</code></pre></div>
-<h2 id="yaml-conventions">YAML conventions<a class="headerlink" href="#yaml-conventions" title="Permanent link">&para;</a></h2>
+<h4 id="kdens"><code>kdens</code><a class="headerlink" href="#kdens" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> number, in Å.</p>
+<p>Number of divisions per unit length of each in-plane reciprocal vector, <code>N = round(|b| · kdens)</code>, where <code>|b|</code> includes the factor 2π. One division is used along z, and the grid is centred on Γ.</p>
+<h4 id="auto"><code>auto</code><a class="headerlink" href="#auto" title="Permanent link">&para;</a></h4>
+<p>The interface is sampled at least as densely as the more densely sampled slab. The grid of each slab is read from its file, or from <a href="#slab-kpoints"><code>kpoints</code></a> of the slab. For example, a slab with a square cell of 4 Å and a grid <code>8 8 1</code> and a slab of 3 Å with a grid <code>6 6 1</code>, matched in a cell of 12 Å, give the grid <code>3 3 1</code>. The grid is centred on Γ and is reported in the output of <code>match</code>.</p>
+<h4 id="explicit-grid">Explicit grid<a class="headerlink" href="#explicit-grid" title="Permanent link">&para;</a></h4>
+<p>The cell of the interface is known only after the matching. Run the step <code>match</code> first, read the cell in <code>match.output</code> and then choose the grid.</p>
+<h4 id="gamma_for_unshifted_1x1x1"><code>gamma_for_unshifted_1x1x1</code><a class="headerlink" href="#gamma_for_unshifted_1x1x1" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> boolean. <em>Default:</em> <code>true</code>.</p>
 <ul>
-<li>Relative paths start at the settings file. Keep slab files inside the run folder for a portable dry run.</li>
-<li>Use spaces for indentation, a space after each key's colon, a decimal point and <code>true</code> or <code>false</code>. Duplicate keys are errors.</li>
-<li>Write the two jobscripts as <a href="../execution/">literal blocks</a>. Leave shell commands out of scheduler directives.</li>
-<li>A successful <code>check</code> can still list placeholders. Read the summary, including unused sections and values inferred from files.</li>
+<li><code>true</code>: a <code>1 1 1</code> grid without shifts is written as <code>K_POINTS gamma</code>, for which <code>pw.x</code> uses faster algorithms.</li>
+<li><code>false</code>: it is written as <code>K_POINTS automatic</code>.</li>
 </ul>
-<h2 id="from-toml-to-yaml">From TOML to YAML<a class="headerlink" href="#from-toml-to-yaml" title="Permanent link">&para;</a></h2>
-<p>Create a fresh run from the YAML template. Renaming a TOML file cannot convert it. Finish earlier runs as described in <a href="../download/#existing-projects">Download</a>.</p>
+<p>It is added to the form with braces, for example <code>{kdens: 3, gamma_for_unshifted_1x1x1: false}</code> or <code>{grid: 1 1 1, gamma_for_unshifted_1x1x1: false}</code>.</p>
+<h2 id="qe"><code>qe</code><a class="headerlink" href="#qe" title="Permanent link">&para;</a></h2>
+<p>Version and input parameters of <code>pw.x</code>, used with <code>engine: qe</code>. The parameters are divided into the namelists of <code>pw.x</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">qe</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">7.2</span>
+<span class="w">  </span><span class="nt">control</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">nstep</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">150</span>
+<span class="w">    </span><span class="nt">forc_conv_thr</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0e-3</span>
+<span class="w">  </span><span class="nt">system</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">ecutwfc</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">60</span>
+<span class="w">    </span><span class="nt">ecutrho</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">480</span>
+<span class="w">    </span><span class="nt">occupations</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smearing</span>
+<span class="w">    </span><span class="nt">smearing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mv</span>
+<span class="w">    </span><span class="nt">degauss</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.01</span>
+<span class="w">    </span><span class="nt">nspin</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">  </span><span class="nt">electrons</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">conv_thr</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0e-6</span>
+<span class="w">    </span><span class="nt">mixing_beta</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.4</span>
+<span class="w">  </span><span class="nt">ions</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">ion_dynamics</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bfgs</span>
+</code></pre></div>
+<h4 id="version"><code>version</code><a class="headerlink" href="#version" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> version number, for example <code>7.2</code> or <code>7.3.1</code>. <em>Required.</em></p>
+<p>Version of Quantum ESPRESSO used for the calculations. It is compared with the version printed in the outputs: a calculation performed with another version is not used. The supported versions are 7.1, 7.2 and 7.3.</p>
+<h4 id="control-system-electrons-ions"><code>control</code>, <code>system</code>, <code>electrons</code>, <code>ions</code><a class="headerlink" href="#control-system-electrons-ions" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> section. <em>Default:</em> empty.</p>
+<p>Namelists of <code>pw.x</code>. Any key described in the <a href="https://www.quantum-espresso.org/Doc/INPUT_PW.html">documentation of <code>pw.x</code></a> can be given, with the same name and units. The values are written in the inputs without changes, and the keys that are not given take the defaults of <code>pw.x</code>.</p>
+<p>The convergence of the results with respect to the cutoffs, the smearing and the k-points must be verified by the user. The keys most often needed are listed below.</p>
+<h3 id="qecontrol"><code>qe.control</code><a class="headerlink" href="#qecontrol" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="nt">qe</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">control</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">nstep</span><span class="p">:</span><span class="w"> </span><span class="nv">150</span><span class="p p-Indicator">,</span><span class="nt"> forc_conv_thr</span><span class="p">:</span><span class="w"> </span><span class="nv">1.0e-3</span><span class="p p-Indicator">,</span><span class="nt"> etot_conv_thr</span><span class="p">:</span><span class="w"> </span><span class="nv">1.0e-4</span><span class="p p-Indicator">,</span><span class="nt"> disk_io</span><span class="p">:</span><span class="w"> </span><span class="nv">low</span><span class="p p-Indicator">}</span>
+</code></pre></div>
 <table>
 <thead>
 <tr>
-<th>Former setting</th>
-<th>YAML equivalent</th>
+<th>Key</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>[namelists.CONTROL]</code>, <code>SYSTEM</code>, <code>ELECTRONS</code>, <code>IONS</code></td>
-<td><code>qe.control</code>, <code>qe.system</code>, <code>qe.electrons</code>, <code>qe.ions</code></td>
+<td><code>nstep</code></td>
+<td>Maximum number of ionic steps of a relaxation. The recommended value is <code>150</code></td>
 </tr>
 <tr>
-<td><code>pseudo_dir</code> inside <code>CONTROL</code></td>
-<td>Top-level <code>pseudo_dir</code></td>
+<td><code>etot_conv_thr</code></td>
+<td>Convergence threshold on the total energy in a relaxation, in Ry</td>
 </tr>
 <tr>
-<td><code>[[atomic_species]]</code></td>
-<td><code>pseudos</code>, optional <code>masses</code> and <code>starting_magnetization</code> keyed by label</td>
+<td><code>forc_conv_thr</code></td>
+<td>Convergence threshold on the forces in a relaxation, in Ry/bohr</td>
 </tr>
 <tr>
-<td><code>[k_points]</code></td>
-<td><a href="../qe/#k-points"><code>kpoints</code></a></td>
+<td><code>disk_io</code></td>
+<td>Amount of data written to disk. The step <code>charge</code> needs the charge density: do not use <code>none</code>, nor <code>nowf</code> with versions 7.1 and 7.2, nor <code>minimal</code> with version 7.3</td>
 </tr>
 <tr>
-<td><code>[[interface.slabs]]</code></td>
-<td>List under <code>interface.slabs</code></td>
-</tr>
-<tr>
-<td><code>[execution]</code>, <code>[execution.&lt;step&gt;]</code></td>
-<td><code>cluster</code>, <code>cluster.steps.&lt;step&gt;</code></td>
-</tr>
-<tr>
-<td>Jobscript paths under <code>execution</code> and <code>execution.analysis</code></td>
-<td>Text under <code>cluster.calculations</code> and <code>cluster.analysis</code>. Move shared analysis submission options into the analysis script.</td>
+<td><code>tprnfor</code>, <code>tstress</code></td>
+<td>Calculation of the forces and of the stress</td>
 </tr>
 </tbody>
 </table>
+<h3 id="qesystem"><code>qe.system</code><a class="headerlink" href="#qesystem" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="nt">qe</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">system</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">ecutwfc</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">60</span>
+<span class="w">    </span><span class="nt">ecutrho</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">480</span>
+<span class="w">    </span><span class="nt">occupations</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smearing</span>
+<span class="w">    </span><span class="nt">smearing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mv</span>
+<span class="w">    </span><span class="nt">degauss</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.01</span>
+<span class="w">    </span><span class="nt">nspin</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ecutwfc</code></td>
+<td>Kinetic energy cutoff of the wavefunctions, in Ry</td>
+</tr>
+<tr>
+<td><code>ecutrho</code></td>
+<td>Kinetic energy cutoff of the charge density, in Ry</td>
+</tr>
+<tr>
+<td><code>occupations</code></td>
+<td>Occupation of the electronic states, <code>smearing</code> for metals</td>
+</tr>
+<tr>
+<td><code>smearing</code></td>
+<td>Smearing function: <code>gaussian</code>, <code>mp</code> (Methfessel-Paxton), <code>mv</code> (Marzari-Vanderbilt), <code>fd</code> (Fermi-Dirac)</td>
+</tr>
+<tr>
+<td><code>degauss</code></td>
+<td>Width of the smearing, in Ry</td>
+</tr>
+<tr>
+<td><code>nspin</code></td>
+<td><code>1</code> for calculations without spin polarization, <code>2</code> for collinear spin polarization</td>
+</tr>
+<tr>
+<td><code>vdw_corr</code></td>
+<td>Dispersion correction, for example <code>grimme-d2</code> or <code>grimme-d3</code></td>
+</tr>
+</tbody>
+</table>
+<p>The parameters of the Grimme-D2 correction can be modified for each species. The index is the position of the species in <code>pseudos</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">qe</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">system</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">vdw_corr</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">grimme-d2</span>
+<span class="w">    </span><span class="nt">london_c6(1)</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">159.927</span><span class="w">      </span><span class="c1"># Ry bohr^6</span>
+<span class="w">    </span><span class="nt">london_rvdw(1)</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.014</span><span class="w">      </span><span class="c1"># bohr</span>
+</code></pre></div>
+<h3 id="qeelectrons"><code>qe.electrons</code><a class="headerlink" href="#qeelectrons" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="nt">qe</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">electrons</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">conv_thr</span><span class="p">:</span><span class="w"> </span><span class="nv">1.0e-6</span><span class="p p-Indicator">,</span><span class="nt"> electron_maxstep</span><span class="p">:</span><span class="w"> </span><span class="nv">200</span><span class="p p-Indicator">,</span><span class="nt"> mixing_beta</span><span class="p">:</span><span class="w"> </span><span class="nv">0.4</span><span class="p p-Indicator">,</span><span class="nt"> mixing_mode</span><span class="p">:</span><span class="w"> </span><span class="nv">local-TF</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>conv_thr</code></td>
+<td>Convergence threshold of the self-consistent cycle, in Ry</td>
+</tr>
+<tr>
+<td><code>electron_maxstep</code></td>
+<td>Maximum number of iterations of the self-consistent cycle</td>
+</tr>
+<tr>
+<td><code>mixing_beta</code></td>
+<td>Mixing factor. The recommended value is <code>0.4</code></td>
+</tr>
+<tr>
+<td><code>mixing_mode</code></td>
+<td>Mixing scheme: <code>plain</code>, <code>TF</code>, or <code>local-TF</code>, suited to inhomogeneous systems such as slabs</td>
+</tr>
+<tr>
+<td><code>diagonalization</code></td>
+<td>Diagonalization algorithm, for example <code>david</code> or <code>cg</code></td>
+</tr>
+</tbody>
+</table>
+<p>If a calculation does not converge, XInterface repeats it with a larger <code>nstep</code> and a smaller <code>mixing_beta</code>, as described in <a href="../qe_status/#calculations-that-do-not-converge">Convergence and failures</a>.</p>
+<h3 id="qeions"><code>qe.ions</code><a class="headerlink" href="#qeions" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="nt">qe</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">ions</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">ion_dynamics</span><span class="p">:</span><span class="w"> </span><span class="nv">bfgs</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ion_dynamics</code></td>
+<td>Algorithm of the relaxation, for example <code>bfgs</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="keys-set-by-xinterface">Keys set by XInterface<a class="headerlink" href="#keys-set-by-xinterface" title="Permanent link">&para;</a></h3>
+<p>The following keys are written by XInterface and are not accepted in the <code>qe</code> section.</p>
+<table>
+<thead>
+<tr>
+<th>Namelist</th>
+<th>Keys</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>control</code></td>
+<td><code>calculation</code>, <code>prefix</code>, <code>outdir</code>, <code>title</code>, <code>restart_mode</code>, <code>max_seconds</code>, <code>pseudo_dir</code></td>
+</tr>
+<tr>
+<td><code>system</code></td>
+<td><code>ibrav</code>, <code>celldm(i)</code>, <code>A</code>, <code>B</code>, <code>C</code>, <code>cosAB</code>, <code>cosAC</code>, <code>cosBC</code>, <code>nat</code>, <code>ntyp</code>, <code>starting_magnetization(i)</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>pseudo_dir</code> and <code>starting_magnetization</code> are given at the first level of the file. Hubbard corrections are not supported.</p>
+<h2 id="mlip"><code>mlip</code><a class="headerlink" href="#mlip" title="Permanent link">&para;</a></h2>
+<p>Machine-learned interatomic potential, <em>required</em> with <code>engine: mlip-torchsim</code>. The sections of the species, <code>kpoints</code> and <code>qe</code> are ignored.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">mlip</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">MACE</span>
+<span class="w">  </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/path/to/mace-omat-0-medium.model</span>
+<span class="w">  </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.3.17</span>
+<span class="w">  </span><span class="nt">kwargs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">default_dtype</span><span class="p">:</span><span class="w"> </span><span class="nv">float64</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">fmax</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.01</span>
+<span class="w">  </span><span class="nt">maxsteps</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">500</span>
+<span class="w">  </span><span class="nt">dispersion</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">parameters</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/path/to/venvs/xinterface/share/xinterface/dftd3_parameters.pt</span>
+</code></pre></div>
+<h4 id="mlip-type"><code>type</code><a class="headerlink" href="#mlip-type" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> string. <em>Required.</em></p>
+<p>Family of the potential. The only value available with <code>mlip-torchsim</code> is <code>MACE</code>.</p>
+<h4 id="path"><code>path</code><a class="headerlink" href="#path" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> absolute path. <em>Required.</em></p>
+<p>File of the model on the machine that runs the calculations.</p>
+<h4 id="mlip-version"><code>version</code><a class="headerlink" href="#mlip-version" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> version number. <em>Required.</em></p>
+<p>Version of the package <code>mace-torch</code>. The version installed by <code>install.sh</code> is <code>0.3.17</code>.</p>
+<h4 id="kwargs"><code>kwargs</code><a class="headerlink" href="#kwargs" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> section. <em>Required</em>, with at least <code>default_dtype</code>.</p>
+<p>Options of the model.</p>
+<ul>
+<li><code>default_dtype</code>: numerical precision, <code>float64</code> or <code>float32</code>. <code>float64</code> is recommended for relaxations; <code>float32</code> is faster and needs less memory.</li>
+<li><code>head</code>: head of the model, required for the models trained on several levels of theory. For MACE-MH-1, for example, <code>head: omat_pbe</code>.</li>
+</ul>
+<p>The options <code>device</code>, <code>compute_forces</code>, <code>compute_stress</code> and <code>enable_cueq</code> are set by XInterface: the calculations run on the GPU, with cuEquivariance.</p>
+<h4 id="fmax"><code>fmax</code><a class="headerlink" href="#fmax" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> number, in eV/Å. <em>Default:</em> <code>0.01</code>.</p>
+<p>Convergence threshold of a relaxation: largest force allowed on any atom.</p>
+<h4 id="maxsteps"><code>maxsteps</code><a class="headerlink" href="#maxsteps" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> integer. <em>Default:</em> <code>500</code>.</p>
+<p>Maximum number of steps of a relaxation.</p>
+<h3 id="choice-of-the-model">Choice of the model<a class="headerlink" href="#choice-of-the-model" title="Permanent link">&para;</a></h3>
+<p>The table lists the foundation models available from <a href="https://github.com/ACEsuit/mace-foundations">mace-foundations</a>, and whether the dispersion correction described below can be added.</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Reference data</th>
+<th>Licence</th>
+<th>Dispersion correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MACE-MP-0a, MACE-MP-0b3</td>
+<td>MPtrj, PBE+U</td>
+<td>MIT</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>MACE-MPA-0</td>
+<td>MPtrj and sAlex, PBE+U</td>
+<td>MIT</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>MACE-OMAT-0</td>
+<td>OMat24, PBE+U</td>
+<td>ASL</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>MACE-MATPES-PBE-0</td>
+<td>MatPES, PBE</td>
+<td>ASL</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>MACE-MATPES-r2SCAN-0</td>
+<td>MatPES, r²SCAN</td>
+<td>ASL</td>
+<td>no</td>
+</tr>
+<tr>
+<td>MACE-MH-1</td>
+<td>several data sets, one head for each</td>
+<td>ASL</td>
+<td>with the heads <code>omat_pbe</code> and <code>oc20_usemppbe</code></td>
+</tr>
+<tr>
+<td>MACE-OFF23, MACE-OMOL-0</td>
+<td>molecules, ωB97M with dispersion</td>
+<td>ASL</td>
+<td>no</td>
+</tr>
+</tbody>
+</table>
+<p>The accuracy of a model for the interface of interest must be assessed by the user, for example by comparison with density functional theory.</p>
+<h3 id="mlipdispersion"><code>mlip.dispersion</code><a class="headerlink" href="#mlipdispersion" title="Permanent link">&para;</a></h3>
+<p>Optional DFT-D3 correction, with Becke-Johnson damping, two-body terms and the parameters of the PBE functional. It must be used only with models trained on PBE or PBE+U data that do not already include dispersion. If the section is absent, no correction is added.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">mlip</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">dispersion</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">parameters</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/path/to/venvs/xinterface/share/xinterface/dftd3_parameters.pt</span>
+</code></pre></div>
+<p>The correction is not identical to <code>vdw_corr: grimme-d3</code> of <code>pw.x</code>, which by default uses a different damping and includes the three-body term. For a comparison between the two methods, set <code>dftd3_version: 4</code> and <code>dftd3_threebody: false</code> in <a href="#qesystem"><code>qe.system</code></a>.</p>
+<h4 id="parameters"><code>parameters</code><a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> absolute path. <em>Required</em> in this section.</p>
+<p>File of the reference coefficients of DFT-D3. It is prepared by <a href="../installation/#install-xinterface"><code>install.sh</code></a> in the directory of the environment, <code>share/xinterface/dftd3_parameters.pt</code>. Write the complete path, without <code>~</code> or variables.</p>
+<h2 id="cluster"><code>cluster</code><a class="headerlink" href="#cluster" title="Permanent link">&para;</a></h2>
+<p>Commands, jobscripts and resources of the jobs submitted to the scheduler.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">cluster</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">scheduler</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">slurm</span>
+<span class="w">  </span><span class="nt">run_command</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mpirun -np 4 pw.x -nk 2</span>
+<span class="w">  </span><span class="nt">pp_command</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mpirun -np 4 pp.x</span>
+<span class="w">  </span><span class="nt">calculations</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">    </span><span class="no">#!/bin/bash</span>
+<span class="w">    </span><span class="no">#SBATCH --job-name=FeNi</span>
+<span class="w">    </span><span class="no">#SBATCH --nodes=1</span>
+<span class="w">    </span><span class="no">#SBATCH --ntasks-per-node=4</span>
+<span class="w">    </span><span class="no">#SBATCH --cpus-per-task=8</span>
+<span class="w">    </span><span class="no">#SBATCH --gres=gpu:4</span>
+<span class="w">    </span><span class="no">#SBATCH --account=&lt;account&gt;</span>
+<span class="w">    </span><span class="no">#SBATCH --partition=&lt;partition&gt;</span>
+<span class="w">    </span><span class="no">module load &lt;quantum-espresso&gt;</span>
+<span class="w">    </span><span class="no">source &lt;path-to-the-environment&gt;/bin/activate</span>
+<span class="w">    </span><span class="no">export OMP_NUM_THREADS=8</span>
+<span class="w">  </span><span class="nt">analysis</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">    </span><span class="no">#!/bin/bash</span>
+<span class="w">    </span><span class="no">#SBATCH --job-name=FeNi</span>
+<span class="w">    </span><span class="no">#SBATCH --nodes=1</span>
+<span class="w">    </span><span class="no">#SBATCH --cpus-per-task=8</span>
+<span class="w">    </span><span class="no">#SBATCH --mem=64G</span>
+<span class="w">    </span><span class="no">#SBATCH --account=&lt;account&gt;</span>
+<span class="w">    </span><span class="no">#SBATCH --partition=&lt;partition&gt;</span>
+<span class="w">    </span><span class="no">source &lt;path-to-the-environment&gt;/bin/activate</span>
+<span class="w">    </span><span class="no">export OMP_NUM_THREADS=8</span>
+<span class="w">  </span><span class="nt">groups</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">  </span><span class="nt">max_jobs</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8</span>
+<span class="w">  </span><span class="nt">max_walltime</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">24:00:00</span>
+<span class="w">  </span><span class="nt">polling_interval</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">600</span>
+<span class="w">  </span><span class="nt">steps</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">match</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">walltime</span><span class="p">:</span><span class="w"> </span><span class="nv">00</span><span class="p p-Indicator">:</span><span class="nv">30</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">pes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">walltime</span><span class="p">:</span><span class="w"> </span><span class="nv">12</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">,</span><span class="nt"> groups</span><span class="p">:</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<h4 id="scheduler"><code>scheduler</code><a class="headerlink" href="#scheduler" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> string. <em>Default:</em> <code>slurm</code>.</p>
+<p>Batch scheduler of the cluster: <code>slurm</code>, <code>pbs</code>, <code>torque</code>, <code>lsf</code>, <code>sge</code>, <code>htcondor</code> or <code>condor</code>.</p>
+<h4 id="run_command"><code>run_command</code><a class="headerlink" href="#run_command" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> string. <em>Required.</em></p>
+<p>Command that runs the calculations inside a job.</p>
+<ul>
+<li>With <code>engine: qe</code>, the command that starts <code>pw.x</code>, without the input file: <code>mpirun -np 4 pw.x -nk 2</code>. The number of processes must agree with the resources requested in <code>calculations</code>.</li>
+<li>With <code>engine: mlip-torchsim</code>, the Python interpreter of the environment that contains MACE. It is <code>python</code>, since the jobscript activates the environment created by <code>install.sh</code>.</li>
+</ul>
+<h4 id="pp_command"><code>pp_command</code><a class="headerlink" href="#pp_command" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> string. <em>Required</em> for the step <code>charge</code>.</p>
+<p>Command that starts <code>pp.x</code>, without the input file: <code>mpirun -np 4 pp.x</code>.</p>
+<h4 id="calculations"><code>calculations</code><a class="headerlink" href="#calculations" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> text. <em>Required.</em></p>
+<p>Jobscript of the calculations, used by the steps <code>pes</code>, <code>pes_scf</code>, <code>adhesion</code>, <code>ppes</code> and <code>charge</code>. The text follows the character <code>|</code> and is indented with respect to the key. It contains:</p>
+<ul>
+<li>the resources of the job, that is, the directives of the scheduler (<code>#SBATCH</code> with Slurm);</li>
+<li>the modules and the variables required by Quantum ESPRESSO;</li>
+<li>the activation of the XInterface environment.</li>
+</ul>
+<p>It must not contain the command that runs <code>pw.x</code>, which is added automatically, nor the walltime, which is set in <a href="#clustersteps"><code>cluster.steps</code></a>. With Slurm, the <code>#SBATCH</code> directives must precede the first command.</p>
+<p>The resources are those of one job, and must agree with <code>run_command</code>. In the example above:</p>
+<table>
+<thead>
+<tr>
+<th>Line</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--job-name=FeNi</code></td>
+<td>Name of the jobs, to which the step is added: <code>pes_FeNi</code></td>
+</tr>
+<tr>
+<td><code>--ntasks-per-node=4</code></td>
+<td>Number of processes, equal to <code>-np 4</code> in <code>run_command</code> and <code>pp_command</code></td>
+</tr>
+<tr>
+<td><code>--cpus-per-task=8</code></td>
+<td>Threads of each process, equal to <code>OMP_NUM_THREADS</code></td>
+</tr>
+<tr>
+<td><code>--gres=gpu:4</code></td>
+<td>GPUs of the job, one for each process. Remove it for a version of <code>pw.x</code> without GPU support</td>
+</tr>
+<tr>
+<td><code>module load</code></td>
+<td>Module that provides <code>pw.x</code> and <code>pp.x</code></td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td>Activation of the environment of XInterface</td>
+</tr>
+</tbody>
+</table>
+<h4 id="analysis"><code>analysis</code><a class="headerlink" href="#analysis" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> text. <em>Default:</em> the text of <code>calculations</code>.</p>
+<p>Jobscript of the steps that only process data: <code>match</code>, <code>plotpes</code>, <code>plotpes_scf</code> and <code>shear</code>. They run in Python on one node, and need memory rather than GPUs. The text must activate the XInterface environment.</p>
+<h4 id="groups"><code>groups</code><a class="headerlink" href="#groups" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> integer. <em>Default:</em> none.</p>
+<p>Number of groups into which the calculations of a step are divided. Each group is one job, and the groups run in parallel. The value applies to the steps without their own <code>groups</code> in <a href="#clustersteps"><code>cluster.steps</code></a>. See <a href="#distribution-of-the-calculations">Distribution of the calculations</a>.</p>
+<h4 id="max_jobs"><code>max_jobs</code><a class="headerlink" href="#max_jobs" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> integer. <em>Default:</em> no limit.</p>
+<p>Maximum number of jobs of the run in the queue at the same time. It is useful when the queue limits the number of jobs of each user.</p>
+<h4 id="max_walltime"><code>max_walltime</code><a class="headerlink" href="#max_walltime" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> <code>HH:MM:SS</code>. <em>Default:</em> <code>24:00:00</code>.</p>
+<p>Longest walltime allowed by the cluster. A calculation interrupted by the time limit is repeated with a longer walltime, which never exceeds this value.</p>
+<h4 id="polling_interval"><code>polling_interval</code><a class="headerlink" href="#polling_interval" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> integer, in seconds. <em>Default:</em> <code>1800</code>.</p>
+<p>Time between two consecutive checks of the jobs. A shorter interval reduces the delay between the steps and increases the number of requests to the scheduler.</p>
+<h4 id="max_seconds_margin"><code>max_seconds_margin</code><a class="headerlink" href="#max_seconds_margin" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> integer, in seconds. <em>Default:</em> <code>600</code>.</p>
+<p>Time reserved at the end of each job, so that <code>pw.x</code> can stop and write the files needed to restart. It must be shorter than the walltime of the steps.</p>
+<h4 id="job_report_wait"><code>job_report_wait</code><a class="headerlink" href="#job_report_wait" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> integer, in seconds. <em>Default:</em> <code>3600</code>.</p>
+<p>Time during which a submitted job that is not yet reported by the scheduler is still waited for. After it, the job is listed by <code>xinterface status</code> among those that need attention.</p>
+<h3 id="clustersteps"><code>cluster.steps</code><a class="headerlink" href="#clustersteps" title="Permanent link">&para;</a></h3>
+<p>Resources of each step. Each entry has the name of a step and contains the following keys.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">cluster</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">steps</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">match</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">walltime</span><span class="p">:</span><span class="w"> </span><span class="nv">00</span><span class="p p-Indicator">:</span><span class="nv">30</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">,</span><span class="nt"> submit_options</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">--qos=debug</span><span class="p p-Indicator">]}</span>
+<span class="w">    </span><span class="nt">pes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">walltime</span><span class="p">:</span><span class="w"> </span><span class="nv">12</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">,</span><span class="nt"> groups</span><span class="p">:</span><span class="w"> </span><span class="nv">6</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">shear</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">walltime</span><span class="p">:</span><span class="w"> </span><span class="nv">02</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<h4 id="walltime"><code>walltime</code><a class="headerlink" href="#walltime" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> <code>HH:MM:SS</code>. <em>Default:</em> <code>24:00:00</code>.</p>
+<p>Walltime of each job of the step.</p>
+<h4 id="step-groups"><code>groups</code><a class="headerlink" href="#step-groups" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> integer. <em>Default:</em> the value of <a href="#groups"><code>cluster.groups</code></a>.</p>
+<p>Number of groups of the step. It is accepted only for the steps that perform calculations: <code>pes</code>, <code>pes_scf</code>, <code>adhesion</code>, <code>ppes</code> and <code>charge</code>.</p>
+<h4 id="submit_options"><code>submit_options</code><a class="headerlink" href="#submit_options" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> list of strings. <em>Default:</em> none.</p>
+<p>Options passed to the submission command of the scheduler, for example the queue. They take precedence over the directives of the jobscript. The time limit cannot be given here, since it is set by <code>walltime</code>.</p>
+<h3 id="clusterengines"><code>cluster.engines</code><a class="headerlink" href="#clusterengines" title="Permanent link">&para;</a></h3>
+<p>Use of the GPU by MACE. The keys are written under <code>mlip-torchsim</code>. They do not affect the results.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">cluster</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">engines</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">mlip-torchsim</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">max_active</span><span class="p">:</span><span class="w"> </span><span class="nv">16</span><span class="p p-Indicator">,</span><span class="nt"> max_atoms</span><span class="p">:</span><span class="w"> </span><span class="nv">4000</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<h4 id="max_active"><code>max_active</code><a class="headerlink" href="#max_active" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> integer. <em>Default:</em> all the calculations of the job.</p>
+<p>Maximum number of structures computed at the same time.</p>
+<h4 id="max_atoms"><code>max_atoms</code><a class="headerlink" href="#max_atoms" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> integer. <em>Default:</em> no limit.</p>
+<p>Maximum number of atoms evaluated in one call of the model. If the memory of the GPU is exhausted, the batch is automatically divided.</p>
+<h3 id="distribution-of-the-calculations">Distribution of the calculations<a class="headerlink" href="#distribution-of-the-calculations" title="Permanent link">&para;</a></h3>
+<p>The steps <code>pes</code>, <code>pes_scf</code>, <code>adhesion</code>, <code>ppes</code> and <code>charge</code> consist of several calculations, independent of each other. Their number is given in <a href="../interface/">Workflow steps</a>. XInterface divides the calculations of a step into the number of groups given by <code>groups</code>, and submits one job for each group. The calculations of a group run one after the other, while the groups run in parallel.</p>
+<table>
+<thead>
+<tr>
+<th><code>groups</code></th>
+<th>Execution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>1</code></td>
+<td>In series: one job performs all the calculations, one after the other</td>
+</tr>
+<tr>
+<td>between <code>1</code> and the number of calculations</td>
+<td>Mixed: several groups run in parallel, and the calculations of each group in series</td>
+</tr>
+<tr>
+<td>number of calculations</td>
+<td>In parallel: every calculation has its own job</td>
+</tr>
+</tbody>
+</table>
+<p>For example, a PPES with 16 calculations, whose jobs request one node each, can be distributed as follows. The duration, in units of the average duration <span class="arithmatex">\(t\)</span> of one calculation, does not include the waiting time in the queue.</p>
+<table>
+<thead>
+<tr>
+<th><code>groups</code></th>
+<th>Jobs</th>
+<th>Calculations at the same time</th>
+<th>Nodes</th>
+<th>Duration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>1</code></td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td><span class="arithmatex">\(16\,t\)</span></td>
+</tr>
+<tr>
+<td><code>4</code></td>
+<td>4</td>
+<td>4</td>
+<td>4</td>
+<td><span class="arithmatex">\(4\,t\)</span></td>
+</tr>
+<tr>
+<td><code>16</code></td>
+<td>16</td>
+<td>16</td>
+<td>16</td>
+<td><span class="arithmatex">\(t\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>The number of groups can be different for each step. The following file runs four calculations of the PES at the same time and all the 16 calculations of the PPES in parallel, while the three calculations of the charge run in series:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">cluster</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">groups</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="w">  </span><span class="nt">steps</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">pes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">walltime</span><span class="p">:</span><span class="w"> </span><span class="nv">12</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">,</span><span class="nt"> groups</span><span class="p">:</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">ppes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">walltime</span><span class="p">:</span><span class="w"> </span><span class="nv">02</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">,</span><span class="nt"> groups</span><span class="p">:</span><span class="w"> </span><span class="nv">16</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">charge</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">walltime</span><span class="p">:</span><span class="w"> </span><span class="nv">02</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p>The following rules apply.</p>
+<ul>
+<li><strong>Resources.</strong> The jobscript in <a href="#calculations"><code>calculations</code></a> describes one job. With <code>groups: 4</code> and one node in the jobscript, the step uses four nodes.</li>
+<li><strong>Assignment.</strong> The calculations are not assigned to the groups in advance. A job that completes a calculation takes the next one not yet started, so that the load is balanced also when the durations are different.</li>
+<li><strong>Walltime.</strong> The walltime must be sufficient for the calculations that a group performs in series. If it expires, the calculation in progress is continued and those not yet started are performed in a new job.</li>
+<li><strong>Number of jobs.</strong> The jobs are never more than the calculations. <code>groups</code> is also the maximum number of jobs of the step in the queue at the same time, including those of the repeated calculations.</li>
+<li><strong>Simultaneous steps.</strong> Steps that do not depend on each other, such as <code>pes</code> and <code>pes_scf</code>, or <code>ppes</code> and <code>charge</code>, run at the same time, and their jobs add up. The total number of jobs of the run is limited by <a href="#max_jobs"><code>max_jobs</code></a>.</li>
+<li><strong>Precedence.</strong> The option <code>--groups</code> of the command line prevails over <code>cluster.steps.&lt;step&gt;.groups</code>, which prevails over <code>cluster.groups</code>. If no value is given, it is requested in the terminal.</li>
+</ul>
+<p>The parallel execution of a single calculation, over processes, pools of k-points and GPUs, is independent of <code>groups</code>. It is defined by <code>run_command</code>, for example <code>mpirun -np 4 pw.x -nk 2</code>, and by the resources of the jobscript.</p>
+<p><strong>With MACE</strong> use <code>groups: 1</code>. One job evaluates all the structures of the step together, on a single GPU. A larger number of groups gives no advantage, since the first job that starts takes all the calculations available.</p>
+<h2 id="generation-of-a-single-input">Generation of a single input<a class="headerlink" href="#generation-of-a-single-input" title="Permanent link">&para;</a></h2>
+<p>The command <a href="../cli/#gen"><code>xinterface gen</code></a> generates the input of one <code>pw.x</code> calculation from a structure file. Its configuration file contains the section <code>structure</code> in place of <code>interface</code>, together with the <a href="#species-and-pseudopotentials">species</a>, <a href="#kpoints"><code>kpoints</code></a> and <a href="#qe"><code>qe</code></a>. In this case <code>calculation</code> (<code>scf</code> or <code>relax</code>), <code>prefix</code>, <code>outdir</code>, <code>title</code>, <code>restart_mode</code> and <code>max_seconds</code> are given by the user in <code>qe.control</code>, and <code>version</code> is optional. A complete template is available in <a href="https://github.com/vitofod/XInterface/blob/main/examples/single_input.yaml"><code>examples/single_input.yaml</code></a>.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">structure</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">slab.cif</span>
+<span class="w">  </span><span class="nt">constraints</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">overrides</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">atoms</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">],</span><span class="nt"> if_pos</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">]}</span>
+
+<span class="nt">generation</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">file_prefix</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">slab.pwi</span>
+</code></pre></div>
+<h3 id="structure"><code>structure</code><a class="headerlink" href="#structure" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="nt">structure</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">slab.xyz</span>
+<span class="w">  </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">xyz</span>
+<span class="w">  </span><span class="nt">cell</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">config</span>
+<span class="w">    </span><span class="nt">vectors</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[[</span><span class="nv">4.98</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">],</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">2.49</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">4.313</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">],</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">30</span><span class="p p-Indicator">]]</span>
+<span class="w">  </span><span class="nt">constraints</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">read_from_file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">    </span><span class="nt">default_if_pos</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">overrides</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">atoms</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">],</span><span class="nt"> if_pos</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">]}</span>
+</code></pre></div>
+<h4 id="structure-file"><code>file</code><a class="headerlink" href="#structure-file" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> path. <em>Required.</em></p>
+<p>Structure file, in one of the <a href="#file">formats of the slabs</a> or in plain XYZ.</p>
+<h4 id="format"><code>format</code><a class="headerlink" href="#format" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> string. <em>Default:</em> <code>auto</code>.</p>
+<p>Format of the file: <code>auto</code>, which recognises it from the name, <code>cif</code>, <code>xyz</code>, <code>extxyz</code>, <code>pwi</code>, <code>pwo</code>, <code>poscar</code> or <code>json</code>.</p>
+<h4 id="frame"><code>frame</code><a class="headerlink" href="#frame" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> integer. <em>Default:</em> <code>0</code>.</p>
+<p>Structure to be read from a file that contains several, counted from 0.</p>
+<h4 id="cellsource"><code>cell.source</code><a class="headerlink" href="#cellsource" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> string. <em>Default:</em> <code>file</code>.</p>
+<ul>
+<li><code>file</code>: the cell is read from the structure file.</li>
+<li><code>config</code>: the cell is given in <code>cell.vectors</code>. It is needed for plain XYZ files.</li>
+</ul>
+<h4 id="cellvectors"><code>cell.vectors</code><a class="headerlink" href="#cellvectors" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> three vectors, in Å. <em>Default:</em> none.</p>
+<p>Cell vectors, for example <code>[[4.0, 0, 0], [0, 4.0, 0], [0, 0, 20.0]]</code>.</p>
+<h4 id="constraintsread_from_file"><code>constraints.read_from_file</code><a class="headerlink" href="#constraintsread_from_file" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> boolean. <em>Default:</em> <code>true</code>.</p>
+<ul>
+<li><code>true</code>: the constraints on the atoms contained in the structure file are used.</li>
+<li><code>false</code>: they are ignored.</li>
+</ul>
+<h4 id="constraintsdefault_if_pos"><code>constraints.default_if_pos</code><a class="headerlink" href="#constraintsdefault_if_pos" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> list of three integers. <em>Default:</em> <code>[1, 1, 1]</code>.</p>
+<p>Constraint of the atoms for which none is given. Each component is <code>1</code> if the atom can move along x, y or z, and <code>0</code> if it is fixed.</p>
+<h4 id="constraintsoverrides"><code>constraints.overrides</code><a class="headerlink" href="#constraintsoverrides" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> list. <em>Default:</em> empty.</p>
+<p>Constraints of individual atoms, counted from 1. They take precedence over those of the file.</p>
+<h4 id="other-keys">Other keys<a class="headerlink" href="#other-keys" title="Permanent link">&para;</a></h4>
+<p>The keys <code>xyz_units</code> and <code>cell.units</code> accept only <code>angstrom</code>, and <code>preserve_atom_order</code> and <code>preserve_species_labels</code> accept only <code>true</code>. They can be omitted.</p>
+<h3 id="generation"><code>generation</code><a class="headerlink" href="#generation" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="nt">generation</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">file_prefix</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">slab.pwi</span>
+<span class="w">  </span><span class="nt">overwrite</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+<h4 id="file_prefix"><code>file_prefix</code><a class="headerlink" href="#file_prefix" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> string. <em>Default:</em> <code>input.pwi</code>.</p>
+<p>Name of the generated input. The structure is also written in a file with the same name and the extension <code>.extxyz</code>.</p>
+<h4 id="overwrite"><code>overwrite</code><a class="headerlink" href="#overwrite" title="Permanent link">&para;</a></h4>
+<p><em>Type:</em> boolean. <em>Default:</em> <code>false</code>.</p>
+<ul>
+<li><code>true</code>: existing files are replaced.</li>
+<li><code>false</code>: existing files are kept and an error is reported.</li>
+</ul>
+<h4 id="generation-other-keys">Other keys<a class="headerlink" href="#generation-other-keys" title="Permanent link">&para;</a></h4>
+<p>The keys <code>atomic_positions_units</code> and <code>cell_parameters_units</code> accept only <code>angstrom</code>. They can be omitted.</p>
 
 
 
@@ -1417,13 +2770,13 @@
         
         
           
-          <a href="../structures/" class="md-footer__link md-footer__link--next" aria-label="Next: Slabs and constraints">
+          <a href="../database/" class="md-footer__link md-footer__link--next" aria-label="Next: Local database for structure visualization">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Slabs and constraints
+                Local database for structure visualization
               </div>
             </div>
             <div class="md-footer__button md-icon">
@@ -1464,6 +2817,10 @@
     
     
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
       
     
   </body>

@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Atomistic workflows for solid interfaces with Quantum ESPRESSO and MACE.">
+        <meta name="description" content="Workflows for the study of solid interfaces with Quantum ESPRESSO and MACE.">
       
       
       
@@ -372,10 +372,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#create-an-environment" class="md-nav__link">
+  <a href="#requirements" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Create an environment
+        Requirements
       
     </span>
   </a>
@@ -383,6 +383,29 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#install-xinterface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install XInterface
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Install XInterface">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Options
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#check-the-installation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -392,12 +415,39 @@
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#prepare-the-cluster" class="md-nav__link">
+        
+          <li class="md-nav__item">
+  <a href="#update" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Prepare the cluster
+        Update
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quantum-espresso" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quantum ESPRESSO
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MACE
       
     </span>
   </a>
@@ -418,65 +468,6 @@
   
   
   
-    
-    
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-    
-    
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
-        
-          
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Configuration files
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Configuration files
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
     <li class="md-nav__item">
       <a href="../configuration/" class="md-nav__link">
         
@@ -485,7 +476,7 @@
   <span class="md-ellipsis">
     
   
-    Configuration files
+    Configuration file
   
 
     
@@ -494,126 +485,6 @@
   
 
       </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../structures/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Slabs and constraints
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../qe/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Quantum ESPRESSO and k-points
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../mlip_torchsim/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MACE with TorchSim
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../execution/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Cluster and jobscripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
     </li>
   
 
@@ -653,10 +524,6 @@
   
     
     
-      
-        
-      
-        
       
         
       
@@ -848,62 +715,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../qe_results/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Energies and units
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../qe_charge/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Charge displacement
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -913,59 +724,6 @@
     
       
       
-  
-  
-  
-  
-    
-    
-      
-        
-      
-        
-      
-    
-    
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
-        
-          
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    How to
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    How to
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
   
   
   
@@ -990,42 +748,6 @@
     </li>
   
 
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../run_report/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Audit a run
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
     
       
       
@@ -1041,7 +763,7 @@
   <span class="md-ellipsis">
     
   
-    Complete tutorial
+    Tutorial
   
 
     
@@ -1081,10 +803,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#create-an-environment" class="md-nav__link">
+  <a href="#requirements" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Create an environment
+        Requirements
       
     </span>
   </a>
@@ -1092,6 +814,29 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#install-xinterface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install XInterface
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Install XInterface">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Options
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#check-the-installation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1101,12 +846,39 @@
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#prepare-the-cluster" class="md-nav__link">
+        
+          <li class="md-nav__item">
+  <a href="#update" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Prepare the cluster
+        Update
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quantum-espresso" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quantum ESPRESSO
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MACE
       
     </span>
   </a>
@@ -1131,62 +903,83 @@
 
 
 <h1 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h1>
-<p>Start in the <a href="../download/">alpha checkout</a> on Linux or WSL with Python 3.12. Install the same revision on the cluster and on any workstation where you want to open a database.</p>
-<h2 id="create-an-environment">Create an environment<a class="headerlink" href="#create-an-environment" title="Permanent link">&para;</a></h2>
-<p>Choose one method. Use a new directory for the environment and keep the checkout in place because the installation is editable.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Locked environment</label><label for="__tabbed_1_2">Python and pip</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<p>With <a href="https://docs.astral.sh/uv/">uv</a> on your path, install the versions in <code>envs/dev/requirements.lock</code>. The script synchronizes the environment and removes packages outside the lock.</p>
-<div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">VENV</span><span class="o">=</span><span class="s2">"</span><span class="nv">$HOME</span><span class="s2">/.venvs/xinterface-alpha"</span>
-bash<span class="w"> </span>envs/dev/create_env.sh
-<span class="nb">source</span><span class="w"> </span><span class="s2">"</span><span class="nv">$VENV</span><span class="s2">/bin/activate"</span>
+<h2 id="requirements">Requirements<a class="headerlink" href="#requirements" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Linux on x86_64 (on Windows, the Windows Subsystem for Linux)</li>
+<li>Python 3.12</li>
+<li>Quantum ESPRESSO, for calculations with density functional theory</li>
+<li>A CUDA-capable GPU, for calculations with <a href="#mace">MACE</a></li>
+<li>A batch scheduler: Slurm, PBS, Torque, LSF, SGE or HTCondor</li>
+</ul>
+<p>Quantum ESPRESSO, the GPU and the scheduler are needed only on the machine that runs the calculations. To prepare the input files or to visualise the results, a personal computer is sufficient.</p>
+<h2 id="install-xinterface">Install XInterface<a class="headerlink" href="#install-xinterface" title="Permanent link">&para;</a></h2>
+<p><a href="../download/">Download</a> the source code and run the installation script from its directory, on a machine connected to the internet:</p>
+<div class="highlight"><pre><span></span><code>bash<span class="w"> </span>install.sh
 </code></pre></div>
-</div>
-<div class="tabbed-block">
-<p>This route resolves dependencies from <code>pyproject.toml</code>. Versions can differ from the lock.</p>
-<div class="highlight"><pre><span></span><code>python3.12<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span><span class="s2">"</span><span class="nv">$HOME</span><span class="s2">/.venvs/xinterface-alpha"</span>
-<span class="nb">source</span><span class="w"> </span><span class="s2">"</span><span class="nv">$HOME</span><span class="s2">/.venvs/xinterface-alpha/bin/activate"</span>
-python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.
-python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>check
+<p>The script downloads about 3.6 GB and takes several minutes. It creates the Python environment <code>~/venvs/xinterface</code> and installs in it everything that XInterface needs, for the calculations with Quantum ESPRESSO and for those with MACE:</p>
+<ul>
+<li>XInterface and its dependencies;</li>
+<li>PyTorch, MACE, <a href="https://torchsim.github.io/torch-sim/">TorchSim</a> and cuEquivariance, for the calculations on the GPU;</li>
+<li>the coefficients of the optional <a href="../configuration/#mlipdispersion">DFT-D3 correction</a>.</li>
+</ul>
+<p>Activate the environment in every new shell:</p>
+<div class="highlight"><pre><span></span><code><span class="nb">source</span><span class="w"> </span>~/venvs/xinterface/bin/activate
 </code></pre></div>
-</div>
-</div>
-</div>
-<h2 id="check-the-installation">Check the installation<a class="headerlink" href="#check-the-installation" title="Permanent link">&para;</a></h2>
-<p>Run these commands from the checkout. They require neither a scheduler nor a simulation engine.</p>
-<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>--version
-xinterface<span class="w"> </span>--help
-xinterface<span class="w"> </span>check<span class="w"> </span>-r<span class="w"> </span>examples/ni_ni
-xinterface<span class="w"> </span>start<span class="w"> </span>--dry-run<span class="w"> </span>-r<span class="w"> </span>examples/ni_ni
-</code></pre></div>
-<p>At the documented revision the version is <code>xinterface-0.1.0.dev0</code>. Look for <code>Ni111_Ni111</code>, engine <code>qe</code> and a list of placeholders including <code>pseudo_dir</code>. The dry run plans <strong>one</strong> analysis job for <code>match</code> on a temporary copy. It submits nothing. Fill the placeholders before a real run.</p>
-<p>If the command is missing, check <code>git branch --show-current</code>, <code>command -v python</code> and <code>python -m pip show xinterface</code>. A detached checkout has no branch name. Verify its revision with <code>git rev-parse HEAD</code>.</p>
-<h2 id="prepare-the-cluster">Prepare the cluster<a class="headerlink" href="#prepare-the-cluster" title="Permanent link">&para;</a></h2>
-<p>Make the checkout, environment, run directory and input files visible at the same paths on login and compute nodes. Check that site policy allows the background orchestrator on the login node.</p>
+<p>The same line must be written in the <a href="../configuration/#calculations">jobscripts</a> of the configuration file. On a cluster, the environment must be installed on a file system that is visible from the compute nodes.</p>
+<h3 id="options">Options<a class="headerlink" href="#options" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
-<th>Purpose</th>
-<th>Additional requirements</th>
+<th>Option</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Submit and monitor jobs</td>
-<td>Scheduler commands on the login node and <a href="../execution/">jobscripts</a> for your allocation</td>
+<td><code>--venv DIR</code></td>
+<td>Creates the environment in <code>DIR</code></td>
 </tr>
 <tr>
-<td>Quantum ESPRESSO</td>
-<td>A working <code>pw.x</code> and pseudopotentials on the compute nodes. Add <code>pp.x</code> for charge displacement. See <a href="../qe/">QE settings</a>.</td>
-</tr>
-<tr>
-<td>MACE</td>
-<td>One CUDA GPU per worker, a model file and a <a href="../mlip_torchsim/">separate Python environment</a></td>
+<td><code>--without-mace</code></td>
+<td>Leaves out PyTorch, MACE and TorchSim. The installation requires less than 1 GB instead of about 7 GB, and is sufficient for the calculations with Quantum ESPRESSO and for a personal computer</td>
 </tr>
 </tbody>
 </table>
-<p>For <a href="../database/">local visualization</a> the base installation is enough. To run your first calculation, follow the <a href="../tutorial/">complete tutorial</a>.</p>
+<p>If the command <code>python3.12</code> is not available, load the corresponding module of the cluster or give the path of the interpreter:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">PYTHON</span><span class="o">=</span>/path/to/python3.12<span class="w"> </span>bash<span class="w"> </span>install.sh
+</code></pre></div>
+<h3 id="check-the-installation">Check the installation<a class="headerlink" href="#check-the-installation" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>--version
+xinterface<span class="w"> </span>check<span class="w"> </span>-r<span class="w"> </span>examples/ni_ni
+</code></pre></div>
+<p>The second command reads the configuration file of the <a href="../tutorial/">tutorial</a> and prints a summary of the calculations it describes. It runs no calculation.</p>
+<h3 id="update">Update<a class="headerlink" href="#update" title="Permanent link">&para;</a></h3>
+<p>XInterface runs from the directory of the source code, which must be kept in place. To update it, download the new version and run the script again:</p>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>pull
+bash<span class="w"> </span>install.sh
+</code></pre></div>
+<h2 id="quantum-espresso">Quantum ESPRESSO<a class="headerlink" href="#quantum-espresso" title="Permanent link">&para;</a></h2>
+<p>Quantum ESPRESSO must be available on the cluster. XInterface starts it when it is needed: from the two slabs and the configuration file, it writes the inputs, submits the jobs and runs <code>pw.x</code> in them, followed by <code>pp.x</code> for the charge displacement.</p>
+<p>The <a href="../configuration/#cluster">configuration file</a> specifies how the programs are started on the cluster, that is, the module that provides them and the command that runs them in parallel:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">cluster</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">run_command</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mpirun -np 4 pw.x</span>
+<span class="w">  </span><span class="nt">pp_command</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mpirun -np 4 pp.x</span>
+<span class="w">  </span><span class="nt">calculations</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">    </span><span class="no">#!/bin/bash</span>
+<span class="w">    </span><span class="no">#SBATCH --nodes=1</span>
+<span class="w">    </span><span class="no">#SBATCH --ntasks-per-node=4</span>
+<span class="w">    </span><span class="no">module load &lt;quantum-espresso&gt;</span>
+<span class="w">    </span><span class="no">source ~/venvs/xinterface/bin/activate</span>
+</code></pre></div>
+<p>If the cluster does not provide a module, the path of the program can be written in the command, for example <code>mpirun -np 4 /path/to/bin/pw.x</code>.</p>
+<h2 id="mace">MACE<a class="headerlink" href="#mace" title="Permanent link">&para;</a></h2>
+<p>The packages required by MACE are installed by <code>install.sh</code>. The file of the model must be downloaded separately: the foundation models are available from the <a href="https://github.com/ACEsuit/mace-foundations">mace-foundations</a> repository, and are compared in <a href="../configuration/#choice-of-the-model">Choice of the model</a>.</p>
+<p>Before the first calculation, verify in a job on a GPU node that PyTorch and Warp, the library used by TorchSim, detect the GPU:</p>
+<div class="highlight"><pre><span></span><code><span class="nb">source</span><span class="w"> </span>~/venvs/xinterface/bin/activate
+python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import torch; print(torch.cuda.is_available())"</span>
+python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import warp as wp; wp.init(); print(wp.is_cuda_available())"</span>
+</code></pre></div>
+<p>Both commands must print <code>True</code>. If the second prints <code>False</code>, the NVIDIA driver of the node is older than the one required by Warp: load a CUDA 13 module in the job, if the cluster provides it, and repeat the test.</p>
 
 
 
@@ -1239,13 +1032,13 @@ xinterface<span class="w"> </span>start<span class="w"> </span>--dry-run<span cl
         
         
           
-          <a href="../configuration/" class="md-footer__link md-footer__link--next" aria-label="Next: Configuration files">
+          <a href="../configuration/" class="md-footer__link md-footer__link--next" aria-label="Next: Configuration file">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Configuration files
+                Configuration file
               </div>
             </div>
             <div class="md-footer__button md-icon">
@@ -1286,6 +1079,10 @@ xinterface<span class="w"> </span>start<span class="w"> </span>--dry-run<span cl
     
     
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
       
     
   </body>

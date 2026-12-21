@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Atomistic workflows for solid interfaces with Quantum ESPRESSO and MACE.">
+        <meta name="description" content="Workflows for the study of solid interfaces with Quantum ESPRESSO and MACE.">
       
       
       
@@ -16,7 +16,7 @@
         <link rel="prev" href="../store/">
       
       
-        <link rel="next" href="../qe_results/">
+        <link rel="next" href="../how-to/">
       
       
         
@@ -338,65 +338,6 @@
   
   
   
-    
-    
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-    
-    
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
-        
-          
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Configuration files
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Configuration files
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
     <li class="md-nav__item">
       <a href="../configuration/" class="md-nav__link">
         
@@ -405,7 +346,7 @@
   <span class="md-ellipsis">
     
   
-    Configuration files
+    Configuration file
   
 
     
@@ -414,126 +355,6 @@
   
 
       </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../structures/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Slabs and constraints
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../qe/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Quantum ESPRESSO and k-points
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../mlip_torchsim/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MACE with TorchSim
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../execution/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Cluster and jobscripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
     </li>
   
 
@@ -575,10 +396,6 @@
   
     
     
-      
-        
-      
-        
       
         
       
@@ -809,10 +626,60 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#check-each-stage" class="md-nav__link">
+  <a href="#automatic-recovery" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Check each stage
+        Automatic recovery
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Automatic recovery">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#calculations-that-reach-the-time-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calculations that reach the time limit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#calculations-that-do-not-converge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calculations that do not converge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jobs-that-are-interrupted" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Jobs that are interrupted
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#intervention-of-the-user" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Intervention of the user
       
     </span>
   </a>
@@ -820,10 +687,137 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#inspect-before-retrying" class="md-nav__link">
+  <a href="#common-problems" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Inspect before retrying
+        Common problems
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Common problems">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-self-consistent-cycle-does-not-converge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The self-consistent cycle does not converge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-relaxation-does-not-converge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The relaxation does not converge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-memory-is-insufficient" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The memory is insufficient
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-scheduler-refuses-the-job" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The scheduler refuses the job
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pwx-does-not-start" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pw.x does not start
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-charge-density-is-not-available" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The charge density is not available
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#an-analysis-fails" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An analysis fails
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-magnetizations-disagree" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The magnetizations disagree
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-workflow-is-no-longer-active" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The workflow is no longer active
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-run-is-in-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The run is in use
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#states-of-the-calculations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        States of the calculations
       
     </span>
   </a>
@@ -839,62 +833,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../qe_results/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Energies and units
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../qe_charge/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Charge displacement
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -904,59 +842,6 @@
     
       
       
-  
-  
-  
-  
-    
-    
-      
-        
-      
-        
-      
-    
-    
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
-        
-          
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    How to
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    How to
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
   
   
   
@@ -981,42 +866,6 @@
     </li>
   
 
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../run_report/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Audit a run
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
     
       
       
@@ -1032,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Complete tutorial
+    Tutorial
   
 
     
@@ -1072,10 +921,60 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#check-each-stage" class="md-nav__link">
+  <a href="#automatic-recovery" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Check each stage
+        Automatic recovery
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Automatic recovery">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#calculations-that-reach-the-time-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calculations that reach the time limit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#calculations-that-do-not-converge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calculations that do not converge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jobs-that-are-interrupted" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Jobs that are interrupted
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#intervention-of-the-user" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Intervention of the user
       
     </span>
   </a>
@@ -1083,10 +982,137 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#inspect-before-retrying" class="md-nav__link">
+  <a href="#common-problems" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Inspect before retrying
+        Common problems
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Common problems">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-self-consistent-cycle-does-not-converge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The self-consistent cycle does not converge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-relaxation-does-not-converge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The relaxation does not converge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-memory-is-insufficient" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The memory is insufficient
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-scheduler-refuses-the-job" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The scheduler refuses the job
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pwx-does-not-start" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pw.x does not start
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-charge-density-is-not-available" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The charge density is not available
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#an-analysis-fails" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An analysis fails
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-magnetizations-disagree" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The magnetizations disagree
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-workflow-is-no-longer-active" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The workflow is no longer active
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-run-is-in-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The run is in use
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#states-of-the-calculations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        States of the calculations
       
     </span>
   </a>
@@ -1111,55 +1137,147 @@
 
 
 <h1 id="convergence-and-failures">Convergence and failures<a class="headerlink" href="#convergence-and-failures" title="Permanent link">&para;</a></h1>
-<p>A scheduler job can finish with an unusable calculation. Start with <code>xinterface status --calcs</code>, locate the calculation's <code>record.json</code> and inspect the last attempt. For a concatenated <code>output.pwo</code> read only the <strong>last</strong> <code>Program PWSCF</code> run.</p>
-<h2 id="check-each-stage">Check each stage<a class="headerlink" href="#check-each-stage" title="Permanent link">&para;</a></h2>
+<p>XInterface follows each calculation to its end. The most frequent problems, such as crashes, missed convergence and jobs that exceed the walltime, are handled automatically. The intervention of the user is required when the automatic attempts have no effect, or when the cause can be removed only by the user. These cases are reported by <code>xinterface status</code>, together with their cause. A calculation that is not completed is never used in the analyses.</p>
+<h2 id="automatic-recovery">Automatic recovery<a class="headerlink" href="#automatic-recovery" title="Permanent link">&para;</a></h2>
+<h3 id="calculations-that-reach-the-time-limit">Calculations that reach the time limit<a class="headerlink" href="#calculations-that-reach-the-time-limit" title="Permanent link">&para;</a></h3>
+<p>A calculation interrupted by the walltime is submitted again and continues from the point reached. The walltime of the new job is doubled at each consecutive interruption, up to <a href="../configuration/#max_walltime"><code>max_walltime</code></a>. If <code>mixing_beta</code> is 0.3 or lower, it is raised to 0.5 in order to accelerate the self-consistent cycle. After two further interruptions the calculation is left to the user.</p>
+<p>The interruptions are reduced by an adequate <code>walltime</code> for each step in <a href="../configuration/#clustersteps"><code>cluster.steps</code></a>.</p>
+<h3 id="calculations-that-do-not-converge">Calculations that do not converge<a class="headerlink" href="#calculations-that-do-not-converge" title="Permanent link">&para;</a></h3>
+<p>If the self-consistent cycle or the relaxation of <code>pw.x</code> does not converge, the calculation is repeated with modified parameters:</p>
 <table>
 <thead>
 <tr>
-<th>Stage</th>
-<th>What to verify</th>
+<th>Level</th>
+<th><code>mixing_beta</code></th>
+<th><code>nstep</code> (relaxations)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Scheduler</td>
-<td>Match the group, worker, job ID, state and exit code with the scheduler. A saved state may be older than the live job.</td>
+<td>1</td>
+<td>value of the configuration file</td>
+<td>value of the configuration file</td>
 </tr>
 <tr>
-<td>Process</td>
-<td><code>JOB DONE.</code> indicates that QE ended. Look for an error message or a truncated output if it is missing.</td>
+<td>2</td>
+<td>at most 0.2</td>
+<td>at least 200</td>
 </tr>
 <tr>
-<td>Electronic convergence</td>
-<td>Inspect the outcome of the last self-consistent field (SCF) cycle. An earlier success cannot establish final convergence.</td>
-</tr>
-<tr>
-<td>Geometry</td>
-<td>For <code>relax</code> look for the optimizer's convergence declaration. A step limit or small printed force alone is insufficient. For <code>scf</code> the geometry state is <code>n/a</code>.</td>
-</tr>
-<tr>
-<td>Final structure</td>
-<td>Check the complete final coordinates block for a relaxation, the atom order, labels, constraints and cell.</td>
-</tr>
-<tr>
-<td>Parsing</td>
-<td>Require <code>parsing: ok</code> and the expected results. A parse failure has a reason in <code>parse_error</code>.</td>
-</tr>
-<tr>
-<td>Model</td>
-<td>Check observed version, species and UPF names against the requested model.</td>
-</tr>
-<tr>
-<td>Density</td>
-<td>For <code>charge</code> also check the <a href="../qe_charge/">post-processing output</a> of this attempt.</td>
+<td>3</td>
+<td>at most 0.1</td>
+<td>at least 250</td>
 </tr>
 </tbody>
 </table>
-<p>An unknown state means the evidence is incomplete. If a file ends mid-cycle, the job may still be writing or may have been interrupted. Confirm which before attempting recovery.</p>
-<p>For MACE, SCF is inapplicable. Check each <code>result.json</code>, geometry outcome and recorded model. The batch exit status alone is insufficient.</p>
-<h2 id="inspect-before-retrying">Inspect before retrying<a class="headerlink" href="#inspect-before-retrying" title="Permanent link">&para;</a></h2>
-<p>Read the job's stderr, the effective input and the last part of the engine output. Distinguish a walltime stop from a memory failure, an electronic convergence failure or invalid settings. The workflow can retry some failures automatically. Check the latest group and whether a further attempt is already scheduled.</p>
-<p>For a calculation marked as needing attention, follow <a href="../how-to/#recover-a-run">Recover a run</a>. For a finished chain, <a href="../run_report/">audit the files</a>.</p>
+<p>The other parameters are not modified. A relaxation continues from the last structure when possible. If the third level does not converge either, the calculation is left to the user.</p>
+<p>With MACE, a relaxation that reaches <code>maxsteps</code> continues from its last structure, at most twice.</p>
+<h3 id="jobs-that-are-interrupted">Jobs that are interrupted<a class="headerlink" href="#jobs-that-are-interrupted" title="Permanent link">&para;</a></h3>
+<p>A calculation whose job ends unexpectedly, for example because of the failure of a node, is repeated without changes, at most twice in a row.</p>
+<h2 id="intervention-of-the-user">Intervention of the user<a class="headerlink" href="#intervention-of-the-user" title="Permanent link">&para;</a></h2>
+<p>Errors of <code>pw.x</code>, jobs that exceed the available memory and jobs cancelled by the user are not repeated automatically. Proceed as follows.</p>
+<ol>
+<li>
+<p>Identify the calculation and the cause:</p>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>status
+</code></pre></div>
+</li>
+<li>
+<p>Read the output of the calculation, <code>systems/&lt;system&gt;/&lt;step&gt;/&lt;label&gt;/output.pwo</code>, and the logs of the job in <code>jobs/&lt;group&gt;/</code>. The name of the group is listed by <code>xinterface status --calcs</code>.</p>
+</li>
+<li>
+<p>Stop the workflow and correct the cause:</p>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>stop<span class="w"> </span>--wait<span class="w"> </span><span class="m">60</span>
+</code></pre></div>
+</li>
+<li>
+<p>Repeat the calculation. If only the resources, the commands or the jobscript were modified, use</p>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>relaunch<span class="w"> </span>--step<span class="w"> </span>&lt;step&gt;<span class="w"> </span>--calc<span class="w"> </span>&lt;label&gt;
+</code></pre></div>
+<p>If a parameter of the calculations was modified, for example a cutoff, the smearing or <code>electron_maxstep</code>, prepare the step again:</p>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>prepare<span class="w"> </span>&lt;step&gt;<span class="w"> </span>--replace
+</code></pre></div>
+<p>In this case all the calculations of the step whose input has changed are repeated, including those already completed.</p>
+</li>
+<li>
+<p>Resume the workflow:</p>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>start
+</code></pre></div>
+</li>
+</ol>
+<p>The directory of a calculation must not be deleted in order to repeat it.</p>
+<h2 id="common-problems">Common problems<a class="headerlink" href="#common-problems" title="Permanent link">&para;</a></h2>
+<h3 id="the-self-consistent-cycle-does-not-converge">The self-consistent cycle does not converge<a class="headerlink" href="#the-self-consistent-cycle-does-not-converge" title="Permanent link">&para;</a></h3>
+<p>Examine the estimated accuracy in the output of <code>pw.x</code>.</p>
+<ul>
+<li>If it decreases slowly, repeat the calculation with a larger number of iterations, by increasing <code>electron_maxstep</code>.</li>
+<li>If it oscillates, reduce <code>mixing_beta</code> or select <code>mixing_mode: local-TF</code>, which is suited to slabs.</li>
+<li>In metallic systems, a larger <code>degauss</code> improves the convergence. Its effect on the energies must be verified.</li>
+<li>In magnetic systems, verify the values of <code>starting_magnetization</code>.</li>
+</ul>
+<p>The error <code>too many bands are not converged</code> indicates that the diagonalization failed. It is often solved by a larger <code>degauss</code> or by a larger number of bands (<code>nbnd</code>).</p>
+<h3 id="the-relaxation-does-not-converge">The relaxation does not converge<a class="headerlink" href="#the-relaxation-does-not-converge" title="Permanent link">&para;</a></h3>
+<p>Compare the forces and the energy of the last steps. If they decrease regularly, the relaxation needs more steps: continue it with <code>xinterface relaunch</code>. If they oscillate, the self-consistent threshold <code>conv_thr</code> may be too large with respect to <code>forc_conv_thr</code>. If the structure changes considerably, verify the initial slabs and the strain of the interface.</p>
+<h3 id="the-memory-is-insufficient">The memory is insufficient<a class="headerlink" href="#the-memory-is-insufficient" title="Permanent link">&para;</a></h3>
+<p>The state of the job is <code>OUT_OF_MEMORY</code>, or all the calculations of a step stop at the beginning. The memory required by <code>pw.x</code> is estimated in the first part of its output. Request more memory or more nodes in the jobscript and adapt <code>run_command</code>, or reduce the size of the interface with <a href="../configuration/#max_area"><code>max_area</code></a>.</p>
+<h3 id="the-scheduler-refuses-the-job">The scheduler refuses the job<a class="headerlink" href="#the-scheduler-refuses-the-job" title="Permanent link">&para;</a></h3>
+<p>The account, the partition or the walltime is not valid. Correct the value in <code>config.yaml</code> and, except for the walltime, also in <code>jobs/&lt;group&gt;/jobscript.sh</code>, without modifying the last line of this file. Then allow a new submission and resume the workflow:</p>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>clear-refusal<span class="w"> </span>&lt;group&gt;
+xinterface<span class="w"> </span>start
+</code></pre></div>
+<h3 id="pwx-does-not-start"><code>pw.x</code> does not start<a class="headerlink" href="#pwx-does-not-start" title="Permanent link">&para;</a></h3>
+<p>The output is empty or contains no version. Verify <code>run_command</code>, the modules loaded in the jobscript and <code>pseudo_dir</code>, then use <code>xinterface relaunch</code>.</p>
+<h3 id="the-charge-density-is-not-available">The charge density is not available<a class="headerlink" href="#the-charge-density-is-not-available" title="Permanent link">&para;</a></h3>
+<p>The program <code>pp.x</code> failed in the step <code>charge</code>. Verify <a href="../configuration/#pp_command"><code>pp_command</code></a>, then use</p>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>relaunch<span class="w"> </span>--step<span class="w"> </span>charge
+</code></pre></div>
+<h3 id="an-analysis-fails">An analysis fails<a class="headerlink" href="#an-analysis-fails" title="Permanent link">&para;</a></h3>
+<p>The steps <code>match</code>, <code>plotpes</code>, <code>plotpes_scf</code> and <code>shear</code> are not repeated automatically if their job ends before completion. Increase the memory in <a href="../configuration/#analysis"><code>analysis</code></a> or the walltime of the step, then use</p>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>retry<span class="w"> </span>&lt;step&gt;
+xinterface<span class="w"> </span>start
+</code></pre></div>
+<h3 id="the-magnetizations-disagree">The magnetizations disagree<a class="headerlink" href="#the-magnetizations-disagree" title="Permanent link">&para;</a></h3>
+<p>The calculations combined in an analysis converged to different magnetic states. See <a href="../interface/#magnetic-systems">Magnetic systems</a>.</p>
+<h3 id="the-workflow-is-no-longer-active">The workflow is no longer active<a class="headerlink" href="#the-workflow-is-no-longer-active" title="Permanent link">&para;</a></h3>
+<p>If the background process was terminated, for example because the login node was restarted, <code>xinterface status</code> reports that it no longer runs. The results and the jobs are preserved. Read the last lines of <code>orchestrator.log</code> and execute <code>xinterface start</code> again.</p>
+<h3 id="the-run-is-in-use">The run is in use<a class="headerlink" href="#the-run-is-in-use" title="Permanent link">&para;</a></h3>
+<p>Only one command at a time can modify a run. Wait for the command indicated in the message, or stop the workflow with <code>xinterface stop</code>. If the message refers to a process on another node, verify that it is no longer active before removing the file <code>run.lock</code>.</p>
+<h2 id="states-of-the-calculations">States of the calculations<a class="headerlink" href="#states-of-the-calculations" title="Permanent link">&para;</a></h2>
+<p><code>xinterface status --calcs</code> reports the following states.</p>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ready for the first run</code></td>
+<td>The input is prepared, and no job was submitted</td>
+</tr>
+<tr>
+<td><code>pending</code></td>
+<td>The job is in the queue</td>
+</tr>
+<tr>
+<td><code>running</code></td>
+<td>The calculation is running</td>
+</tr>
+<tr>
+<td><code>completed</code></td>
+<td>The calculation is converged</td>
+</tr>
+<tr>
+<td><code>not_converged</code></td>
+<td>The calculation ended without convergence</td>
+</tr>
+<tr>
+<td><code>crashed</code></td>
+<td>The calculation was interrupted or ended with an error</td>
+</tr>
+</tbody>
+</table>
 
 
 
@@ -1212,13 +1330,13 @@
         
         
           
-          <a href="../qe_results/" class="md-footer__link md-footer__link--next" aria-label="Next: Energies and units">
+          <a href="../how-to/" class="md-footer__link md-footer__link--next" aria-label="Next: How to">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Energies and units
+                How to
               </div>
             </div>
             <div class="md-footer__button md-icon">
@@ -1259,6 +1377,10 @@
     
     
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
       
     
   </body>

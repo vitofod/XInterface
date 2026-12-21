@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Atomistic workflows for solid interfaces with Quantum ESPRESSO and MACE.">
+        <meta name="description" content="Workflows for the study of solid interfaces with Quantum ESPRESSO and MACE.">
       
       
       
@@ -338,65 +338,6 @@
   
   
   
-    
-    
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-    
-    
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
-        
-          
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Configuration files
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Configuration files
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
     <li class="md-nav__item">
       <a href="../configuration/" class="md-nav__link">
         
@@ -405,7 +346,7 @@
   <span class="md-ellipsis">
     
   
-    Configuration files
+    Configuration file
   
 
     
@@ -414,126 +355,6 @@
   
 
       </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../structures/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Slabs and constraints
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../qe/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Quantum ESPRESSO and k-points
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../mlip_torchsim/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MACE with TorchSim
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../execution/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Cluster and jobscripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
     </li>
   
 
@@ -575,10 +396,6 @@
   
     
     
-      
-        
-      
-        
       
         
       
@@ -725,10 +542,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#dependencies-and-cost" class="md-nav__link">
+  <a href="#match" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Dependencies and cost
+        Interface matching
       
     </span>
   </a>
@@ -736,10 +553,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#choose-a-path" class="md-nav__link">
+  <a href="#pes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Choose a path
+        Potential energy surface
       
     </span>
   </a>
@@ -747,10 +564,87 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#interpret-the-geometry" class="md-nav__link">
+  <a href="#plotpes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Interpret the geometry
+        Interpolation of the PES
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shear" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shear strength
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adhesion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adhesion energy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ppes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Perpendicular PES
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#charge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Charge displacement
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#files-of-a-calculation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Files of a calculation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#magnetic-systems" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Magnetic systems
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
       
     </span>
   </a>
@@ -850,62 +744,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../qe_results/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Energies and units
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../qe_charge/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Charge displacement
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -915,59 +753,6 @@
     
       
       
-  
-  
-  
-  
-    
-    
-      
-        
-      
-        
-      
-    
-    
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
-        
-          
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    How to
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    How to
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
   
   
   
@@ -992,42 +777,6 @@
     </li>
   
 
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../run_report/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Audit a run
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
     
       
       
@@ -1043,7 +792,7 @@
   <span class="md-ellipsis">
     
   
-    Complete tutorial
+    Tutorial
   
 
     
@@ -1083,10 +832,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#dependencies-and-cost" class="md-nav__link">
+  <a href="#match" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Dependencies and cost
+        Interface matching
       
     </span>
   </a>
@@ -1094,10 +843,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#choose-a-path" class="md-nav__link">
+  <a href="#pes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Choose a path
+        Potential energy surface
       
     </span>
   </a>
@@ -1105,10 +854,87 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#interpret-the-geometry" class="md-nav__link">
+  <a href="#plotpes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Interpret the geometry
+        Interpolation of the PES
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shear" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shear strength
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adhesion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adhesion energy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ppes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Perpendicular PES
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#charge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Charge displacement
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#files-of-a-calculation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Files of a calculation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#magnetic-systems" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Magnetic systems
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
       
     </span>
   </a>
@@ -1133,113 +959,340 @@
 
 
 <h1 id="workflow-steps">Workflow steps<a class="headerlink" href="#workflow-steps" title="Permanent link">&para;</a></h1>
-<p>Choose the observable first. A <strong>potential energy surface</strong> (PES) records how the energy varies as one slab shifts laterally over the other. The <strong>perpendicular PES</strong> (PPES) varies the separation at a selected lateral site.</p>
-<h2 id="dependencies-and-cost">Dependencies and cost<a class="headerlink" href="#dependencies-and-cost" title="Permanent link">&para;</a></h2>
-<p>Let <strong>N</strong> be the number of symmetry-inequivalent shifts reported by <code>match</code> and <strong>S</strong> the number of perpendicular shifts. The counts below exclude retries. Four steps are pure analyses, each scheduled as one job by the orchestrator.</p>
+<p>The workflow of XInterface characterises an interface between two solid surfaces in a sequence of steps. The two slabs are first matched into a common cell. The energy is then sampled as a function of their relative position, both parallel and perpendicular to the interface, and the adhesive, tribological and electronic properties are derived from the calculated energies, structures and charge densities.</p>
+<p>The steps to be executed are selected with <a href="../configuration/#steps"><code>interface.steps</code></a>. Their dependencies are shown below.</p>
+<pre class="mermaid"><code>flowchart LR
+    match --&gt; pes --&gt; plotpes --&gt; shear
+    match --&gt; pes_scf --&gt; plotpes_scf
+    pes --&gt; adhesion
+    pes_scf -.-&gt; adhesion
+    adhesion --&gt; ppes
+    adhesion --&gt; charge</code></pre>
 <table>
 <thead>
 <tr>
 <th>Step</th>
-<th>Needs</th>
-<th>Engine calculations</th>
-<th>Result</th>
+<th>Quantity</th>
+<th>Calculations</th>
+<th>Atoms that move</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>match</code></td>
-<td>Two slabs</td>
-<td>0</td>
-<td>Common cell, strain, site equivalences and lateral shifts</td>
+<td><a href="#match"><code>match</code></a></td>
+<td>Commensurate cell, strain, lateral shifts</td>
+<td>none</td>
+<td></td>
 </tr>
 <tr>
-<td><code>pes</code></td>
-<td><code>match</code></td>
-<td>N relaxations</td>
-<td>Energy at each shift after relaxing along z</td>
+<td><a href="#pes"><code>pes</code></a></td>
+<td>Interface energy at the lateral shifts, at the equilibrium distance</td>
+<td>one relaxation for each shift</td>
+<td>along z</td>
 </tr>
 <tr>
-<td><code>pes_scf</code></td>
-<td><code>match</code></td>
-<td>N static</td>
-<td>Surface at fixed geometry, optionally with reduced slabs</td>
+<td><a href="#pes"><code>pes_scf</code></a></td>
+<td>Interface energy at the lateral shifts, at a fixed distance</td>
+<td>one single-point calculation for each shift</td>
+<td>none</td>
 </tr>
 <tr>
-<td><code>plotpes</code></td>
-<td><code>pes</code></td>
-<td>0</td>
-<td>Interpolated relaxed surface and sampled points</td>
+<td><a href="#plotpes"><code>plotpes</code></a>, <a href="#plotpes"><code>plotpes_scf</code></a></td>
+<td>Continuous potential energy surface</td>
+<td>none</td>
+<td></td>
 </tr>
 <tr>
-<td><code>plotpes_scf</code></td>
-<td><code>pes_scf</code></td>
-<td>0</td>
-<td>Interpolated static surface and sampled points</td>
+<td><a href="#shear"><code>shear</code></a></td>
+<td>Minimum energy paths, shear strength</td>
+<td>none</td>
+<td></td>
 </tr>
 <tr>
-<td><code>shear</code></td>
-<td><code>plotpes</code></td>
-<td>0</td>
-<td>Three minimum-energy paths, profiles and shear strengths</td>
-</tr>
-<tr>
-<td><code>adhesion</code></td>
-<td>Selected <code>pes</code> or <code>pes_scf</code></td>
+<td><a href="#adhesion"><code>adhesion</code></a></td>
+<td>Adhesion energy, work of separation, corrugation</td>
 <td>4 relaxations</td>
-<td>Two free slabs and the interface at both extrema</td>
+<td><a href="#adhesion">see below</a></td>
 </tr>
 <tr>
-<td><code>ppes</code></td>
-<td><code>adhesion</code></td>
-<td>S static</td>
-<td>Rigid separation scan, optional binding fit</td>
+<td><a href="#ppes"><code>ppes</code></a></td>
+<td>Energy as a function of the separation, UBER fit</td>
+<td>one single-point calculation for each displacement (16 by default)</td>
+<td>none</td>
 </tr>
 <tr>
-<td><code>charge</code></td>
-<td><code>adhesion</code></td>
-<td>3 static plus 3 <code>pp.x</code> calls</td>
-<td>Electron density difference, plane averages and cube file</td>
+<td><a href="#charge"><code>charge</code></a></td>
+<td>Charge displacement</td>
+<td>3 single-point calculations</td>
+<td>none</td>
 </tr>
 </tbody>
 </table>
-<p>For all nine steps, budget <strong>2N + 4 + S + 3</strong> calls to <code>pw.x</code> plus the three density post-processings. The <a href="../execution/#budget-time-and-workers">worker count</a> controls how many jobs share these calculations.</p>
-<h2 id="choose-a-path">Choose a path<a class="headerlink" href="#choose-a-path" title="Permanent link">&para;</a></h2>
-<p>Use one of these lists under <code>interface.steps</code> in a fresh run.</p>
+<p>The calculations of a step are independent of each other and can run at the same time, as described in <a href="../user_guide/#parallel-execution-of-the-calculations">Parallel execution of the calculations</a>. All the calculations of a run use the same parameters and, with Quantum ESPRESSO, the same grid of k-points, so that their energies can be compared.</p>
+<p>The results of each step are written in <code>systems/&lt;system&gt;/&lt;step&gt;/</code>. In the names of the files, <code>&lt;name&gt;</code> is the name of the interface, for example <code>Ni111-Ni111</code>. The figures are provided in PNG format, at 600 dpi, and in PDF format, with the width of one column of a journal article. Examples of all the results are discussed in the <a href="../tutorial/">tutorial</a>.</p>
+<h2 id="match">Interface matching<a class="headerlink" href="#match" title="Permanent link">&para;</a></h2>
+<p>The step <code>match</code> constructs a cell common to the two slabs. The supercells of the two surfaces are compared with the algorithm of Zur and McGill [1], and the pair with the smallest area within the tolerances is selected. Both slabs are then strained to an average cell, weighted by their bulk moduli, so that the stiffer material is strained less. The slab whose formula and Miller indices come first in alphabetical order is placed on top.</p>
+<p>The high-symmetry points of the two facing surfaces (on-top, bridge and hollow) are subsequently identified. Each combination of a point of the bottom surface with a point of the top surface defines a lateral shift, for example <code>ontop_1-hollow_1</code>. The combinations equivalent by symmetry are grouped, so that only the inequivalent shifts are calculated.</p>
+<p><strong>Calculations.</strong> None.</p>
+<p><strong>Output.</strong> The file <code>match.output</code> contains the parameters requested and used, the cells of the slabs, the strain, the number of atoms, the lateral shifts and, with <code>kpoints: auto</code>, the grid of k-points. The structure of the interface is written in <code>interface.extxyz</code> and <code>interface.json</code>.</p>
+<p><strong>Configuration.</strong> <a href="../configuration/#interfaceinter_params"><code>interface.inter_params</code></a>, <a href="../configuration/#set_bm"><code>set_bm</code></a>.</p>
+<p>The following values should be examined before proceeding, since XInterface sets no limit on the strain:</p>
+<ul>
+<li>the strain of the in-plane vectors, of the angle between them and of the area, for each slab;</li>
+<li>the number of atoms of the interface, which determines the cost of each calculation;</li>
+<li>the number of lateral shifts, which is the number of calculations of <code>pes</code> and of <code>pes_scf</code>.</li>
+</ul>
+<p>An excessive strain can be reduced by increasing <code>max_area</code> or by lowering the tolerances. If the interface is too large, reduce <code>max_area</code>.</p>
+<h2 id="pes">Potential energy surface<a class="headerlink" href="#pes" title="Permanent link">&para;</a></h2>
+<p>The potential energy surface (PES) describes the energy of the interface as a function of the lateral position of the top slab. It is sampled at the inequivalent shifts found by <code>match</code>. Two steps are available, which can be executed independently of each other:</p>
+<ul>
+<li><code>pes</code> relaxes the atoms along z at each shift, with the lateral positions fixed. Hydrogen atoms are free to move in all directions. The equilibrium distance is therefore determined for each shift.</li>
+<li><code>pes_scf</code> computes the energy of the unrelaxed structures, at the distance given by <a href="../configuration/#interface_distance"><code>interface_distance</code></a>. It is less demanding, and can use slabs reduced to the layers closest to the interface.</li>
+</ul>
+<p><strong>Calculations.</strong> One relaxation (<code>pes</code>) or one single-point calculation (<code>pes_scf</code>) for each lateral shift.</p>
+<p><strong>Output.</strong> Energy and structure of each shift, in the directories of the calculations <code>pes/&lt;shift&gt;/</code> and <code>pes_scf/&lt;shift&gt;/</code>. The shifts of lowest and highest energy are used by <code>adhesion</code>.</p>
+<p><strong>Configuration.</strong> <a href="../configuration/#interfacepes_scf"><code>interface.pes_scf</code></a>, <a href="../configuration/#interface_distance"><code>interface_distance</code></a>.</p>
+<h2 id="plotpes">Interpolation of the PES<a class="headerlink" href="#plotpes" title="Permanent link">&para;</a></h2>
+<p>The steps <code>plotpes</code> and <code>plotpes_scf</code> interpolate the energies obtained by <code>pes</code> and <code>pes_scf</code>, respectively, over the whole cell. Each energy is assigned to all the equivalent positions, which are replicated periodically and interpolated with radial basis functions (thin-plate spline). The energies are expressed in J/m², with respect to the minimum.</p>
+<p><strong>Calculations.</strong> None.</p>
+<p><strong>Output.</strong></p>
 <table>
 <thead>
 <tr>
-<th>Goal</th>
-<th>Steps</th>
+<th>File</th>
+<th>Content</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Inspect the proposed geometry</td>
-<td><code>[match]</code></td>
+<td><code>pes_&lt;name&gt;.png</code>, <code>.pdf</code></td>
+<td>Map of the PES</td>
 </tr>
 <tr>
-<td>Screen a static surface</td>
-<td><code>[match, pes_scf, plotpes_scf]</code></td>
-</tr>
-<tr>
-<td>Estimate ideal shear strength</td>
-<td><code>[match, pes, plotpes, shear]</code></td>
-</tr>
-<tr>
-<td>Separate a relaxed interface</td>
-<td><code>[match, pes, adhesion, ppes]</code></td>
-</tr>
-<tr>
-<td>Study charge redistribution</td>
-<td><code>[match, pes, adhesion, charge]</code> with QE</td>
+<td><code>pes_&lt;name&gt;_points.png</code></td>
+<td>The same map, with the positions used for the interpolation</td>
 </tr>
 </tbody>
 </table>
-<p>For adhesion from the static surface, set <code>interface.adhesion.pes: pes_scf</code>. The regular calculation rebuilds complete slabs at the selected sites. A short adhesion calculation uses the reduced slabs and requires a short static PES.</p>
-<h2 id="interpret-the-geometry">Interpret the geometry<a class="headerlink" href="#interpret-the-geometry" title="Permanent link">&para;</a></h2>
-<p>Check <code>match/match.output</code> for the actual cell, strain, top slab and sampling count. Verify the <a href="../structures/#which-atoms-move">constraints</a> at the minimum and maximum. After adhesion, <code>ppes</code> moves every atom belonging to the top slab rigidly along z. <code>charge</code> evaluates the interface and its two parts at the same frozen geometry.</p>
-<p>Use <a href="../qe_results/">energies and units</a> to relate the tables to the physical quantities. View the <a href="../tutorial/#read-the-surface">worked Ni example</a> for an interpretation of the plots.</p>
-<p>The <a href="https://github.com/vitofod/XInterface/blob/97530676d1a51cf08f7618a2bad09555f87aa6f8/docs/interface.md">implementation reference</a> lists the output keys, provenance and recomputation rules for each step.</p>
+<p><strong>Configuration.</strong> No specific parameters.</p>
+<p>The memory required increases with the square of the number of positions in the cell, and therefore with the area of the interface. As an indication, a Ni(111)/Ni(111) interface with 76 distinct positions requires 1.3 GiB and 2 minutes, and a Fe(110)/Ni(111) interface with 258 positions requires 11 GiB and 7 minutes. The resources are set in <a href="../configuration/#analysis"><code>analysis</code></a> and in the walltime of the step.</p>
+<h2 id="shear">Shear strength<a class="headerlink" href="#shear" title="Permanent link">&para;</a></h2>
+<p>The step <code>shear</code> determines the minimum energy paths for the sliding of the top slab on the PES relaxed along z, and the resistance to sliding along them. The paths are obtained with the zero-temperature string method [2, 3], starting from three initial paths: the straight line along which the maximum slope of the PES is lowest (<code>bs_line</code>) and the directions x and y. The shear strength is the maximum absolute value of the derivative of the energy per unit area, <span class="arithmatex">\(E\)</span>, with respect to the length <span class="arithmatex">\(s\)</span> along the path:</p>
+<div class="arithmatex">\[
+\tau = \max_s \left| \frac{\mathrm{d}E}{\mathrm{d}s} \right|
+\]</div>
+<p><strong>Calculations.</strong> None.</p>
+<p><strong>Output.</strong></p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>shear.output</code></td>
+<td>Shear strength of each path, in GPa, convergence of the string method and profile along the path</td>
+</tr>
+<tr>
+<td><code>mep_&lt;name&gt;.png</code>, <code>.pdf</code></td>
+<td>Paths drawn on the PES</td>
+</tr>
+<tr>
+<td><code>mep_profile_&lt;name&gt;.png</code>, <code>.pdf</code></td>
+<td>Energy and shear stress along the paths</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Configuration.</strong> <a href="../configuration/#interfaceshear"><code>interface.shear</code></a>, <a href="../configuration/#interfaceshearmep"><code>interface.shear.mep</code></a>.</p>
+<p>Two aspects should be considered in the analysis of the results:</p>
+<ul>
+<li>A path that does not converge within <code>nstepmax</code> steps is reported with a warning in <code>shear.output</code>, and its shear strength is not reliable. The cause is usually an irregular PES, for example because the calculations converged to different magnetic states.</li>
+<li>The initial paths are defined for a square cell with its sides along x and y. For other cells a warning is reported, and the three shear strengths should be compared.</li>
+</ul>
+<p>The step can require from a few minutes to several hours, depending on the number of positions and on the PES.</p>
+<h2 id="adhesion">Adhesion energy<a class="headerlink" href="#adhesion" title="Permanent link">&para;</a></h2>
+<p>The step <code>adhesion</code> computes the energy gained when the two surfaces are brought into contact. It is evaluated at the lateral shifts of lowest and of highest energy of the PES selected in the configuration:</p>
+<div class="arithmatex">\[
+E_\mathrm{adh} = \frac{E_\mathrm{interface} - E_\mathrm{bottom} - E_\mathrm{top}}{A}
+\]</div>
+<p>where <span class="arithmatex">\(A\)</span> is the area of the cell. The adhesion energy is negative if the interface is stable. The work of separation is its opposite, <span class="arithmatex">\(W_\mathrm{sep} = -E_\mathrm{adh}\)</span>, and the corrugation is the difference between the energies of the interface at the two shifts.</p>
+<p><strong>Calculations.</strong> Four relaxations in the same cell.</p>
+<table>
+<thead>
+<tr>
+<th>Calculation</th>
+<th>Structure</th>
+<th>Relaxed coordinates</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bot_slab</code></td>
+<td>Isolated bottom slab</td>
+<td>all</td>
+</tr>
+<tr>
+<td><code>top_slab</code></td>
+<td>Isolated top slab</td>
+<td>all</td>
+</tr>
+<tr>
+<td><code>interface_min</code></td>
+<td>Interface at the shift of lowest energy</td>
+<td>all</td>
+</tr>
+<tr>
+<td><code>interface_max</code></td>
+<td>Interface at the shift of highest energy</td>
+<td>z only</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Output.</strong> The file <code>adhesion_&lt;type&gt;.output</code> contains the total energies and, for each of the two shifts, the adhesion energy in eV and in J/m², the work of separation and the distance between the slabs, followed by the corrugation.</p>
+<p><strong>Configuration.</strong> <a href="../configuration/#interfaceadhesion"><code>interface.adhesion</code></a>.</p>
+<p>With <code>pes: pes</code> the relaxations start from the structures relaxed along z. With <code>pes: pes_scf</code> and <code>type: regular</code> the complete slabs are placed at the selected shifts, at a distance of 2 Å.</p>
+<h2 id="ppes">Perpendicular PES<a class="headerlink" href="#ppes" title="Permanent link">&para;</a></h2>
+<p>The step <code>ppes</code> computes the energy of the interface as a function of the distance between the slabs. The top slab is displaced rigidly along z from the interface relaxed by <code>adhesion</code>, at the site of lowest or of highest energy.</p>
+<p>The curve can be fitted with the universal binding energy relation (UBER) [4]:</p>
+<div class="arithmatex">\[
+E(x) = g \left[ 1 - \left( 1 + \frac{x - s_0}{l} \right) \mathrm{e}^{-(x - s_0)/l} \right]
+\]</div>
+<p>where <span class="arithmatex">\(x\)</span> is the displacement, <span class="arithmatex">\(g\)</span> is the depth of the curve, <span class="arithmatex">\(l\)</span> its characteristic length and <span class="arithmatex">\(s_0\)</span> the position of the minimum. The energies are referred to the lowest value among the fitted points, and only the displacements that are zero or positive are fitted.</p>
+<p><strong>Calculations.</strong> One single-point calculation for each displacement.</p>
+<p><strong>Output.</strong></p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ppes_&lt;type&gt;_&lt;site&gt;.output</code></td>
+<td>Energy of each displacement and parameters of the fit</td>
+</tr>
+<tr>
+<td><code>ppes_&lt;type&gt;_&lt;site&gt;_&lt;name&gt;.png</code>, <code>.pdf</code></td>
+<td>Energy as a function of the distance</td>
+</tr>
+</tbody>
+</table>
+<p>The table contains the following columns.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>shift</code></td>
+<td>Displacement from the relaxed interface, in Å</td>
+</tr>
+<tr>
+<td><code>distance</code></td>
+<td>Distance between the slabs, in Å</td>
+</tr>
+<tr>
+<td><code>energy_eV</code>, <code>energy_Jm2</code></td>
+<td>Total energy</td>
+</tr>
+<tr>
+<td><code>adhesion_Jm2</code></td>
+<td>Energy referred to the relaxed interface, whose value is the adhesion energy</td>
+</tr>
+<tr>
+<td><code>separated_Jm2</code></td>
+<td>Energy with respect to the two isolated slabs</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Configuration.</strong> <a href="../configuration/#interfaceppes"><code>interface.ppes</code></a>.</p>
+<p>The displacement <code>0</code> should be included in the list. Without it <code>adhesion_Jm2</code> is not defined, and <span class="arithmatex">\(g\)</span> is underestimated if none of the fitted points is close to the minimum.</p>
+<h2 id="charge">Charge displacement<a class="headerlink" href="#charge" title="Permanent link">&para;</a></h2>
+<p>The step <code>charge</code> computes the redistribution of the electronic charge caused by the formation of the interface:</p>
+<div class="arithmatex">\[
+\Delta\rho = \rho_\mathrm{interface} - \rho_\mathrm{bottom} - \rho_\mathrm{top}
+\]</div>
+<p>The three densities are calculated in the same cell, with the atoms of the slabs in the positions that they occupy in the interface relaxed by <code>adhesion</code>. The difference is averaged over the planes parallel to the interface, and its absolute value is integrated along z over the region between the two slabs and divided by the width of the region.</p>
+<p><strong>Calculations.</strong> Three single-point calculations with <code>pw.x</code>, each followed by <code>pp.x</code>. The step is not available with MACE.</p>
+<p><strong>Output.</strong></p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>charge_&lt;type&gt;_&lt;site&gt;.output</code></td>
+<td>Integrated charge displacement, in e/Å³, and planar averages along z</td>
+</tr>
+<tr>
+<td><code>charge_&lt;type&gt;_&lt;site&gt;_&lt;name&gt;.png</code>, <code>.pdf</code></td>
+<td>Planar average of the charge displacement</td>
+</tr>
+<tr>
+<td><code>charge_&lt;type&gt;_&lt;site&gt;_&lt;name&gt;.cube</code></td>
+<td>Charge displacement in three dimensions, in e/bohr³, for programs such as VESTA and OVITO</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Configuration.</strong> <a href="../configuration/#interfacecharge"><code>interface.charge</code></a>, <a href="../configuration/#pp_command"><code>pp_command</code></a>.</p>
+<h2 id="files-of-a-calculation">Files of a calculation<a class="headerlink" href="#files-of-a-calculation" title="Permanent link">&para;</a></h2>
+<p>Each calculation has its own directory, <code>systems/&lt;system&gt;/&lt;step&gt;/&lt;label&gt;/</code>.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>structure_in.extxyz</code></td>
+<td>Initial structure</td>
+</tr>
+<tr>
+<td><code>structure_out.extxyz</code></td>
+<td>Final structure</td>
+</tr>
+<tr>
+<td><code>record.json</code></td>
+<td>State of the calculation and history of its executions</td>
+</tr>
+<tr>
+<td><code>input.pwi</code>, <code>output.pwo</code></td>
+<td>Input and output of <code>pw.x</code></td>
+</tr>
+<tr>
+<td><code>trajectory.extxyz</code></td>
+<td>Structures of the relaxation, with <code>pw.x</code></td>
+</tr>
+<tr>
+<td><code>input.json</code>, <code>result.json</code></td>
+<td>Input and output of MACE</td>
+</tr>
+<tr>
+<td><code>optimizer.log</code></td>
+<td>Energies and forces of the relaxation, with MACE</td>
+</tr>
+</tbody>
+</table>
+<h2 id="magnetic-systems">Magnetic systems<a class="headerlink" href="#magnetic-systems" title="Permanent link">&para;</a></h2>
+<p>In spin-polarised calculations, the self-consistent cycle can converge to different magnetic states, whose energies are not comparable. XInterface compares the total and absolute magnetization of the calculations used in the PES, in the adhesion energy and in the charge displacement, and reports a warning when they differ by more than 10% and 0.5 μ<sub>B</sub>. In this case, examine the magnetizations and repeat the calculations with a different <a href="../configuration/#starting_magnetization"><code>starting_magnetization</code></a>.</p>
+<h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
+<ol>
+<li>A. Zur and T. C. McGill, <em>Lattice match: An application to heteroepitaxy</em>, <a href="https://doi.org/10.1063/1.333084">J. Appl. Phys. <strong>55</strong>, 378 (1984)</a>.</li>
+<li>W. E, W. Ren and E. Vanden-Eijnden, <em>String method for the study of rare events</em>, <a href="https://doi.org/10.1103/PhysRevB.66.052301">Phys. Rev. B <strong>66</strong>, 052301 (2002)</a>.</li>
+<li>W. E, W. Ren and E. Vanden-Eijnden, <em>Simplified and improved string method for computing the minimum energy paths in barrier-crossing events</em>, <a href="https://doi.org/10.1063/1.2720838">J. Chem. Phys. <strong>126</strong>, 164103 (2007)</a>.</li>
+<li>J. H. Rose, J. Ferrante and J. R. Smith, <em>Universal binding energy curves for metals and bimetallic interfaces</em>, <a href="https://doi.org/10.1103/PhysRevLett.47.675">Phys. Rev. Lett. <strong>47</strong>, 675 (1981)</a>.</li>
+</ol>
 
 
 
@@ -1339,6 +1392,10 @@
     
     
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
       
     
   </body>

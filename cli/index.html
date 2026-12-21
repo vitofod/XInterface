@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Atomistic workflows for solid interfaces with Quantum ESPRESSO and MACE.">
+        <meta name="description" content="Workflows for the study of solid interfaces with Quantum ESPRESSO and MACE.">
       
       
       
@@ -338,65 +338,6 @@
   
   
   
-    
-    
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-    
-    
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
-        
-          
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Configuration files
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Configuration files
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
     <li class="md-nav__item">
       <a href="../configuration/" class="md-nav__link">
         
@@ -405,7 +346,7 @@
   <span class="md-ellipsis">
     
   
-    Configuration files
+    Configuration file
   
 
     
@@ -414,126 +355,6 @@
   
 
       </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../structures/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Slabs and constraints
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../qe/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Quantum ESPRESSO and k-points
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../mlip_torchsim/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MACE with TorchSim
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../execution/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Cluster and jobscripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
     </li>
   
 
@@ -575,10 +396,6 @@
   
     
     
-      
-        
-      
-        
       
         
       
@@ -753,24 +570,141 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#inspection-and-preparation" class="md-nav__link">
+  <a href="#preparation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Inspection and preparation
+        Preparation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Preparation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        check
       
     </span>
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#cluster-operations" class="md-nav__link">
+        
+          <li class="md-nav__item">
+  <a href="#gen" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Cluster operations
+        gen
       
     </span>
   </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#automatic-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Automatic workflow
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Automatic workflow">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#start" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        start
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stop
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        status
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#single-steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Single steps
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Single steps">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#prepare" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        prepare
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#submit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        submit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#analyse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        analyse
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -782,6 +716,106 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Recovery">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#relaunch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        relaunch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#retry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        retry
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#clear-refusal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        clear-refusal
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#resolve-submission" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        resolve-submission
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#release-claim" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        release-claim
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Results">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#view" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        view
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#database" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        database
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -850,62 +884,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../qe_results/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Energies and units
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../qe_charge/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Charge displacement
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -915,59 +893,6 @@
     
       
       
-  
-  
-  
-  
-    
-    
-      
-        
-      
-        
-      
-    
-    
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
-        
-          
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    How to
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    How to
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
   
   
   
@@ -992,42 +917,6 @@
     </li>
   
 
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../run_report/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Audit a run
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
     
       
       
@@ -1043,7 +932,7 @@
   <span class="md-ellipsis">
     
   
-    Complete tutorial
+    Tutorial
   
 
     
@@ -1083,24 +972,141 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#inspection-and-preparation" class="md-nav__link">
+  <a href="#preparation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Inspection and preparation
+        Preparation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Preparation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        check
       
     </span>
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#cluster-operations" class="md-nav__link">
+        
+          <li class="md-nav__item">
+  <a href="#gen" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Cluster operations
+        gen
       
     </span>
   </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#automatic-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Automatic workflow
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Automatic workflow">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#start" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        start
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stop
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        status
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#single-steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Single steps
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Single steps">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#prepare" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        prepare
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#submit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        submit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#analyse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        analyse
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1112,6 +1118,106 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Recovery">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#relaunch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        relaunch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#retry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        retry
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#clear-refusal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        clear-refusal
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#resolve-submission" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        resolve-submission
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#release-claim" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        release-claim
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Results">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#view" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        view
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#database" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        database
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1133,115 +1239,262 @@
 
 
 <h1 id="command-line">Command line<a class="headerlink" href="#command-line" title="Permanent link">&para;</a></h1>
-<p>Use <code>xinterface --help</code> for the installed command list and <code>xinterface COMMAND --help</code> for exact arguments. Put global options before the command and run options after it.</p>
-<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>-v
-xinterface<span class="w"> </span>-T<span class="w"> </span>check<span class="w"> </span>-r<span class="w"> </span>/path/to/run
-xinterface<span class="w"> </span>status<span class="w"> </span>-r<span class="w"> </span>/path/to/run<span class="w"> </span>--calcs
+<p>All the functions of XInterface are available through the command <code>xinterface</code>:</p>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span><span class="o">[</span>-v<span class="o">]</span><span class="w"> </span><span class="o">[</span>-T<span class="o">]</span><span class="w"> </span>COMMAND<span class="w"> </span><span class="o">[</span>-r<span class="w"> </span>DIR<span class="o">]</span><span class="w"> </span><span class="o">[</span>options<span class="o">]</span>
 </code></pre></div>
-<p><code>-v</code> prints the version. <code>-T</code> includes a traceback on error. Exit codes are 0 for success, 1 for an error and 2 for invalid usage. A successful command can still report incomplete work.</p>
-<h2 id="inspection-and-preparation">Inspection and preparation<a class="headerlink" href="#inspection-and-preparation" title="Permanent link">&para;</a></h2>
+<p>The list of the commands, with a short description of each, is printed by</p>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>--help
+</code></pre></div>
+<p>Every command has its own help, which describes its arguments and options:</p>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>prepare<span class="w"> </span>--help
+</code></pre></div>
 <table>
 <thead>
 <tr>
-<th>Command after <code>xinterface</code></th>
-<th>Effect</th>
+<th>Option</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>check</code></td>
-<td>Validate YAML and summarize inferred values, placeholders and resources</td>
+<td><code>-v</code>, <code>--version</code></td>
+<td>Prints the version</td>
 </tr>
 <tr>
-<td><code>gen SETTINGS.yaml</code></td>
-<td>Write one QE input and its structure beside the settings file</td>
+<td><code>-T</code>, <code>--traceback</code></td>
+<td>Prints the complete traceback of an error</td>
 </tr>
 <tr>
-<td><code>status [--calcs]</code></td>
-<td>Read saved state, jobs and lock owner. No scheduler query.</td>
+<td><code>-r DIR</code>, <code>--run DIR</code></td>
+<td>Directory of the run. The default is the current directory</td>
 </tr>
 <tr>
-<td><code>start --dry-run</code></td>
-<td>Rehearse the first pass on a temporary copy before any jobs exist</td>
-</tr>
-<tr>
-<td><code>prepare STEP [--replace]</code></td>
-<td>Write calculations. With <code>--replace</code> move differing calculations and attempts to <code>replaced/</code> first.</td>
-</tr>
-<tr>
-<td><code>analyse STEP</code></td>
-<td>Analyse available files or perform an analysis-only step in the foreground</td>
-</tr>
-<tr>
-<td><code>database</code></td>
-<td>Rebuild the derived ASE database with the run lock</td>
-</tr>
-<tr>
-<td><code>view [PATH ...] [--port PORT]</code></td>
-<td>Serve database pages on the local machine, default port 5000</td>
+<td><code>-h</code>, <code>--help</code></td>
+<td>Prints the help of <code>xinterface</code>, or of the command after which it is written</td>
 </tr>
 </tbody>
 </table>
-<h2 id="cluster-operations">Cluster operations<a class="headerlink" href="#cluster-operations" title="Permanent link">&para;</a></h2>
+<p>The exit code is 0 if the command succeeds, 1 in case of error and 2 if the command is not written correctly.</p>
 <table>
 <thead>
 <tr>
-<th>Command</th>
-<th>Effect</th>
+<th>Purpose</th>
+<th>Commands</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>start [--groups M]</code></td>
-<td>Start the background orchestrator</td>
+<td>Preparation</td>
+<td><a href="#check"><code>check</code></a>, <a href="#gen"><code>gen</code></a></td>
 </tr>
 <tr>
-<td><code>submit STEP [--groups M]</code></td>
-<td>Reconcile and submit a step. Repeating this can launch retries.</td>
+<td>Automatic workflow</td>
+<td><a href="#start"><code>start</code></a>, <a href="#stop"><code>stop</code></a>, <a href="#status"><code>status</code></a></td>
 </tr>
 <tr>
-<td><code>stop [--wait S]</code></td>
-<td>On the orchestrator host, ask it to finish its pass. Jobs continue.</td>
+<td>Single steps</td>
+<td><a href="#prepare"><code>prepare</code></a>, <a href="#submit"><code>submit</code></a>, <a href="#analyse"><code>analyse</code></a></td>
 </tr>
 <tr>
-<td><code>relaunch --step STEP [--calc LABEL ...]</code></td>
-<td>Submit eligible calculations once the previous workers have ended. Without labels, consider the whole step.</td>
+<td>Recovery</td>
+<td><a href="#relaunch"><code>relaunch</code></a>, <a href="#retry"><code>retry</code></a>, <a href="#clear-refusal"><code>clear-refusal</code></a>, <a href="#resolve-submission"><code>resolve-submission</code></a>, <a href="#release-claim"><code>release-claim</code></a></td>
+</tr>
+<tr>
+<td>Results</td>
+<td><a href="#view"><code>view</code></a>, <a href="#database"><code>database</code></a></td>
 </tr>
 </tbody>
 </table>
-<p>For a manual relaunch, <code>--level 1</code> through <code>--level 3</code> select a remedy level. <code>--from-scratch</code> discards restart state for this attempt. <code>--redo</code> permits repeating a usable result. <code>--from-group G</code> identifies a prior group and <code>--groups M</code> sets the new worker count. Review <code>xinterface relaunch --help</code> before use.</p>
+<p><code>start</code>, <code>submit</code> and <code>relaunch</code> submit jobs, and must be executed on a machine where the scheduler is available. The commands that modify the run cannot be used while the automatic workflow is active: execute <code>xinterface stop</code> first. <code>check</code>, <code>status</code>, <code>stop</code> and <code>view</code> are always available.</p>
+<p>In the following, <code>STEP</code> is one of <code>match</code>, <code>pes</code>, <code>pes_scf</code>, <code>plotpes</code>, <code>plotpes_scf</code>, <code>shear</code>, <code>adhesion</code>, <code>ppes</code>, <code>charge</code>. <code>LABEL</code> is the name of a calculation within its step, and <code>GROUP</code> is the name of a group of jobs. Both are listed by <code>xinterface status --calcs</code>.</p>
+<h2 id="preparation">Preparation<a class="headerlink" href="#preparation" title="Permanent link">&para;</a></h2>
+<h3 id="check"><code>check</code><a class="headerlink" href="#check" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>check
+</code></pre></div>
+<p>Validates <code>config.yaml</code> and prints a summary: the system, the steps, the engine, the commands, the resources of each step and the placeholders still to be replaced. No files are written.</p>
+<h3 id="gen"><code>gen</code><a class="headerlink" href="#gen" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>gen<span class="w"> </span>SETTINGS.yaml
+</code></pre></div>
+<p>Generates the input of a single <code>pw.x</code> calculation, outside the interface workflow. The input and the corresponding structure, in extended XYZ format, are written in the directory of the configuration file. See <a href="../configuration/#generation-of-a-single-input">Generation of a single input</a>.</p>
+<h2 id="automatic-workflow">Automatic workflow<a class="headerlink" href="#automatic-workflow" title="Permanent link">&para;</a></h2>
+<h3 id="start"><code>start</code><a class="headerlink" href="#start" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>start<span class="w"> </span><span class="o">[</span>--groups<span class="w"> </span>M<span class="o">]</span><span class="w"> </span><span class="o">[</span>--dry-run<span class="o">]</span>
+</code></pre></div>
+<p>Starts the workflow in the background and returns immediately. All the steps listed in <code>interface.steps</code> are executed, from the preparation of the inputs to the final results. If the workflow was stopped, it is resumed.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--groups M</code></td>
+<td>Number of <a href="../configuration/#distribution-of-the-calculations">groups</a> of each step, in place of the value in the configuration file</td>
+</tr>
+<tr>
+<td><code>--dry-run</code></td>
+<td>Shows the first jobs that would be submitted, without submitting them. It is available only before the first submission</td>
+</tr>
+</tbody>
+</table>
+<h3 id="stop"><code>stop</code><a class="headerlink" href="#stop" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>stop<span class="w"> </span><span class="o">[</span>--wait<span class="w"> </span>S<span class="o">]</span>
+</code></pre></div>
+<p>Stops the workflow. The submitted jobs are not cancelled, and are recovered by the next <code>start</code>. The command must be executed on the machine where the workflow was started.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--wait S</code></td>
+<td>Waits up to <code>S</code> seconds until the workflow is stopped</td>
+</tr>
+</tbody>
+</table>
+<h3 id="status"><code>status</code><a class="headerlink" href="#status" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>status<span class="w"> </span><span class="o">[</span>--calcs<span class="o">]</span>
+</code></pre></div>
+<p>Shows the state of the workflow, of the steps and of the jobs, and the calculations that require an intervention. The state is the one recorded at the last check of the scheduler.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--calcs</code></td>
+<td>Also lists every calculation, with its state, group and job</td>
+</tr>
+</tbody>
+</table>
+<h2 id="single-steps">Single steps<a class="headerlink" href="#single-steps" title="Permanent link">&para;</a></h2>
+<h3 id="prepare"><code>prepare</code><a class="headerlink" href="#prepare" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>prepare<span class="w"> </span>STEP<span class="w"> </span><span class="o">[</span>--replace<span class="o">]</span>
+</code></pre></div>
+<p>Writes the inputs of the calculations of a step. The steps on which it depends must be completed. No jobs are submitted, and existing calculations are not overwritten.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--replace</code></td>
+<td>Moves the calculations that differ from the current configuration to <code>replaced/</code> and prepares them again</td>
+</tr>
+</tbody>
+</table>
+<h3 id="submit"><code>submit</code><a class="headerlink" href="#submit" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>submit<span class="w"> </span>STEP<span class="w"> </span><span class="o">[</span>--groups<span class="w"> </span>M<span class="o">]</span>
+</code></pre></div>
+<p>Submits the jobs of a prepared step. When it is executed again, it updates the state of the calculations and submits those that must be repeated. A calculation is never submitted twice. For <code>match</code>, <code>plotpes</code>, <code>plotpes_scf</code> and <code>shear</code>, it submits the job of the analysis.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--groups M</code></td>
+<td>Number of jobs, in place of the value in the configuration file</td>
+</tr>
+</tbody>
+</table>
+<h3 id="analyse"><code>analyse</code><a class="headerlink" href="#analyse" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>analyse<span class="w"> </span>STEP
+</code></pre></div>
+<p>Processes the completed calculations of a step and writes its results. The steps <code>match</code>, <code>plotpes</code>, <code>plotpes_scf</code> and <code>shear</code>, which perform no calculations, are executed entirely by this command on the current machine.</p>
 <h2 id="recovery">Recovery<a class="headerlink" href="#recovery" title="Permanent link">&para;</a></h2>
-<p>Stop the orchestrator first. Use the exact group, job and calculation identifiers from the run. <a href="../how-to/#recover-a-run">Check the scheduler</a> before resolving an uncertain submission or releasing a claim.</p>
+<p>The use of these commands is described in <a href="../qe_status/">Convergence and failures</a>.</p>
+<h3 id="relaunch"><code>relaunch</code><a class="headerlink" href="#relaunch" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>relaunch<span class="w"> </span>--step<span class="w"> </span>STEP<span class="w"> </span><span class="o">[</span>--calc<span class="w"> </span>LABEL<span class="w"> </span>...<span class="o">]</span><span class="w"> </span><span class="o">[</span>options<span class="o">]</span>
+</code></pre></div>
+<p>Repeats the calculations of a step that failed or did not converge, with the current commands and resources. The calculation continues from the point reached, when possible.</p>
 <table>
 <thead>
 <tr>
-<th>Command</th>
-<th>Use when</th>
+<th>Option</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>retry STEP</code></td>
-<td>Preparation or analysis failed and the cause has been fixed</td>
+<td><code>--calc LABEL ...</code></td>
+<td>Selects one or more calculations. By default, all those that can be repeated</td>
 </tr>
 <tr>
-<td><code>clear-refusal GROUP</code></td>
-<td>The scheduler explicitly refused submission and you fixed the request</td>
+<td><code>--level L</code></td>
+<td><a href="../qe_status/#calculations-that-do-not-converge">Level</a> of the parameters for convergence, from 1 to 3</td>
 </tr>
 <tr>
-<td><code>resolve-submission GROUP --job-id ID</code></td>
-<td>A submission reply was lost and the scheduler created job ID</td>
+<td><code>--from-scratch</code></td>
+<td>Starts from the beginning instead of continuing</td>
 </tr>
 <tr>
-<td><code>resolve-submission GROUP --no-job</code></td>
-<td>You verified that no job was created</td>
+<td><code>--redo</code></td>
+<td>Also repeats completed calculations</td>
 </tr>
 <tr>
-<td><code>release-claim STEP/LABEL --worker-over [--from-group G]</code></td>
-<td>A worker left an empty claim and you verified that it has ended</td>
+<td><code>--groups M</code></td>
+<td>Number of jobs</td>
+</tr>
+<tr>
+<td><code>--from-group G</code></td>
+<td>Group from which the parameters of the last execution are taken, when they cannot be determined automatically</td>
 </tr>
 </tbody>
 </table>
+<h3 id="retry"><code>retry</code><a class="headerlink" href="#retry" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>retry<span class="w"> </span>STEP
+</code></pre></div>
+<p>Allows a failed step to start again, after its cause has been corrected. It is used mainly for the analyses, for example when a job exceeded its memory or its walltime.</p>
+<h3 id="clear-refusal"><code>clear-refusal</code><a class="headerlink" href="#clear-refusal" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>clear-refusal<span class="w"> </span>GROUP
+</code></pre></div>
+<p>Allows a group of jobs refused by the scheduler to be submitted again, after the jobscript or the walltime has been corrected.</p>
+<h3 id="resolve-submission"><code>resolve-submission</code><a class="headerlink" href="#resolve-submission" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>resolve-submission<span class="w"> </span>GROUP<span class="w"> </span><span class="o">(</span>--job-id<span class="w"> </span>ID<span class="w"> </span><span class="p">|</span><span class="w"> </span>--no-job<span class="o">)</span>
+</code></pre></div>
+<p>Resolves a submission that received no answer from the scheduler. Verify with the scheduler whether the job exists, and provide its identifier with <code>--job-id</code>, or use <code>--no-job</code> if it was not created.</p>
+<h3 id="release-claim"><code>release-claim</code><a class="headerlink" href="#release-claim" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>release-claim<span class="w"> </span>STEP/LABEL<span class="w"> </span>--worker-over<span class="w"> </span><span class="o">[</span>--from-group<span class="w"> </span>G<span class="o">]</span>
+</code></pre></div>
+<p>Releases a calculation that remains assigned to a job that is no longer active. Verify first that the job is finished. The calculation can then be repeated with <code>relaunch</code>.</p>
+<h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
+<h3 id="view"><code>view</code><a class="headerlink" href="#view" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>view<span class="w"> </span><span class="o">[</span>PATH<span class="w"> </span>...<span class="o">]</span><span class="w"> </span><span class="o">[</span>--port<span class="w"> </span>PORT<span class="o">]</span>
+</code></pre></div>
+<p>Opens the results in the browser, at <code>http://localhost:5000</code>. <code>PATH</code> is the directory of a run, its directory <code>database</code>, or one of the files in it. Several paths can be given in order to compare different runs. See <a href="../database/">Local database</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--port PORT</code></td>
+<td>Port of the address. The default is <code>5000</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="database"><code>database</code><a class="headerlink" href="#database" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>database
+</code></pre></div>
+<p>Updates the database of the run. The command is not required in normal use, since the database is updated automatically by the workflow and by <code>submit</code> and <code>analyse</code>.</p>
 
 
 
@@ -1341,6 +1594,10 @@ xinterface<span class="w"> </span>status<span class="w"> </span>-r<span class="w
     
     
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
       
     
   </body>

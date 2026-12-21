@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Atomistic workflows for solid interfaces with Quantum ESPRESSO and MACE.">
+        <meta name="description" content="Workflows for the study of solid interfaces with Quantum ESPRESSO and MACE.">
       
       
       
@@ -338,65 +338,6 @@
   
   
   
-    
-    
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-    
-    
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
-        
-          
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Configuration files
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Configuration files
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
     <li class="md-nav__item">
       <a href="../configuration/" class="md-nav__link">
         
@@ -405,7 +346,7 @@
   <span class="md-ellipsis">
     
   
-    Configuration files
+    Configuration file
   
 
     
@@ -414,126 +355,6 @@
   
 
       </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../structures/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Slabs and constraints
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../qe/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Quantum ESPRESSO and k-points
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../mlip_torchsim/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MACE with TorchSim
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../execution/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Cluster and jobscripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
     </li>
   
 
@@ -575,10 +396,6 @@
   
     
     
-      
-        
-      
-        
       
         
       
@@ -781,10 +598,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#find-a-result" class="md-nav__link">
+  <a href="#example-of-a-run" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Find a result
+        Example of a run
       
     </span>
   </a>
@@ -792,10 +609,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#decide-whether-to-reuse-work" class="md-nav__link">
+  <a href="#reuse-of-the-results" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Decide whether to reuse work
+        Reuse of the results
       
     </span>
   </a>
@@ -803,10 +620,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#retain-a-restartable-run" class="md-nav__link">
+  <a href="#replacing-the-calculations" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Retain a restartable run
+        Replacing the calculations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#copying-a-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Copying a run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reducing-the-disk-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reducing the disk usage
       
     </span>
   </a>
@@ -850,62 +689,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../qe_results/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Energies and units
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../qe_charge/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Charge displacement
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -915,59 +698,6 @@
     
       
       
-  
-  
-  
-  
-    
-    
-      
-        
-      
-        
-      
-    
-    
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
-        
-          
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    How to
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    How to
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
   
   
   
@@ -992,42 +722,6 @@
     </li>
   
 
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../run_report/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Audit a run
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
     
       
       
@@ -1043,7 +737,7 @@
   <span class="md-ellipsis">
     
   
-    Complete tutorial
+    Tutorial
   
 
     
@@ -1083,10 +777,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#find-a-result" class="md-nav__link">
+  <a href="#example-of-a-run" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Find a result
+        Example of a run
       
     </span>
   </a>
@@ -1094,10 +788,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#decide-whether-to-reuse-work" class="md-nav__link">
+  <a href="#reuse-of-the-results" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Decide whether to reuse work
+        Reuse of the results
       
     </span>
   </a>
@@ -1105,10 +799,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#retain-a-restartable-run" class="md-nav__link">
+  <a href="#replacing-the-calculations" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Retain a restartable run
+        Replacing the calculations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#copying-a-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Copying a run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reducing-the-disk-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reducing the disk usage
       
     </span>
   </a>
@@ -1133,65 +849,159 @@
 
 
 <h1 id="files-and-reuse">Files and reuse<a class="headerlink" href="#files-and-reuse" title="Permanent link">&para;</a></h1>
-<h2 id="find-a-result">Find a result<a class="headerlink" href="#find-a-result" title="Permanent link">&para;</a></h2>
+<p>This page describes the files produced by a run and the conditions under which the existing results are used again.</p>
+<h2 id="example-of-a-run">Example of a run<a class="headerlink" href="#example-of-a-run" title="Permanent link">&para;</a></h2>
+<p>Consider the study of a nickel/nickel interface, starting from the structure of a relaxed Ni(111) slab, <code>Ni_111_2x2.pwi</code>. The run is created in a new directory, here called <code>Ni_Ni</code>, which initially contains two files:</p>
+<div class="highlight"><pre><span></span><code>Ni_Ni/
+├── config.yaml
+└── Ni_111_2x2.pwi
+</code></pre></div>
+<p>In the configuration file the slab is used for both sides of the interface, with the name <code>Ni111</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">interface</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">slabs</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">file</span><span class="p">:</span><span class="w"> </span><span class="nv">Ni_111_2x2.pwi</span><span class="p p-Indicator">,</span><span class="nt"> id</span><span class="p">:</span><span class="w"> </span><span class="nv">Ni111</span><span class="p p-Indicator">,</span><span class="nt"> miller</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">],</span><span class="nt"> bulk_modulus</span><span class="p">:</span><span class="w"> </span><span class="nv">173.8</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">file</span><span class="p">:</span><span class="w"> </span><span class="nv">Ni_111_2x2.pwi</span><span class="p p-Indicator">,</span><span class="nt"> id</span><span class="p">:</span><span class="w"> </span><span class="nv">Ni111</span><span class="p p-Indicator">,</span><span class="nt"> miller</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">],</span><span class="nt"> bulk_modulus</span><span class="p">:</span><span class="w"> </span><span class="nv">173.8</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p>The name of the system is therefore <code>Ni111_Ni111</code>. When the workflow is completed, the directory contains:</p>
 <div class="highlight"><pre><span></span><code>Ni_Ni/
 ├── config.yaml
 ├── Ni_111_2x2.pwi
-├── orchestrator.json
-├── orchestrator.log
-├── cli.log
-├── jobs.json
-├── jobs/&lt;group&gt;/jobscript.sh
+├── systems/Ni111_Ni111/
+│   ├── match/
+│   ├── pes/
+│   │   ├── ontop_1-hollow_1/
+│   │   └── ...
+│   ├── plotpes/
+│   ├── shear/
+│   ├── adhesion/
+│   ├── ppes/
+│   ├── charge/
+│   └── system.json
 ├── database/Ni111_Ni111.json
-└── systems/Ni111_Ni111/
-    ├── system.json
-    ├── match/match.output
-    ├── pes/&lt;label&gt;/record.json
-    ├── pes/&lt;label&gt;/input.pwi
-    └── pes/&lt;label&gt;/output.pwo
+├── jobs/
+└── orchestrator.log
 </code></pre></div>
 <table>
 <thead>
 <tr>
-<th>File</th>
-<th>Question it answers</th>
+<th>Path</th>
+<th>Content</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>jobs.json</code> and <code>jobs/&lt;group&gt;/</code></td>
-<td>Which jobs were requested, with which resources and logs?</td>
+<td><code>systems/&lt;system&gt;/&lt;step&gt;/</code></td>
+<td>Results of each step: text files, figures and one directory for each calculation. See <a href="../interface/">Workflow steps</a></td>
 </tr>
 <tr>
-<td><code>orchestrator.json</code> and <code>orchestrator.log</code></td>
-<td>What did the last pass decide for each step?</td>
-</tr>
-<tr>
-<td><code>record.json</code></td>
-<td>Which inputs, engine, attempts, states and results belong to this calculation?</td>
-</tr>
-<tr>
-<td><code>system.json</code></td>
-<td>Which structures, energies and analyses make up the system, and where did they come from?</td>
+<td><code>systems/&lt;system&gt;/system.json</code></td>
+<td>Data of all the steps, read by the following steps</td>
 </tr>
 <tr>
 <td><code>database/&lt;system&gt;.json</code></td>
-<td>Which structures and current results can I inspect on another machine?</td>
+<td>Copy of the results for the <a href="../database/">visualization</a> and for further analysis with Python</td>
+</tr>
+<tr>
+<td><code>jobs/&lt;group&gt;/</code></td>
+<td>Jobscripts submitted to the scheduler and logs of the jobs</td>
+</tr>
+<tr>
+<td><code>orchestrator.log</code></td>
+<td>Log of the automatic workflow</td>
+</tr>
+<tr>
+<td><code>cli.log</code></td>
+<td>Log of the commands executed by the user</td>
 </tr>
 </tbody>
 </table>
-<p>For QE, compare <code>input.pwi</code> with the effective <code>run.pwi</code> of the attempt. Inspect archived attempts under <code>attempts/</code>. For TorchSim, look for <code>input.json</code>, <code>job.json</code> and <code>result.json</code>. A group's jobs can cover several calculation directories.</p>
-<h2 id="decide-whether-to-reuse-work">Decide whether to reuse work<a class="headerlink" href="#decide-whether-to-reuse-work" title="Permanent link">&para;</a></h2>
-<p>The workflow checks for complete results, the expected input fingerprint and consistency between the expected model and the available observations. An analysis also depends on the calculations and earlier entries that supplied its inputs. Check that they are current before using a number left in <code>system.json</code>.</p>
-<p><strong>Computational settings</strong> such as the functional, cutoffs, k-points, smearing, spin and dispersion affect comparisons. Model identity includes the MLIP loader, path, version and options. Never subtract energies from incompatible models.</p>
-<p><strong>Resource settings</strong> such as worker count or walltime can change without changing the physical model. Some attempt controls such as <code>mixing_beta</code> may retain their prepared values. Inspect the effective input and latest attempt after changes.</p>
-<div class="admonition warning">
-<p class="admonition-title">Preserve the actual model files</p>
-<p>UPF names and MLIP paths cannot detect a file silently replaced under the same name. QE's reported UPF MD5 values are stored as observations. Archive the exact files or record their checksums independently.</p>
+<p>The other files in the main directory, such as <code>jobs.json</code> and <code>orchestrator.json</code>, describe the state of the run. They are used by XInterface and must not be modified.</p>
+<h2 id="reuse-of-the-results">Reuse of the results<a class="headerlink" href="#reuse-of-the-results" title="Permanent link">&para;</a></h2>
+<p>A calculation is performed only once. When the workflow is started again, the completed calculations are used if their structure and parameters are those of the current configuration file. A run can therefore be extended by adding steps to <code>interface.steps</code> and executing <code>xinterface start</code>.</p>
+<p>The effect of a modification of the configuration file depends on the quantity modified.</p>
+<table>
+<thead>
+<tr>
+<th>Modification</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Steps added to <code>interface.steps</code></td>
+<td>Only the new steps are executed</td>
+</tr>
+<tr>
+<td>Resources: walltime, <code>groups</code>, jobscripts, <code>run_command</code></td>
+<td>None on the existing results</td>
+</tr>
+<tr>
+<td>Parameters of an analysis: <code>fit</code>, <code>operations</code>, <code>interface.shear</code></td>
+<td>The analysis is repeated on the existing calculations</td>
+</tr>
+<tr>
+<td><code>site</code> or <code>shifts</code></td>
+<td>Only the calculations that are missing are performed</td>
+</tr>
+<tr>
+<td>Convergence controls: <code>mixing_beta</code>, <code>nstep</code>, <code>electron_maxstep</code></td>
+<td>None on the existing results. They are used in the calculations prepared afterwards</td>
+</tr>
+<tr>
+<td>Cutoffs, k-points, smearing, magnetization, pseudopotentials, model</td>
+<td>The calculations must be <a href="#replacing-the-calculations">prepared again</a></td>
+</tr>
+<tr>
+<td>Slabs or <code>inter_params</code></td>
+<td>The matching is repeated and the subsequent calculations must be prepared again</td>
+</tr>
+</tbody>
+</table>
+<p>The energies of calculations performed with different physical parameters are never combined.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Pseudopotentials and models are identified by their name or path. If the content of a file is modified, change its name.</p>
 </div>
-<h2 id="retain-a-restartable-run">Retain a restartable run<a class="headerlink" href="#retain-a-restartable-run" title="Permanent link">&para;</a></h2>
-<p>Keep original configurations, structures, records, job metadata, analysis files and any needed scratch directories. In particular, keep <code>OUT/</code> for possible restarts and <code>density.filplot</code> for charge analysis. Do not remove scratch or claims while jobs may still be active. A <a href="../database/">viewer snapshot</a> is sufficient for browsing only.</p>
-<p>For code that consumes the JSON directly, consult the <a href="https://github.com/vitofod/XInterface/blob/97530676d1a51cf08f7618a2bad09555f87aa6f8/docs/store.md">record schema</a> and <a href="https://github.com/vitofod/XInterface/blob/97530676d1a51cf08f7618a2bad09555f87aa6f8/docs/database.md#what-it-holds">ASE row fields</a>.</p>
+<h2 id="replacing-the-calculations">Replacing the calculations<a class="headerlink" href="#replacing-the-calculations" title="Permanent link">&para;</a></h2>
+<p>When the modification affects calculations that already exist, XInterface does not overwrite them. The step stops and lists the differences. To perform the calculations with the new parameters, use the option <code>--replace</code>:</p>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>stop<span class="w"> </span>--wait<span class="w"> </span><span class="m">60</span>
+xinterface<span class="w"> </span>prepare<span class="w"> </span>pes<span class="w"> </span>--replace
+xinterface<span class="w"> </span>start
+</code></pre></div>
+<p>The previous calculations are moved to the directory <code>replaced/</code>. If several steps are affected, replace them in the order of the workflow, each one after the steps on which it depends are completed.</p>
+<p>To compare different parameters, for example in a convergence test, it is preferable to create a separate run for each set.</p>
+<h2 id="copying-a-run">Copying a run<a class="headerlink" href="#copying-a-run" title="Permanent link">&para;</a></h2>
+<p>For the visualization of the results, it is sufficient to copy the directory <a href="../database/"><code>database/</code></a>. To copy all the files except the temporary files of <code>pw.x</code>:</p>
+<div class="highlight"><pre><span></span><code>rsync<span class="w"> </span>-a<span class="w"> </span>--exclude<span class="w"> </span>OUT/<span class="w"> </span>--exclude<span class="w"> </span>density.filplot<span class="w"> </span>&lt;user&gt;@&lt;cluster&gt;:&lt;path&gt;/run/Ni_Ni/<span class="w"> </span>Ni_Ni/
+</code></pre></div>
+<h2 id="reducing-the-disk-usage">Reducing the disk usage<a class="headerlink" href="#reducing-the-disk-usage" title="Permanent link">&para;</a></h2>
+<p>Most of the space is occupied by the temporary files of the calculations. The following files can be deleted, always after the calculations concerned are completed.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Can be deleted</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OUT/</code></td>
+<td>when the calculation is completed</td>
+</tr>
+<tr>
+<td><code>output.pwo</code>, <code>output.ppo</code>, <code>trajectory.extxyz</code>, <code>attempts/</code></td>
+<td>when the calculation is completed and the database is updated</td>
+</tr>
+<tr>
+<td><code>density.filplot</code></td>
+<td>when the whole run is finished</td>
+</tr>
+<tr>
+<td><code>record.json</code>, <code>structure_in.extxyz</code>, <code>input.pwi</code>, <code>system.json</code></td>
+<td>never, if the run is to be continued</td>
+</tr>
+</tbody>
+</table>
 
 
 
@@ -1291,6 +1101,10 @@
     
     
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
       
     
   </body>

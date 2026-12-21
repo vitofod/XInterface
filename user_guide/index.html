@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Atomistic workflows for solid interfaces with Quantum ESPRESSO and MACE.">
+        <meta name="description" content="Workflows for the study of solid interfaces with Quantum ESPRESSO and MACE.">
       
       
       
@@ -338,65 +338,6 @@
   
   
   
-    
-    
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-    
-    
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
-        
-          
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Configuration files
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Configuration files
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
     <li class="md-nav__item">
       <a href="../configuration/" class="md-nav__link">
         
@@ -405,7 +346,7 @@
   <span class="md-ellipsis">
     
   
-    Configuration files
+    Configuration file
   
 
     
@@ -414,126 +355,6 @@
   
 
       </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../structures/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Slabs and constraints
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../qe/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Quantum ESPRESSO and k-points
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../mlip_torchsim/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MACE with TorchSim
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../execution/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Cluster and jobscripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
     </li>
   
 
@@ -575,10 +396,6 @@
   
     
     
-      
-        
-      
-        
       
         
       
@@ -697,10 +514,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#inspect-the-plan" class="md-nav__link">
+  <a href="#organisation-of-the-runs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Inspect the plan
+        Organisation of the runs
       
     </span>
   </a>
@@ -708,10 +525,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#run-automatically" class="md-nav__link">
+  <a href="#preparation-of-the-input" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Run automatically
+        Preparation of the input
       
     </span>
   </a>
@@ -719,10 +536,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#run-a-step-manually" class="md-nav__link">
+  <a href="#matching-the-slabs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Run a step manually
+        Matching the slabs
       
     </span>
   </a>
@@ -730,10 +547,99 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#pause-or-inspect" class="md-nav__link">
+  <a href="#running-the-complete-workflow" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Pause or inspect
+        Running the complete workflow
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Running the complete workflow">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#stop-and-resume" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stop and resume
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#parallel-execution-of-the-calculations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parallel execution of the calculations
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Parallel execution of the calculations">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#quantum-espresso" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quantum ESPRESSO
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MACE
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#running-one-step-at-a-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Running one step at a time
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#monitoring-a-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Monitoring a run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results
       
     </span>
   </a>
@@ -861,62 +767,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../qe_results/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Energies and units
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../qe_charge/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Charge displacement
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -926,59 +776,6 @@
     
       
       
-  
-  
-  
-  
-    
-    
-      
-        
-      
-        
-      
-    
-    
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
-        
-          
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    How to
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    How to
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
   
   
   
@@ -1003,42 +800,6 @@
     </li>
   
 
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../run_report/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Audit a run
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
     
       
       
@@ -1054,7 +815,7 @@
   <span class="md-ellipsis">
     
   
-    Complete tutorial
+    Tutorial
   
 
     
@@ -1094,10 +855,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#inspect-the-plan" class="md-nav__link">
+  <a href="#organisation-of-the-runs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Inspect the plan
+        Organisation of the runs
       
     </span>
   </a>
@@ -1105,10 +866,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#run-automatically" class="md-nav__link">
+  <a href="#preparation-of-the-input" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Run automatically
+        Preparation of the input
       
     </span>
   </a>
@@ -1116,10 +877,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#run-a-step-manually" class="md-nav__link">
+  <a href="#matching-the-slabs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Run a step manually
+        Matching the slabs
       
     </span>
   </a>
@@ -1127,10 +888,99 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#pause-or-inspect" class="md-nav__link">
+  <a href="#running-the-complete-workflow" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Pause or inspect
+        Running the complete workflow
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Running the complete workflow">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#stop-and-resume" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stop and resume
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#parallel-execution-of-the-calculations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parallel execution of the calculations
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Parallel execution of the calculations">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#quantum-espresso" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quantum ESPRESSO
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MACE
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#running-one-step-at-a-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Running one step at a time
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#monitoring-a-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Monitoring a run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results
       
     </span>
   </a>
@@ -1155,32 +1005,185 @@
 
 
 <h1 id="using-xinterface">Using XInterface<a class="headerlink" href="#using-xinterface" title="Permanent link">&para;</a></h1>
-<p>Run commands inside the directory containing <code>config.yaml</code> or pass <code>-r DIR</code> to a run command. One directory holds one system. Start a fresh directory for a different pair of slabs or engine.</p>
-<h2 id="inspect-the-plan">Inspect the plan<a class="headerlink" href="#inspect-the-plan" title="Permanent link">&para;</a></h2>
-<p>From the <a href="../download/">alpha checkout</a>, copy the example to a new working directory on a shared filesystem. Choose an unused path.</p>
-<div class="highlight"><pre><span></span><code>mkdir<span class="w"> </span><span class="s2">"</span><span class="nv">$HOME</span><span class="s2">/ni-example"</span>
-cp<span class="w"> </span>examples/ni_ni/<span class="o">{</span>config.yaml,Ni_111_2x2.pwi<span class="o">}</span><span class="w"> </span><span class="s2">"</span><span class="nv">$HOME</span><span class="s2">/ni-example/"</span>
-<span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$HOME</span><span class="s2">/ni-example"</span>
-xinterface<span class="w"> </span>check
-xinterface<span class="w"> </span>start<span class="w"> </span>--dry-run
+<p>This page describes how to organise, execute and monitor a run. The options of every command are listed in <a href="../cli/">Command line</a>, and the quantities computed by each step are described in <a href="../interface/">Workflow steps</a>.</p>
+<h2 id="organisation-of-the-runs">Organisation of the runs<a class="headerlink" href="#organisation-of-the-runs" title="Permanent link">&para;</a></h2>
+<p>A run is a directory that contains the input files of one interface. It is convenient to collect the runs in a common directory, on the parallel file system of the cluster:</p>
+<div class="highlight"><pre><span></span><code>run/
+├── Ni_Ni/
+│   ├── config.yaml
+│   └── Ni_111_2x2.pwi
+└── Fe_Ni/
+    ├── config.yaml
+    ├── Fe110.pwo
+    └── Ni111.pwo
 </code></pre></div>
-<p>Check the selected steps, engine, slab data and scheduler resources. Replace the sample paths and placeholders in <a href="../configuration/"><code>config.yaml</code></a>. Check again. The dry run copies only the run folder and simulates its first pass. It requires a run without <code>jobs/</code>. A planned <code>running</code> result on this copy means no work has actually started.</p>
-<h2 id="run-automatically">Run automatically<a class="headerlink" href="#run-automatically" title="Permanent link">&para;</a></h2>
-<p>On the cluster login node, with the environment active and a validated configuration, submit the selected <a href="../interface/">workflow steps</a>.</p>
+<div class="highlight"><pre><span></span><code>mkdir<span class="w"> </span>-p<span class="w"> </span>run/Ni_Ni
+<span class="nb">cd</span><span class="w"> </span>run/Ni_Ni
+</code></pre></div>
+<p>Each run needs the following files.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Quantum ESPRESSO</th>
+<th>MACE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Structures of the two slabs</td>
+<td>in the directory of the run</td>
+<td>in the directory of the run</td>
+</tr>
+<tr>
+<td><a href="../configuration/"><code>config.yaml</code></a></td>
+<td>in the directory of the run</td>
+<td>in the directory of the run</td>
+</tr>
+<tr>
+<td>Pseudopotentials (UPF)</td>
+<td>in the directory given by <code>pseudo_dir</code></td>
+<td>not needed</td>
+</tr>
+<tr>
+<td>Model</td>
+<td>not needed</td>
+<td>at the path given by <code>mlip.path</code></td>
+</tr>
+</tbody>
+</table>
+<p>The pseudopotentials and the models can be shared by all the runs, and need not be copied into each of them. If the two slabs are identical, one structure file is sufficient.</p>
+<p>All the commands act on the current directory. The option <code>-r</code> selects another one: <code>xinterface status -r run/Fe_Ni</code>.</p>
+<h2 id="preparation-of-the-input">Preparation of the input<a class="headerlink" href="#preparation-of-the-input" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Slabs.</strong> Prepare the two slabs and relax them with the same parameters as the run: XInterface uses the structures as they are. The programs <a href="https://github.com/Luca-con-la-elle/XBulk">XBulk</a> and <a href="https://github.com/Luca-con-la-elle/XSurf">XSurf</a> can be used for the bulk and for the surfaces. The accepted formats are listed in <a href="../configuration/#file"><code>file</code></a>.</li>
+<li><strong>Configuration.</strong> Copy a configuration file from the <a href="https://github.com/vitofod/XInterface/tree/main/examples"><code>examples</code></a> directory of the source code and adapt it. The keys are described in <a href="../configuration/">Configuration file</a>.</li>
+<li><strong>Validation.</strong> Check the file until no errors or placeholders are reported:</li>
+</ol>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>check
+</code></pre></div>
+<p><code>check</code> does not verify the values that depend on the cluster. In particular, the number of processes in <code>run_command</code> must agree with the resources requested in the jobscript.</p>
+<h2 id="matching-the-slabs">Matching the slabs<a class="headerlink" href="#matching-the-slabs" title="Permanent link">&para;</a></h2>
+<p>The matching determines the size of the interface and the number of calculations, and therefore the cost of the run. It should be examined before any calculation is started. Set</p>
+<div class="highlight"><pre><span></span><code><span class="nt">interface</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">steps</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">match</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<p>and start the workflow, which submits one short job:</p>
 <div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>start
-xinterface<span class="w"> </span>status<span class="w"> </span>--calcs
 </code></pre></div>
-<p><code>start</code> returns after launching a background process. It submits ready jobs, polls the scheduler and analyses completed calculations. The order of <code>interface.steps</code> breaks ties between ready steps. Prerequisites must be selected or already current.</p>
-<p><code>status</code> displays the most recently saved state. Check your scheduler separately for live job information. Follow <code>orchestrator.log</code> for the latest decisions. Use <a href="../tutorial/">the complete tutorial</a> for a staged run with a geometry checkpoint.</p>
-<h2 id="run-a-step-manually">Run a step manually<a class="headerlink" href="#run-a-step-manually" title="Permanent link">&para;</a></h2>
-<p>When the orchestrator is stopped and <code>match</code> is complete, the following commands separate input preparation, submission and analysis.</p>
+<p>The matching can also be executed directly on the current machine, for example a personal computer or an interactive session:</p>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>analyse<span class="w"> </span>match
+</code></pre></div>
+<p>The result is summarised in <code>systems/&lt;system&gt;/match/match.output</code>. Verify the strain of the two slabs, the number of atoms and the number of calculations, as explained in <a href="../interface/#match">Interface matching</a>. If the interface is not satisfactory, modify <a href="../configuration/#interfaceinter_params"><code>interface.inter_params</code></a> and repeat the matching.</p>
+<h2 id="running-the-complete-workflow">Running the complete workflow<a class="headerlink" href="#running-the-complete-workflow" title="Permanent link">&para;</a></h2>
+<p>List the required steps in the configuration file:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">interface</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">steps</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">match</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">pes</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">pes_scf</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">plotpes</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">plotpes_scf</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">shear</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">adhesion</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">ppes</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">charge</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<p>and start the workflow from the login node of the cluster:</p>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>start
+</code></pre></div>
+<p>The command starts a process in the background and returns immediately. From this point the workflow is automatic: XInterface prepares the calculations, submits the jobs, waits for their completion, repeats the calculations that were interrupted or did not converge, analyses the results and proceeds to the following steps, until all the results are available. The connection to the cluster can be closed. The steps that are already completed, such as the matching, are not repeated.</p>
+<p>Crashes, calculations that do not converge and calculations that exceed the walltime are handled without any action of the user. If the attempts of XInterface have no effect, or if the cause can be removed only by the user, for example an error in the input or insufficient memory, the calculation is reported by <code>xinterface status</code> and the user is asked to intervene. The rules are described in <a href="../qe_status/">Convergence and failures</a>.</p>
+<p>The first jobs appear in the queue after a few minutes. The option <code>--dry-run</code> shows the jobs that would be submitted first, without submitting them. It is available before the first job of the run.</p>
+<h3 id="stop-and-resume">Stop and resume<a class="headerlink" href="#stop-and-resume" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>stop
+xinterface<span class="w"> </span>start
+</code></pre></div>
+<p><code>stop</code> ends the background process, while the jobs already submitted continue. <code>start</code> recovers them and proceeds from the point reached. The configuration file can be modified between the two commands.</p>
+<h2 id="parallel-execution-of-the-calculations">Parallel execution of the calculations<a class="headerlink" href="#parallel-execution-of-the-calculations" title="Permanent link">&para;</a></h2>
+<p>A step such as the PES consists of several independent calculations. XInterface distributes them in a different way with the two engines.</p>
+<h3 id="quantum-espresso">Quantum ESPRESSO<a class="headerlink" href="#quantum-espresso" title="Permanent link">&para;</a></h3>
+<p>The calculations of a step are divided into groups, according to the configuration file. Each group is one job, and the groups run in parallel, so that several calculations are performed at the same time and the duration of the step is reduced. The calculations of the same group run one after the other. The number of groups is given by <code>groups</code>, for all the steps or for each of them:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">cluster</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">groups</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">  </span><span class="nt">steps</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">pes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">walltime</span><span class="p">:</span><span class="w"> </span><span class="nv">12</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">,</span><span class="nt"> groups</span><span class="p">:</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">ppes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">walltime</span><span class="p">:</span><span class="w"> </span><span class="nv">04</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">:</span><span class="nv">00</span><span class="p p-Indicator">,</span><span class="nt"> groups</span><span class="p">:</span><span class="w"> </span><span class="nv">8</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p>With these values the step <code>pes</code> runs four calculations at the same time, and <code>ppes</code> eight. Choose the number of groups according to the number of calculations and to the nodes available. The number of calculations of the PES is reported in <code>match.output</code>. The choice is discussed in <a href="../configuration/#distribution-of-the-calculations">Distribution of the calculations</a>.</p>
+<h3 id="mace">MACE<a class="headerlink" href="#mace" title="Permanent link">&para;</a></h3>
+<p>The calculations with MACE are performed through <a href="https://torchsim.github.io/torch-sim/">TorchSim</a>, which evaluates many structures at the same time on a single GPU. All the calculations of a step run together in one job:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">cluster</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">groups</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+</code></pre></div>
+<p>It is not advisable to perform the calculations with MACE one at a time, for example by setting <code>max_active: 1</code> in <a href="../configuration/#clusterengines"><code>cluster.engines</code></a>. A single structure uses only a small part of the capacity of the GPU, and the step would take considerably longer. If the memory of the GPU is not sufficient for all the structures, the batch is divided automatically.</p>
+<h2 id="running-one-step-at-a-time">Running one step at a time<a class="headerlink" href="#running-one-step-at-a-time" title="Permanent link">&para;</a></h2>
+<p>The steps can also be executed manually. The steps <code>pes</code>, <code>pes_scf</code>, <code>adhesion</code>, <code>ppes</code> and <code>charge</code> perform calculations and consist of three phases:</p>
 <div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>prepare<span class="w"> </span>pes
 xinterface<span class="w"> </span>submit<span class="w"> </span>pes
+xinterface<span class="w"> </span>analyse<span class="w"> </span>pes
 </code></pre></div>
-<p>Inspect the files before submission. Run <code>xinterface submit pes</code> again on the cluster to reconcile job status. This <strong>can submit retries</strong>. Once all required results are complete, run <code>xinterface analyse pes</code>. For analysis-only steps use <code>submit</code> directly or <code>analyse</code> in an appropriate compute allocation.</p>
-<h2 id="pause-or-inspect">Pause or inspect<a class="headerlink" href="#pause-or-inspect" title="Permanent link">&para;</a></h2>
-<p><code>xinterface stop --wait 60</code> requests a stop at the end of the current pass. <strong>Submitted jobs continue.</strong> Confirm the orchestrator has stopped and the lock is free before changing settings. Use <code>xinterface start</code> to resume. Never run two writers against the same directory.</p>
-<p>You can <a href="../database/">view the ASE database</a> while work continues. If the run stalls, use the <a href="../how-to/#recover-a-run">recovery guide</a> and the <a href="../cli/">command reference</a>.</p>
+<ol>
+<li><code>prepare</code> writes the inputs of the calculations in <code>systems/&lt;system&gt;/pes/</code>. No job is submitted, and the inputs can be inspected.</li>
+<li><code>submit</code> submits the jobs. Execute it again when the jobs are finished: it updates the state of the calculations and submits those that must be repeated.</li>
+<li><code>analyse</code> processes the results when all the calculations are completed.</li>
+</ol>
+<p>The steps <code>match</code>, <code>plotpes</code>, <code>plotpes_scf</code> and <code>shear</code> only process data. They are executed in a job with <code>submit</code>, or directly with <code>analyse</code>:</p>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>submit<span class="w"> </span>plotpes
+</code></pre></div>
+<p>or</p>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>analyse<span class="w"> </span>plotpes
+</code></pre></div>
+<p><code>analyse</code> runs on the current machine: for large interfaces use a compute node, since the interpolation of the PES and the shear strength require a considerable amount of memory and time. After <code>submit</code>, execute the same command again when the job is finished, in order to register its result.</p>
+<p>The steps must be executed in the order of their dependencies:</p>
+<pre class="mermaid"><code>flowchart LR
+    match --&gt; pes --&gt; plotpes --&gt; shear
+    match --&gt; pes_scf --&gt; plotpes_scf
+    pes --&gt; adhesion
+    pes_scf -.-&gt; adhesion
+    adhesion --&gt; ppes
+    adhesion --&gt; charge</code></pre>
+<p><code>adhesion</code> depends on the PES selected in <a href="../configuration/#interfaceadhesion"><code>interface.adhesion</code></a>, which by default is <code>pes</code>.</p>
+<p>The manual commands and the background process cannot be used at the same time. If the workflow was started with <code>start</code>, stop it first.</p>
+<h2 id="monitoring-a-run">Monitoring a run<a class="headerlink" href="#monitoring-a-run" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>status
+</code></pre></div>
+<p>lists the steps with their state, the calculations that require an intervention and the jobs. With the option <code>--calcs</code> it also lists every calculation.</p>
+<div class="highlight"><pre><span></span><code>Steps (state saved &lt;time&gt;)
+  match       completed  &lt;time&gt;
+  pes         running    &lt;time&gt;  calculations: 3 completed, 1 running
+  plotpes     waiting    &lt;time&gt;  waits for pes
+  shear       waiting    &lt;time&gt;  waits for plotpes, pes
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>State of a step</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>waiting</code></td>
+<td>The steps on which it depends are not completed</td>
+</tr>
+<tr>
+<td><code>running</code></td>
+<td>Its jobs are in the queue or running</td>
+</tr>
+<tr>
+<td><code>completed</code></td>
+<td>Its results are available</td>
+</tr>
+<tr>
+<td><code>blocked</code></td>
+<td>A previous step must be completed or repeated</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>An intervention is required. The reason is reported</td>
+</tr>
+</tbody>
+</table>
+<p>The information refers to the last check of the scheduler, which is performed every <a href="../configuration/#polling_interval"><code>polling_interval</code></a> seconds. The log of the workflow is written in <code>orchestrator.log</code>:</p>
+<div class="highlight"><pre><span></span><code>tail<span class="w"> </span>-f<span class="w"> </span>orchestrator.log
+</code></pre></div>
+<p>If a calculation requires an intervention, see <a href="../qe_status/">Convergence and failures</a>.</p>
+<h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
+<p>The results of each step are written in <code>systems/&lt;system&gt;/&lt;step&gt;/</code>, as text files and figures. They are described in <a href="../interface/">Workflow steps</a>. The same results can be explored in the browser, on the cluster or on a personal computer, with the <a href="../database/">local database</a>:</p>
+<div class="highlight"><pre><span></span><code>xinterface<span class="w"> </span>view
+</code></pre></div>
 
 
 
@@ -1280,6 +1283,10 @@ xinterface<span class="w"> </span>submit<span class="w"> </span>pes
     
     
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
       
     
   </body>
