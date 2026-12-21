@@ -17,6 +17,7 @@
           {% for title, value, unit, note in project.results() %}
           <div>{{ title }}: <b>{{ m.number(value) }}</b> {{ unit }} <small>{{ note }}</small></div>
           {% else %}–{% endfor %}
+          {{ m.warnings(project.warnings()) }}
         </td>
         <td>{{ steps.values()|selectattr('status', 'equalto', 'completed')|list|length }} of {{ steps|length }}</td>
       </tr>

@@ -38,7 +38,8 @@ from matplotlib.colors import to_hex
 from xinterface.execution.layout import SYSTEMS_DIR
 
 from . import plots
-from .build import DATABASE_DIR, KEYS, SURFACES, DatabaseError
+from .build import DATABASE_DIR, KEYS, DatabaseError
+from .current import SURFACES
 
 # Columns of the table of the rows, until the user adds others.
 DEFAULT_COLUMNS = ('id', 'calc_id', 'status', 'formula', 'energy', 'delta_e', 'adhesion_energy',
@@ -162,6 +163,11 @@ class Interface(DatabaseProject):
         return sorted(found.values(), key=lambda point: [
             point[surface].get('delta_e', np.inf) if point[surface] else np.inf
             for surface in SURFACES])
+
+    def warnings(self, step=None):
+        """Results of the run, or of a step, that are not shown, each with the reason."""
+        return [warning['text'] for warning in self.info.get('warnings', ())
+                if step in (None, warning['step'])]
 
     def texts(self, step):
         """Names of the text files of the analysis of a step."""

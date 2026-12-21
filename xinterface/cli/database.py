@@ -12,8 +12,9 @@ class CLICommand(CLICommandBase):
 The database <run>/database/<interface>.json holds the structures, the
 energies, the data of every calculation and the results of the analyses: the
 folder "database" alone, copied to another machine, is all that "xinterface
-view" needs. The orchestrator updates it at every pass; this command does it
-for a run whose steps are run by hand, or for one made before the databases.
+view" needs. The orchestrator updates it at every pass, so this command is for a
+run made before the databases or changed by hand; while the orchestrator, or
+another command that changes the run, is at work, it is refused.
 
 It is a JSON database of ASE: "ase db FILE" reads it too. Once it is written,
 the outputs of the calculations that are over are no longer needed by it.

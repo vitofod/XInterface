@@ -9,6 +9,7 @@
   <section class="xi-step">
     <h2>{{ step }} {{ m.badge(state.status) }}</h2>
     <p class="xi-note">{{ [state.reason, 'updated ' ~ m.time(state.updated) if state.updated]|select|join('; ') }}</p>
+    {{ m.warnings(project.warnings(step)) }}
     {% if state.calcs %}
     <div class="table-responsive">
     <table class="table table-hover xi-table">

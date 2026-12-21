@@ -21,7 +21,9 @@ outputs of the engine, which can then be deleted:
   (``ionic_steps``);
 - in ``metadata['xinterface']``: the document of the system without the
   structures, the provenance of its entries, the state of the steps, the text
-  files of the analyses and the configuration of the run.
+  files of the analyses and the configuration of the run. Results that are no
+  longer those of the calculations of the run (``current``) are left out, and
+  ``warnings`` says why.
 
 Update
 ------
@@ -44,6 +46,7 @@ import datetime
 import io
 import json
 import logging
+import re
 from functools import partial
 from pathlib import Path
 
@@ -55,7 +58,8 @@ from ase.db.core import check
 from pymatgen.core.structure import Structure
 
 import xinterface
-from xinterface.core.store import Record, content_digest, file_digest, read_json, write_text
+from xinterface.core.store import (Record, content_digest, file_digest, read_json, reuse_problem,
+                                   write_text)
 from xinterface.core.store.record import RECORD_FILE, split_calc_id
 from xinterface.core.store.system import SYSTEM_FILE
 from xinterface.core.structures.convert import to_atoms
@@ -63,24 +67,25 @@ from xinterface.core.structures.readers import read_structure
 from xinterface.engines.mlip.ase_run import LOG_FILE
 from xinterface.execution.layout import (STRUCTURE_IN_FILE, SYSTEMS_DIR, TRAJECTORY_FILE,
                                          system_dir)
+from xinterface.execution.lock import RunLock
 from xinterface.vendored.physics.base.units import Converter
-from xinterface.workflows.interface.outputs import SLAB_PROPERTY
+from xinterface.workflows.interface.outputs import SLAB_PROPERTY, find_stamp, stamp_of
+
+from .current import SURFACES, analysis_of, lowest_energies, superseded
 
 logger = logging.getLogger(__name__)
 
 DATABASE_DIR = 'database'
 # Version of the content of the rows and of the metadata: rows of another version are made again.
-FORMAT = 1
+FORMAT = 2
 STATE_FILE = 'orchestrator.json'
 # Configuration of a run; the runs made before the YAML file have a TOML one.
 CONFIG_FILES = ('config.yaml', 'config.toml')
 # Structures of the step match (structure.init of the document) and what their cell holds.
 PARTS = {'bot_slab': 'bottom slab', 'top_slab': 'top slab', 'interface': 'interface'}
 TAGS = {'bot_slab': 1, 'top_slab': 2}
-# Steps whose calculations differ only in the position of the top slab, so that their energies
-# compare.
-SURFACES = ('pes', 'pes_scf')
-COMPARED = SURFACES + ('ppes',)
+# kpoints: auto in the text of a configuration.
+AUTO = re.compile(r'^kpoints:\s*[\'"]?auto\b', re.MULTILINE)
 # Decimals of the positions of the ionic steps, in angstrom.
 DECIMALS = 5
 
@@ -99,7 +104,8 @@ KEYS = {
     'shift_x': ('shift x', 'Shift of the top slab along x', 'Å'),
     'shift_y': ('shift y', 'Shift of the top slab along y', 'Å'),
     'shift_z': ('shift z', 'Shift of the top slab along z', 'Å'),
-    'delta_e': ('ΔE', 'Energy above the lowest one of the step, per area of the cell', 'J/m²'),
+    'delta_e': ('ΔE', 'Energy above the lowest one of the step (in ppes, of the site), per area of '
+                      'the cell', 'J/m²'),
     'adhesion_energy': ('adhesion', 'Adhesion energy', 'J/m²'),
     'distance': ('distance', 'Distance between the slabs along z', 'Å'),
     'total_magnetization': ('mag. tot.', 'Total magnetization of the cell', 'µB'),
@@ -118,7 +124,10 @@ def database_path(run_dir, system):
 
 
 def write_databases(run_dir):
-    """Write or update the database of every interface of a run.
+    """Write or update the database of every interface of a run, held in the meantime.
+
+    What another command changed after the run was read would be lost, or a
+    database written by it replaced with an older one.
 
     Parameters
     ----------
@@ -135,12 +144,15 @@ def write_databases(run_dir):
     ------
     DatabaseError
         If the run has no interface with a document.
+    xinterface.execution.lock.RunLockError
+        If another command, or the orchestrator, holds the run.
     """
     found = sorted((Path(run_dir) / SYSTEMS_DIR).glob(f'*/{SYSTEM_FILE}'))
     if not found:
         raise DatabaseError(f'{run_dir}: no interface made yet (no {SYSTEMS_DIR}/<interface>/'
                             f'{SYSTEM_FILE}): the step match writes it')
-    return [write_database(run_dir, path.parent.name) for path in found]
+    with RunLock(run_dir, 'xinterface database'):
+        return [write_database(run_dir, path.parent.name) for path in found]
 
 
 def write_database(run_dir, system):
@@ -165,7 +177,7 @@ def write_database(run_dir, system):
     sdir, path = system_dir(run_dir, system), database_path(run_dir, system)
     content = read_json(sdir / SYSTEM_FILE)
     document, provenance = content['document'], content['provenance']
-    steps = _steps(run_dir, system)
+    steps, config = _steps(run_dir, system), _configuration(run_dir)
     old_rows, old_info, next_id = _read(path)
 
     found = {f'match/{name}': (content_digest(structure), partial(_match_row, system, name,
@@ -182,7 +194,15 @@ def write_database(run_dir, system):
         rows[calc_id] = old if kept else make(digest)
     listed = [c for step in steps.values() for c in step['calculations'] or ()]
     rows |= {c: old_rows[c][1] for c in listed if c in old_rows and c not in rows}
-    _compare(rows, document, provenance)
+
+    reasons, outdated = superseded(document, provenance, rows, steps,
+                                   bool(config and AUTO.search(config['text'])))
+    old = [item for item in provenance if analysis_of(item) in reasons]
+    provenance = [item for item in provenance if item not in old]
+    document = _without(document, [item['path'] for item in old])
+    lowest, refused = lowest_energies(rows, steps, provenance, outdated)
+    _compare(rows, document, provenance, lowest)
+    outputs, others = _outputs(sdir, provenance)
 
     order = {calc_id: n for n, calc_id in enumerate([f'match/{name}' for name in PARTS] + listed)}
     numbered = {}
@@ -195,8 +215,8 @@ def write_database(run_dir, system):
         numbered[number] = rows[calc_id]
     info = {'format': FORMAT, 'version': xinterface.__version__, 'system': system,
             'run': Path(run_dir).resolve().name, 'document': _without_structures(document),
-            'provenance': provenance, 'steps': steps, 'outputs': _outputs(sdir),
-            'config': _configuration(run_dir)}
+            'provenance': provenance, 'steps': steps, 'outputs': outputs, 'config': config,
+            'warnings': _warnings(reasons, refused, others)}
     if (numbered, info) != ({n: row for n, row in old_rows.values()},
                             {k: v for k, v in old_info.items() if k != 'written'}):
         now = datetime.datetime.now().astimezone().isoformat(timespec='seconds')
@@ -283,7 +303,9 @@ def _calculation_row(folder, digest):
     if content['results']:
         content['results'] = content['results'] | {'input': None, 'output': kept}
     files = dict.fromkeys((*record.files.values(), LOG_FILE))
-    data = {'digest': digest, 'record': content,
+    # Of the results, content keeps a part: what tells whether an analysis read them is kept too.
+    data = {'digest': digest, 'record': content, 'results_digest': record.results_digest,
+            'problem': reuse_problem(record, record.fingerprint),
             'files': {name: (folder / name).read_text(encoding='utf-8') for name in files
                       if name != STRUCTURE_IN_FILE and (folder / name).is_file()},
             'initial_positions': np.array(initial.cart_coords), 'ionic_steps': steps}
@@ -321,22 +343,21 @@ def _ionic_steps(folder, record):
     return steps, frame.calc.results.get('magmoms') if frame.calc else None
 
 
-def _compare(rows, document, provenance):
-    """Key-value pairs that depend on the document or on the other rows, written in ``rows``."""
-    lowest = {}
-    for row in rows.values():
-        step, energy = row['key_value_pairs']['step'], row.get('energy')
-        if step in COMPARED and energy is not None:
-            lowest[step] = min(energy, lowest.get(step, energy))
+def _compare(rows, document, provenance, lowest):
+    """Key-value pairs that depend on the document or on the other rows, written in ``rows``.
+
+    ``lowest``: for the rows whose energy compares, the lowest of their group
+    (``current.lowest_energies``).
+    """
     shifts = (document.get('highsym') or {}).get('inter_unique') or {}
     for calc_id, row in rows.items():
         step, label = split_calc_id(calc_id)
         found = dict.fromkeys(('shift_x', 'shift_y', 'shift_z', 'delta_e', 'adhesion_energy',
                                'starts_from'))
-        if step in lowest and row.get('energy') is not None:
+        if calc_id in lowest:
             a, b, _ = np.array(row['cell']['array']['__ndarray__'][2]).reshape(3, 3)
             area = np.linalg.norm(np.cross(a, b))
-            found['delta_e'] = Converter.eV_to_Jm2(row['energy'] - lowest[step], area * 1e-20)
+            found['delta_e'] = Converter.eV_to_Jm2(row['energy'] - lowest[calc_id], area * 1e-20)
         if step in SURFACES:
             found['starts_from'] = 'match/interface'
             if label in shifts:
@@ -400,16 +421,66 @@ def _without_structures(value):
             if not (isinstance(item, dict) and '@class' in item)}
 
 
+def _without(document, paths):
+    """A document without some entries, and without what is left empty by them."""
+    def visit(value, below):
+        if () in below:
+            return None
+        if not below or not isinstance(value, dict):
+            return value
+        kept = {key: visit(item, {path[1:] for path in below if path[0] == key})
+                for key, item in value.items()}
+        return {key: item for key, item in kept.items() if item is not None} or None
+    return visit(document, {tuple(path) for path in paths}) or {}
+
+
+def _named(analysis):
+    """An analysis in words: its step, with the type of the adhesion and the site if any."""
+    step, *details = analysis
+    told = ', '.join(filter(None, details))
+    return f'{step} ({told})' if told else step
+
+
+def _warnings(reasons, refused, others):
+    """What the database leaves out, each with its step and the reason.
+
+    ``reasons`` as in ``current.superseded``, ``refused`` as in
+    ``current.lowest_energies``, ``others`` as in ``_outputs``.
+    """
+    found = [(analysis[0], f'{_named(analysis)}: results not shown: {reason}')
+             for analysis, reason in reasons.items()]
+    found += [(step, f'{step}: ΔE not shown: {reason}') for step, reason in refused.items()]
+    steps = {analysis[0] for analysis in reasons}
+    for name in others:
+        step = name.split('/')[0]
+        if step not in steps:  # else its results are not shown either
+            found.append((step, f'{name}: not shown: it is not the file of the results saved; '
+                                f'"xinterface analyse {step}" writes it again'))
+    return [{'step': step, 'text': text} for step, text in found]
+
+
 def _steps(run_dir, system):
     """State of the steps of a system as the orchestrator saved it, by name; empty without one."""
     path = Path(run_dir) / STATE_FILE
     return read_json(path)['systems'].get(system, {}) if path.is_file() else {}
 
 
-def _outputs(sdir):
-    """Text files written by the analyses of the steps: ``<step>/<name>.output`` -> text."""
-    return {file.relative_to(sdir).as_posix(): file.read_text(encoding='utf-8')
-            for file in sorted(sdir.glob('*/*.output'))}
+def _outputs(sdir, provenance):
+    """Text files written by the analyses, ``<step>/<name>.output`` -> text, and the other ones.
+
+    The first are those of the results in ``provenance``, whose stamp they carry; of the
+    others, the names.
+    """
+    stamps = {(item['step'], stamp_of(item['fingerprint'], item['results']))
+              for item in provenance}
+    outputs, others = {}, []
+    for file in sorted(sdir.glob('*/*.output')):
+        name, text = file.relative_to(sdir).as_posix(), file.read_text(encoding='utf-8')
+        if (file.parent.name, find_stamp(text.encode())) in stamps:
+            outputs[name] = text
+        else:
+            others.append(name)
+    return outputs, others
 
 
 def _configuration(run_dir):

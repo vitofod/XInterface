@@ -65,11 +65,12 @@ def analysis_stamp(provenance):
         entries read or results give another stamp. None without a
         provenance.
     """
-    if provenance is None:
-        return None
-    digest = content_digest({'fingerprint': provenance.fingerprint,
-                             'results': provenance.results})
-    return f'xinterface analysis {digest}'
+    return None if provenance is None else stamp_of(provenance.fingerprint, provenance.results)
+
+
+def stamp_of(fingerprint, results):
+    """``analysis_stamp`` from the fingerprint and the results of a provenance."""
+    return f'xinterface analysis {content_digest({"fingerprint": fingerprint, "results": results})}'
 
 
 def file_stamp(path):
@@ -79,6 +80,11 @@ def file_stamp(path):
         if len(data) == 2 * STAMP_BYTES:
             file.seek(-STAMP_BYTES, os.SEEK_END)
             data = data[:STAMP_BYTES] + b'\n' + file.read()
+    return find_stamp(data)
+
+
+def find_stamp(data):
+    """The stamp in the content of a file, as bytes, or None."""
     found = STAMP.search(data)
     return f'xinterface analysis {found.group(1).decode("ascii")}' if found else None
 

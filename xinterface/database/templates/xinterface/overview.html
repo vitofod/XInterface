@@ -8,6 +8,7 @@
   <h1>{{ project.title }}</h1>
   <p class="xi-note">Run {{ project.info.run }}, database written {{ m.time(project.info.written) }} by xinterface {{ project.info.version }}.</p>
   <p>{% for step, state in steps.items() %}<span class="me-3 text-nowrap">{{ step }} {{ m.badge(state.status) }}</span> {% endfor %}</p>
+  {{ m.warnings(project.warnings()) }}
 
   <div class="xi-tiles">
   {% for title, value, unit, note in project.results() %}

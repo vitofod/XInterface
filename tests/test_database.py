@@ -9,6 +9,7 @@ Flask: no browser, no network.
 """
 
 import contextlib
+import html
 import io
 import json
 import re
@@ -26,9 +27,11 @@ from chain_helpers import CUCU, SHIFTS, STEPS, posix_only
 from cli_helpers import fake_slurm  # noqa: F401 (fixture)
 from xinterface.cli.main import main
 from xinterface.cli.run import build_orchestrator
-from xinterface.core.store import Record, read_record, write_record
-from xinterface.database import build, plots, web
+from xinterface.core.store import (Record, content_digest, read_record, read_system,
+                                   write_record)
+from xinterface.database import build, current, plots, web
 from xinterface.execution import layout
+from xinterface.execution.lock import RunLock
 from xinterface.vendored.physics.tribology.pes import PES
 
 pytestmark = posix_only
@@ -232,8 +235,10 @@ def test_a_calculation_prepared_and_not_run_has_its_initial_structure(run):
 def test_a_run_without_interfaces(tmp_path, capsys):
     with pytest.raises(build.DatabaseError, match='no interface made yet'):
         build.write_databases(tmp_path)
-    assert main(['database', '-r', str(tmp_path)]) == 1
-    assert 'the step match writes it' in capsys.readouterr().err
+    for folder in (tmp_path, tmp_path / 'not_there'):
+        assert main(['database', '-r', str(folder)]) == 1
+        assert 'the step match writes it' in capsys.readouterr().err
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_an_error_of_the_database_does_not_stop_a_pass(run, fake_slurm, monkeypatch,  # noqa: F811
@@ -276,6 +281,214 @@ def test_the_rows_outlive_the_folders_of_their_calculations(run):
         shutil.rmtree(folder)
     build.write_database(run, CUCU)
     assert content(path) == before
+
+
+# --- results that are no longer those of the run --------------------------------------------
+
+def database(run_dir):
+    """The database of a run, written now: its metadata and its rows by ``calc_id``."""
+    db = connect(build.write_database(run_dir, CUCU))
+    return db.metadata['xinterface'], {row.calc_id: row for row in db.select()}
+
+
+def results(run_dir):
+    """What the pages show of a run written now: titles of the results, warnings, addresses."""
+    app = web.create_app([build.write_database(run_dir, CUCU)])
+    shown, client = app.config['interfaces'][CUCU], app.test_client()
+    text = page(client, f'/{CUCU}/overview').text
+    for name in ('chain', 'files'):
+        page(client, f'/{CUCU}/{name}')
+    figures = re.findall(r'data-figure="[^"]+/figure/([^"]+)"', text)
+    for figure in figures:
+        page(client, f'/{CUCU}/figure/{figure}')
+    assert all(html.escape(warning) in text for warning in shown.warnings())
+    return [title for title, *_ in shown.results()], shown.warnings(), figures
+
+
+def set_steps(run_dir, **calculations):
+    """Change the calculations of some steps in the state of the orchestrator."""
+    path = run_dir / 'orchestrator.json'
+    state = json.loads(path.read_text())
+    for step, planned in calculations.items():
+        state['systems'][CUCU][step]['calculations'] = planned
+    path.write_text(json.dumps(state))
+
+
+def change_record(run_dir, calc_id, energy=None, model=None):
+    """A calculation as another one of the same label: other energy, or other energy model."""
+    record = read_record(sdir(run_dir), calc_id)
+    values = dict(record.__dict__)
+    if energy is not None:
+        output = record.results['output'] | {'energy': record.results['output']['energy'] + energy}
+        values['results'] = record.results | {'output': output}
+    if model is not None:
+        values |= {'energy_model': record.energy_model | model, 'fingerprint': 'sha256:' + 64 * 'a'}
+    write_record(sdir(run_dir), Record(**values))
+
+
+def change_entry(run_dir, change):
+    path = sdir(run_dir) / 'system.json'
+    content = json.loads(path.read_text())
+    change(content['document'])
+    path.write_text(json.dumps(content))
+
+
+def test_every_result_of_a_finished_run_is_current(chain):
+    info, rows = database(chain.run_dir)
+    assert info['warnings'] == []
+    content = json.loads((sdir(chain.run_dir) / 'system.json').read_text())
+    assert info['provenance'] == content['provenance']
+    # Every entry that an analysis reads is checked, but those that go with its PES.
+    for item in content['provenance']:
+        read = current._read_by(item, content['document'])
+        assert set(item['inputs']) - set(read) <= {'values', 'cell'}, item['step']
+        for name, path in read.items():
+            assert content_digest(current.value_at(content['document'], path)) == \
+                item['inputs'][name], (item['step'], name)
+    assert {row.step for row in rows.values() if 'delta_e' in row} == {'pes', 'pes_scf', 'ppes'}
+
+
+def test_replaced_calculations_take_away_the_results_that_came_from_them(run, fake_slurm):  # noqa: F811
+    # As a user does, with other k-points: nothing is run yet.
+    config = run / 'config.yaml'
+    config.write_text(config.read_text().replace('kpoints: auto', 'kpoints: 6 6 1'))
+    assert main(['prepare', 'pes', '--replace', '-r', str(run)]) == 0
+    info, rows = database(run)
+    assert [warning['step'] for warning in info['warnings']] == [
+        'pes', 'plotpes', 'shear', 'adhesion', 'ppes', 'charge']
+    assert 'and 3 more: replaced by another calculation' in info['warnings'][0]['text']
+    assert 'computed from the results of pes, which are superseded' in info['warnings'][1]['text']
+    assert set(info['outputs']) == {'match/match.output'}
+    assert not {'pes', 'shearstr', 'adhesion', 'ppes', 'charge'} & set(info['document'])
+    # The static PES does not depend on them.
+    assert info['document']['pes_scf']['energy']['pes_jm2']
+    shown = {calc_id for calc_id, row in rows.items() if 'delta_e' in row or 'adhesion_energy' in row}
+    assert shown == {calc_id for calc_id in rows if calc_id.startswith('pes_scf/')}
+    titles, warnings, figures = results(run)
+    assert titles == [] and len(warnings) == 6 and figures == ['pes_scf']
+
+
+def test_the_rows_of_an_earlier_version_keep_the_results(run):
+    # The folders of the calculations were deleted, and those rows have no digest of the results.
+    path = build.write_database(run, CUCU)
+    content = json.loads(path.read_text())
+    for number in content['ids']:
+        for key in ('results_digest', 'problem'):
+            content[str(number)]['data'].pop(key, None)
+    content['metadata']['xinterface']['format'] = 1
+    path.write_text(json.dumps(content))
+    for folder in sdir(run).glob('*/*/'):
+        shutil.rmtree(folder)
+    info, rows = database(run)
+    assert info['warnings'] == [] and 'adhesion' in info['document']
+    assert 'results_digest' not in rows['adhesion/interface_min'].data
+
+
+def test_a_calculation_with_other_results(run):
+    change_record(run, 'adhesion/bot_slab', energy=0.5)
+    info, rows = database(run)
+    assert [warning['text'] for warning in info['warnings']] == [
+        'adhesion (regular): results not shown: adhesion/bot_slab: run again, with other results',
+        'ppes (regular, min_site): results not shown: computed from the results of adhesion, which '
+        'are superseded',
+        'charge (regular, min_site): results not shown: computed from the results of adhesion, which '
+        'are superseded']
+    assert 'adhesion_energy' not in rows['adhesion/interface_min']
+    # The energies of the interface that the adhesion no longer gives are not compared.
+    assert {row.step for row in rows.values() if 'delta_e' in row} == {'pes', 'pes_scf'}
+    titles, _, figures = results(run)
+    assert titles == ['Shear strength'] and figures == ['pes', 'pes_scf', 'shear']
+
+
+@pytest.mark.parametrize('entry, first', [
+    (('structure', 'opt', 'pes', 'min'), 'adhesion'),           # the PES analysed again
+    (('structure', 'opt', 'regular', 'interface_min'), 'ppes'),   # the adhesion analysed again
+    (('structure', 'init', 'interface'), 'pes'),                # another match
+    (('pes', 'energy', 'pes_jm2'), 'shear'),
+])
+def test_an_entry_read_that_changed(run, entry, first):
+    def change(document):
+        *above, last = entry
+        for key in above:
+            document = document[key]
+        document[last] = document[last][:-1] if last == 'pes_jm2' else \
+            document[last] | {'charge': 1.0}
+
+    change_entry(run, change)
+    info, _ = database(run)
+    warning = info['warnings'][0]
+    assert warning['step'] == first
+    assert warning['text'].endswith(f'computed from another {".".join(entry)}')
+
+
+def test_a_grid_that_match_changed(run):
+    change_entry(run, lambda document: document['comp_params'].update(grid=[9, 9, 1]))
+    info, rows = database(run)
+    assert [w['step'] for w in info['warnings']] == [step for step in STEPS if step != 'match']
+    assert 'k-points, and match gives 9 x 9 x 1 now' in info['warnings'][0]['text']
+    assert not any('delta_e' in row for row in rows.values())
+    # With a grid of the user, that of an earlier match does not count.
+    config = run / 'config.yaml'
+    config.write_text(config.read_text().replace('kpoints: auto', 'kpoints: 6 6 1'))
+    assert database(run)[0]['warnings'] == []
+
+
+def test_the_energies_compared_are_those_of_the_plan(run):
+    shifts = {f'ppes/min_site_{shift!r}': n for n, shift in enumerate(SHIFTS)}
+    planned = list(shifts)[1:]
+    set_steps(run, ppes=planned)
+    # The calculation left out of the plan has the lowest energy.
+    change_record(run, list(shifts)[0], energy=-50.0)
+    info, rows = database(run)
+    assert {c for c in shifts if 'delta_e' in rows[c]} == set(planned)
+    assert min(rows[c].delta_e for c in planned) == 0
+    assert max(rows[c].delta_e for c in planned) < 20
+    assert [warning['step'] for warning in info['warnings']] == ['ppes']
+
+
+def test_other_calculations_of_a_step_take_away_its_results(run):
+    set_steps(run, ppes=[f'ppes/min_site_{shift!r}' for shift in SHIFTS[1:]])
+    info, _ = database(run)
+    assert [warning['text'] for warning in info['warnings']] == [
+        'ppes (regular, min_site): results not shown: the step has other calculations now: 3, and '
+        'the results come from 4']
+    assert 'ppes' not in info['document']
+
+
+def test_the_other_site_keeps_its_results_and_its_own_lowest_energy(run):
+    # The step was taken to the other site: one calculation there, much lower.
+    source = sdir(run) / 'ppes' / 'min_site_0.0'
+    other = shutil.copytree(source, source.with_name('max_site_0.0'))
+    record = json.loads((other / 'record.json').read_text())
+    record |= {'calc_id': 'ppes/max_site_0.0', 'label': 'max_site_0.0'}
+    record['results']['output']['energy'] -= 50
+    (other / 'record.json').write_text(json.dumps(record))
+    before = {c: row.delta_e for c, row in database(run)[1].items() if c.startswith('ppes/min')}
+    set_steps(run, ppes=['ppes/max_site_0.0'])
+    info, rows = database(run)
+    assert info['warnings'] == [] and 'ppes' in info['document']
+    assert rows['ppes/max_site_0.0'].delta_e == 0
+    assert {c: rows[c].delta_e for c in before} == before and len(before) == len(SHIFTS)
+
+
+def test_energies_of_different_models_are_not_compared(run):
+    calc_id = f'pes_scf/{read_system(sdir(run)).document["pes_scf"]["energy"]["min_site"]}'
+    change_record(run, calc_id, energy=-0.5, model={'another': 'model'})
+    info, rows = database(run)
+    assert not any('delta_e' in row for row in rows.values() if row.step == 'pes_scf')
+    assert any(row.delta_e > 0 for row in rows.values() if row.step == 'pes')
+    assert {'step': 'pes_scf', 'text': 'pes_scf: ΔE not shown: its calculations have 2 different '
+            'energy models: their energies are not compared'} in info['warnings']
+
+
+def test_a_text_of_another_analysis_is_not_shown(run):
+    path = sdir(run) / 'ppes' / 'ppes_regular_min_site.output'
+    path.write_text(re.sub(r'sha256:\w{64}', 'sha256:' + 64 * 'b', path.read_text()))
+    info, _ = database(run)
+    assert [warning['text'] for warning in info['warnings']] == [
+        'ppes/ppes_regular_min_site.output: not shown: it is not the file of the results saved; '
+        '"xinterface analyse ppes" writes it again']
+    assert 'ppes/ppes_regular_min_site.output' not in info['outputs'] and 'ppes' in info['document']
 
 
 # --- the figures ---------------------------------------------------------------------------
@@ -462,6 +675,15 @@ def test_the_command_database(run, capsys):
     assert main(['database', '-r', str(run)]) == 0
     out = capsys.readouterr().out
     assert path.is_file() and str(path) in out and 'xinterface view' in out
+
+
+def test_the_command_database_waits_for_the_other_commands(run, capsys):
+    # It would write what it read before the other one changed the run.
+    path = build.database_path(run, CUCU)
+    path.unlink()
+    with RunLock(run, 'the orchestrator'):
+        assert main(['database', '-r', str(run)]) == 1
+    assert 'in use by the orchestrator' in capsys.readouterr().err and not path.exists()
 
 
 def test_the_command_view_finds_the_databases(run, path, monkeypatch, capsys):

@@ -3,6 +3,11 @@
 {% if state %}<span class="xi-state xi-{{ state }}">{{ state|replace('_', ' ') }}</span>{% endif %}
 {%- endmacro %}
 
+{# Results that are not shown, with the reasons. #}
+{% macro warnings(texts) -%}
+{% if texts %}<div class="alert alert-warning" role="alert"><ul class="mb-0">{% for text in texts %}<li>{{ text }}</li>{% endfor %}</ul></div>{% endif %}
+{%- endmacro %}
+
 {# A time without its time zone, and a word of the code with spaces. #}
 {% macro time(value) -%}{{ value[:19]|replace('T', ' ') if value else '–' }}{%- endmacro %}
 {% macro words(value) -%}{{ value|replace('_', ' ') if value else '–' }}{%- endmacro %}
