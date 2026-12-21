@@ -143,7 +143,7 @@ interface:
 
 ### Use a MACE potential
 
-Install the [MACE environment](installation.md#mace), select the engine and describe the model:
+Download the file of the [model](configuration.md#choice-of-the-model), select the engine and describe the model:
 
 ```yaml
 interface:
@@ -157,10 +157,11 @@ mlip:
   kwargs: {default_dtype: float64}
 
 cluster:
-  run_command: /path/to/venvs/mace/bin/python
+  run_command: python
+  groups: 1
 ```
 
-The jobscript must request one GPU. The step `charge` is not available. Use a different run for each method: the results obtained with Quantum ESPRESSO and with MACE cannot be combined.
+The jobscript must request one GPU, on which all the calculations of a step run together. The step `charge` is not available. Use a different run for each method: the results obtained with Quantum ESPRESSO and with MACE cannot be combined.
 
 ### Include dispersion interactions
 
@@ -171,11 +172,11 @@ qe:
   system: {vdw_corr: grimme-d3}
 ```
 
-With MACE, generate the coefficients of the [DFT-D3 correction](configuration.md#mlipdispersion) once and give their path:
+With MACE, give the path of the coefficients of the [DFT-D3 correction](configuration.md#mlipdispersion), prepared by the installation in the directory of the environment:
 
 ```yaml
 mlip:
-  dispersion: {parameters: /path/to/dftd3_parameters.pt}
+  dispersion: {parameters: /path/to/venvs/xinterface/share/xinterface/dftd3_parameters.pt}
 ```
 
 ## Execution on the cluster
@@ -197,7 +198,7 @@ cluster:
 
 ### Distribute the calculations over more jobs
 
-The number of jobs of each step is set by `groups`. With 16 calculations and `groups: 4`, four jobs run at the same time and each performs about four calculations.
+The number of jobs of each step is set by `groups`. With 16 calculations and `groups: 4`, four jobs run at the same time and each performs about four calculations. See [Distribution of the calculations](configuration.md#distribution-of-the-calculations).
 
 ```yaml
 cluster:

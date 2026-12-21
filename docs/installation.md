@@ -2,39 +2,50 @@
 
 ## Requirements
 
-- Linux (on Windows, the Windows Subsystem for Linux)
+- Linux on x86_64 (on Windows, the Windows Subsystem for Linux)
 - Python 3.12
-- Quantum ESPRESSO 7.1, 7.2 or 7.3, for calculations with density functional theory
-- A CUDA-capable GPU and a separate Python environment, for calculations with [MACE](#mace)
+- Quantum ESPRESSO, for calculations with density functional theory
+- A CUDA-capable GPU, for calculations with [MACE](#mace)
 - A batch scheduler: Slurm, PBS, Torque, LSF, SGE or HTCondor
 
-Quantum ESPRESSO, MACE and the scheduler are needed only on the machine that runs the calculations. To prepare the input files or to visualise the results on a personal computer, the Python package is sufficient.
+Quantum ESPRESSO, the GPU and the scheduler are needed only on the machine that runs the calculations. To prepare the input files or to visualise the results, a personal computer is sufficient.
 
-## Installation with pip
+## Install XInterface
 
-Create a virtual environment and install XInterface from the [source directory](download.md):
+[Download](download.md) the source code and run the installation script from its directory, on a machine connected to the internet:
 
 ```bash
-python3.12 -m venv ~/venvs/xinterface
-source ~/venvs/xinterface/bin/activate
-pip install -e .
+bash install.sh
 ```
 
-The option `-e` installs the package in editable mode: the source directory must be kept in place.
+The script downloads about 3.6 GB and takes several minutes. It creates the Python environment `~/venvs/xinterface` and installs in it everything that XInterface needs, for the calculations with Quantum ESPRESSO and for those with MACE:
 
-## Installation with fixed dependencies
+- XInterface and its dependencies;
+- PyTorch, MACE, [TorchSim](https://torchsim.github.io/torch-sim/) and cuEquivariance, for the calculations on the GPU;
+- the coefficients of the optional [DFT-D3 correction](configuration.md#mlipdispersion).
 
-The file `envs/dev/requirements.lock` lists the exact versions of the dependencies with which XInterface is tested on Linux x86_64. To reproduce this environment, install [uv](https://docs.astral.sh/uv/) and run the script provided with the source code:
+Activate the environment in every new shell:
 
 ```bash
-export VENV=~/venvs/xinterface
-bash envs/dev/create_env.sh
 source ~/venvs/xinterface/bin/activate
 ```
 
-The script installs XInterface in editable mode and removes from the environment the packages that are not in the list.
+The same line must be written in the [jobscripts](configuration.md#calculations) of the configuration file. On a cluster, the environment must be installed on a file system that is visible from the compute nodes.
 
-## Check the installation
+### Options
+
+| Option | Meaning |
+|---|---|
+| `--venv DIR` | Creates the environment in `DIR` |
+| `--without-mace` | Leaves out PyTorch, MACE and TorchSim. The installation requires less than 1 GB instead of about 7 GB, and is sufficient for the calculations with Quantum ESPRESSO and for a personal computer |
+
+If the command `python3.12` is not available, load the corresponding module of the cluster or give the path of the interpreter:
+
+```bash
+PYTHON=/path/to/python3.12 bash install.sh
+```
+
+### Check the installation
 
 ```bash
 xinterface --version
@@ -43,38 +54,45 @@ xinterface check -r examples/ni_ni
 
 The second command reads the configuration file of the [tutorial](tutorial.md) and prints a summary of the calculations it describes. It runs no calculation.
 
+### Update
+
+XInterface runs from the directory of the source code, which must be kept in place. To update it, download the new version and run the script again:
+
+```bash
+git pull
+bash install.sh
+```
+
 ## Quantum ESPRESSO
 
-XInterface runs the program `pw.x`, and `pp.x` for the charge displacement. Both must be available inside the jobs, through a module or a path. The commands that start them are given in the [configuration file](configuration.md#run_command).
+Quantum ESPRESSO must be available on the cluster. XInterface starts it when it is needed: from the two slabs and the configuration file, it writes the inputs, submits the jobs and runs `pw.x` in them, followed by `pp.x` for the charge displacement.
 
-The pseudopotentials are not distributed with XInterface. Collect the UPF files of the elements of interest in one directory of the cluster.
+The [configuration file](configuration.md#cluster) specifies how the programs are started on the cluster, that is, the module that provides them and the command that runs them in parallel:
+
+```yaml
+cluster:
+  run_command: mpirun -np 4 pw.x
+  pp_command: mpirun -np 4 pp.x
+  calculations: |
+    #!/bin/bash
+    #SBATCH --nodes=1
+    #SBATCH --ntasks-per-node=4
+    module load <quantum-espresso>
+    source ~/venvs/xinterface/bin/activate
+```
+
+If the cluster does not provide a module, the path of the program can be written in the command, for example `mpirun -np 4 /path/to/bin/pw.x`.
 
 ## MACE
 
-Calculations with MACE use a separate Python environment, which contains PyTorch, MACE, [TorchSim](https://torchsim.github.io/torch-sim/) and cuEquivariance. The versions supported are the following:
+The packages required by MACE are installed by `install.sh`. The file of the model must be downloaded separately: the foundation models are available from the [mace-foundations](https://github.com/ACEsuit/mace-foundations) repository, and are compared in [Choice of the model](configuration.md#choice-of-the-model).
+
+Before the first calculation, verify in a job on a GPU node that PyTorch and Warp, the library used by TorchSim, detect the GPU:
 
 ```bash
-python3.12 -m venv ~/venvs/mace
-source ~/venvs/mace/bin/activate
-pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cu126
-pip install mace-torch==0.3.17 torch-sim-atomistic==0.7.0 atombatch==0.2.3 \
-            ase==3.26.0 nvalchemi-toolkit-ops==0.4.1
-pip install -r envs/mlip/cueq-cu12.txt
-```
-
-Both PyTorch and Warp, which is installed with TorchSim, must detect the GPU. Verify it in a job on a GPU node:
-
-```bash
+source ~/venvs/xinterface/bin/activate
 python -c "import torch; print(torch.cuda.is_available())"
 python -c "import warp as wp; wp.init(); print(wp.is_cuda_available())"
 ```
 
-Both commands must print `True`. If the second prints `False`, the NVIDIA driver is older than the one required by the installed version of Warp.
-
-The file of the MACE model is not distributed with XInterface. The foundation models are available from the [mace-foundations](https://github.com/ACEsuit/mace-foundations) repository.
-
-## Use on a cluster
-
-- Install the environment on a file system that is visible from the compute nodes.
-- Activate the environment in every new shell and in the [jobscripts](configuration.md#calculations) of the configuration file.
-- Create the runs on the parallel file system rather than in the home directory.
+Both commands must print `True`. If the second prints `False`, the NVIDIA driver of the node is older than the one required by Warp: load a CUDA 13 module in the job, if the cluster provides it, and repeat the test.

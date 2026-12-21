@@ -128,7 +128,7 @@ cluster:
 
   # The analyses of a large cell take long: on this interface (480 positions of the PES in the
   # cell, match/match.output) the interpolation of plotpes_scf did not end in 30 minutes, and its
-  # matrix may reach 36 GiB (docs/interface.md, Cost). Lower their walltime once a run has
+  # matrix may reach 36 GiB (docs/interface.md, plotpes). Lower their walltime once a run has
   # measured it. A step that fits in a short queue can ask for it in its submit_options.
   steps:
     match: {walltime: 00:30:00}

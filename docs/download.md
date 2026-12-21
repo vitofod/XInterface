@@ -11,7 +11,7 @@ cd XInterface
 
 Alternatively, download the [ZIP archive](https://github.com/vitofod/XInterface/archive/refs/heads/main.zip) and extract it.
 
-If the cluster has no access to the internet, download the code on a personal computer and copy it to the cluster:
+The code can also be downloaded on a personal computer and copied to the cluster:
 
 ```bash
 rsync -a XInterface/ <user>@<cluster>:<path>/XInterface/
@@ -24,6 +24,7 @@ Then proceed with the [installation](installation.md).
 ```bash
 cd XInterface
 git pull
+bash install.sh
 ```
 
-Repeat the [installation](installation.md) after an update, since the dependencies may have changed.
+The [installation](installation.md) is repeated after an update, since the dependencies may have changed. Only the packages that have changed are installed.

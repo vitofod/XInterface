@@ -173,8 +173,9 @@ cluster:
 
     source <path-to-the-environment>/bin/activate
 
-  groups: 2                        # Jobs (workers) per group of the steps without groups of their
-                                   # own below; never more than the calculations.
+  groups: 2                        # Groups into which the calculations of a step are divided, one
+                                   # job each: they run in parallel, the calculations of a group in
+                                   # series. For the steps without groups of their own below.
   polling_interval: 1800           # Seconds between two checks of the jobs.
   max_seconds_margin: 600          # Seconds kept free at the end of the walltime, from which pw.x
                                    # gets max_seconds; below the walltime of every step that runs
@@ -190,8 +191,8 @@ cluster:
   # The jobs of each step: walltime is given to the submission of every job of the step (sbatch
   # --time). Here 30 minutes, the limit of a test queue, are enough for this system on four GPUs;
   # on a queue without that limit take more generous values. A step without a walltime gets
-  # 24:00:00, which a short queue refuses. groups: jobs (workers) per group of the step, for the
-  # steps that run calculations. submit_options: options given as they are to the command that
+  # 24:00:00, which a short queue refuses. groups: jobs that run the calculations of the step in
+  # parallel, for the steps that run calculations. submit_options: options given as they are to the command that
   # submits each job of the step, e.g. the queue of one step:
   #   pes: {walltime: 00:30:00, groups: 1, submit_options: [--qos=<qos>]}
   steps:

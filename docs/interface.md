@@ -14,15 +14,18 @@ flowchart LR
     adhesion --> charge
 ```
 
-| Step | Quantity | Calculations |
-|---|---|---|
-| [`match`](#match) | Commensurate cell, strain, lateral shifts | none |
-| [`pes`](#pes), [`pes_scf`](#pes) | Interface energy at the lateral shifts | one for each shift |
-| [`plotpes`](#plotpes), [`plotpes_scf`](#plotpes) | Continuous potential energy surface | none |
-| [`shear`](#shear) | Minimum energy paths, shear strength | none |
-| [`adhesion`](#adhesion) | Adhesion energy, work of separation, corrugation | 4 |
-| [`ppes`](#ppes) | Energy as a function of the separation, UBER fit | one for each displacement (16 by default) |
-| [`charge`](#charge) | Charge displacement | 3 |
+| Step | Quantity | Calculations | Atoms that move |
+|---|---|---|---|
+| [`match`](#match) | Commensurate cell, strain, lateral shifts | none | |
+| [`pes`](#pes) | Interface energy at the lateral shifts, at the equilibrium distance | one relaxation for each shift | along z |
+| [`pes_scf`](#pes) | Interface energy at the lateral shifts, at a fixed distance | one single-point calculation for each shift | none |
+| [`plotpes`](#plotpes), [`plotpes_scf`](#plotpes) | Continuous potential energy surface | none | |
+| [`shear`](#shear) | Minimum energy paths, shear strength | none | |
+| [`adhesion`](#adhesion) | Adhesion energy, work of separation, corrugation | 4 relaxations | [see below](#adhesion) |
+| [`ppes`](#ppes) | Energy as a function of the separation, UBER fit | one single-point calculation for each displacement (16 by default) | none |
+| [`charge`](#charge) | Charge displacement | 3 single-point calculations | none |
+
+The calculations of a step are independent of each other and can run at the same time, as described in [Parallel execution of the calculations](user_guide.md#parallel-execution-of-the-calculations). All the calculations of a run use the same parameters and, with Quantum ESPRESSO, the same grid of k-points, so that their energies can be compared.
 
 The results of each step are written in `systems/<system>/<step>/`. In the names of the files, `<name>` is the name of the interface, for example `Ni111-Ni111`. The figures are provided in PNG format, at 600 dpi, and in PDF format, with the width of one column of a journal article. Examples of all the results are discussed in the [tutorial](tutorial.md).
 

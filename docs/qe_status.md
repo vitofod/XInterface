@@ -1,6 +1,6 @@
 # Convergence and failures
 
-XInterface follows each calculation to its end. The most frequent interruptions are handled automatically. The others are reported by `xinterface status`, together with their cause, and require an intervention. A calculation that is not completed is never used in the analyses.
+XInterface follows each calculation to its end. The most frequent problems, such as crashes, missed convergence and jobs that exceed the walltime, are handled automatically. The intervention of the user is required when the automatic attempts have no effect, or when the cause can be removed only by the user. These cases are reported by `xinterface status`, together with their cause. A calculation that is not completed is never used in the analyses.
 
 ## Automatic recovery
 

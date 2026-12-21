@@ -8,14 +8,13 @@ XInterface is a Python package for the study of solid interfaces from first prin
 
 ## Installation
 
-XInterface requires Python 3.12.
+XInterface requires Linux and Python 3.12. The script `install.sh` installs everything in one environment, MACE included.
 
 ```bash
 git clone https://github.com/vitofod/XInterface.git
 cd XInterface
-python3.12 -m venv ~/venvs/xinterface
+bash install.sh
 source ~/venvs/xinterface/bin/activate
-pip install .
 ```
 
 ## Usage

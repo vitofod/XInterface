@@ -176,8 +176,8 @@ qe:
 cluster:
   scheduler: slurm                 # Default: slurm | pbs | torque | lsf | sge | htcondor | condor.
   run_command: mpirun -np 32 pw.x -nk 4
-                                   # pw.x up to the input file. With mlip-torchsim, the python of
-                                   # the environment of the MLIP, e.g. /path/to/mlip-env/bin/python;
+                                   # pw.x up to the input file. With mlip-torchsim: python, that of
+                                   # the environment the jobscript activates (install.sh);
                                    # "xinterface check" prints the line each job runs.
   # pp_command: mpirun -np 32 pp.x
                                    # Required by the step charge: pp.x after pw.x, in the same job.
@@ -209,9 +209,11 @@ cluster:
     #SBATCH --partition=my_partition
     source /path/to/venv/bin/activate
 
-  groups: 10                       # Jobs (workers) per group of the steps without groups of their
-                                   # own below; never more than the calculations. Optional: else
-                                   # --groups, or asked in a terminal.
+  groups: 10                       # Groups into which the calculations of a step are divided, one
+                                   # job each: they run in parallel, the calculations of a group in
+                                   # series. For the steps without groups of their own below; never
+                                   # more than the calculations. Optional: else --groups, or asked
+                                   # in a terminal.
   polling_interval: 1800           # Default: seconds between two checks of the jobs.
   max_seconds_margin: 600          # Default: seconds kept free at the end of the walltime, from
                                    # which pw.x gets max_seconds; below the walltime of every
@@ -228,8 +230,8 @@ cluster:
   # The jobs of each step. walltime, HH:MM:SS (hours may pass 24), is given to the submission of
   # every job of the step (sbatch --time, qsub -l walltime or h_rt, bsub -W; none with HTCondor),
   # in place of a --time of the jobscripts. A step without a walltime gets 24:00:00, with a
-  # warning: a queue with a shorter limit refuses those jobs. groups: jobs (workers) per group of
-  # the step, for the steps that run calculations; match, plotpes, plotpes_scf and shear run in
+  # warning: a queue with a shorter limit refuses those jobs. groups: jobs that run the
+  # calculations of the step in parallel, for the steps that run calculations; match, plotpes, plotpes_scf and shear run in
   # one job each. submit_options: options given as they are to the command that submits each job
   # of the step, over the lines of the jobscript that set the same thing, e.g. the queue of one
   # step: pes: {walltime: 00:30:00, submit_options: [--qos=debug]}. Not --time. The jobs are

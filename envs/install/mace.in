@@ -1,0 +1,14 @@
+# Packages added to the environment of XInterface to run MACE on a GPU.
+#
+# The versions are those checked together: change them together. The CUDA
+# family of cuEquivariance (cu12) must be the one of the build of PyTorch.
+torch==2.8.0+cu126
+mace-torch==0.3.17
+torch-sim-atomistic==0.7.0
+atombatch==0.2.3
+nvalchemi-toolkit-ops==0.4.1
+warp-lang==1.20.1
+cuequivariance==0.10.0
+cuequivariance-torch==0.10.0
+cuequivariance-ops-cu12==0.10.0
+cuequivariance-ops-torch-cu12==0.10.0

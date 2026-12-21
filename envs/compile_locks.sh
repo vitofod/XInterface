@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate the lock files of the historic and the development environment.
+# Regenerate the lock files of the historic, development and user environments.
 #
 # Usage (from any directory):  bash envs/compile_locks.sh
 # Requires uv (UV=/path/to/uv to use one not on PATH). See envs/README.md.
@@ -44,5 +44,35 @@ constraints=envs/dev/historic-constraints.txt
     --quiet \
     --output-file envs/dev/requirements.lock
 
+# The user environment (install.sh) keeps the versions of the development one,
+# with which the tests run. PyTorch and TorchSim need newer releases of sympy
+# and tqdm: with MACE these two are free.
+dev_pins=$(mktemp)
+trap 'rm -f "$dev_pins"' EXIT
+grep -E '^[A-Za-z0-9_.-]+==' envs/dev/requirements.lock | sed 's/ .*//' > "$dev_pins"
+"$UV" pip compile envs/install/workflow.in \
+    --python-version 3.12 \
+    --python-platform x86_64-manylinux_2_28 \
+    --constraint "$dev_pins" \
+    --generate-hashes \
+    --custom-compile-command "bash envs/compile_locks.sh" \
+    --quiet \
+    --output-file envs/install/workflow.lock
+grep -vE '^(sympy|tqdm)==' "$dev_pins" > "$dev_pins.mace"
+"$UV" pip compile envs/install/workflow.in envs/install/mace.in \
+    --python-version 3.12 \
+    --python-platform x86_64-manylinux_2_28 \
+    --constraint "$dev_pins.mace" \
+    --extra-index-url https://download.pytorch.org/whl/cu126 \
+    --index-strategy unsafe-best-match \
+    --exclude-newer 2026-12-21T00:00:00Z \
+    --generate-hashes \
+    --custom-compile-command "bash envs/compile_locks.sh" \
+    --quiet \
+    --output-file envs/install/complete.lock
+rm -f "$dev_pins.mace"
+
 echo "historic: $(grep -cE '^[A-Za-z0-9_.-]+==' envs/historic/requirements.lock) packages"
 echo "dev:      $(grep -cE '^[A-Za-z0-9_.-]+==' envs/dev/requirements.lock) packages"
+echo "install:  $(grep -cE '^[A-Za-z0-9_.-]+==' envs/install/workflow.lock) packages," \
+     "$(grep -cE '^[A-Za-z0-9_.-]+==' envs/install/complete.lock) with MACE"

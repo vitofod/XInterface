@@ -1,11 +1,14 @@
 # Environments
 
-Two locked environments, both built with [uv](https://docs.astral.sh/uv/)
-in WSL2 (Ubuntu 22.04, x86_64):
+The environment of the users is made by `install.sh`, at the root of the
+repository, from the lock files in `install/` (see *User environment*).
+
+Two more locked environments serve the development, both built with
+[uv](https://docs.astral.sh/uv/) in WSL2 (Ubuntu 22.04, x86_64):
 
 | | historic | development |
 |---|---|---|
-| Purpose | runs the original TribChem code and produces the golden values | runs Xinterface and its tests |
+| Purpose | runs the original TribChem code and produces the golden values | runs XInterface and its tests |
 | venv | `~/.venvs/tribchem-storico` | `~/.venvs/tribchem` |
 | Python | 3.12.4 | 3.12 (3.12.13 from the system `python3.12`) |
 | Lock | `historic/requirements.lock` (105 packages) | `dev/requirements.lock` (52 packages) |
@@ -165,16 +168,41 @@ settings into dataclasses as in Xsorb (Xsorb requires `dacite>=1.8.1`).
 that the two locks differ only in ASE and dacite.
 
 `dev/create_env.sh` synchronises the venv with the lock (packages not in
-the lock are removed) and installs Xinterface in editable mode, which
+the lock are removed) and installs XInterface in editable mode, which
 also creates the `xinterface` command. The installation runs without
 build isolation and without an index, with the setuptools of the lock
 (70.3.0, as in the historic lock), so it downloads nothing and leaves the
 venv equal to the lock. After a change to `[project.scripts]` in
 `pyproject.toml`, run `create_env.sh` again.
 
+## User environment
+
+`install.sh` makes one environment for everything, with `venv` and `pip`
+only, from one of two lock files with hashes:
+
+| Lock | Sources | Contents |
+|---|---|---|
+| `install/complete.lock` | `install/workflow.in`, `install/mace.in` | XInterface, PyTorch, MACE, TorchSim, cuEquivariance |
+| `install/workflow.lock` | `install/workflow.in` | XInterface only (`--without-mace`) |
+
+Both are compiled for Linux x86_64 (`manylinux_2_28`) with the development
+lock as constraints, so that the users run the versions of the tests. With
+MACE two packages are free, and are newer than in the development
+environment: sympy (PyTorch 2.8.0 needs 1.13.3 or later) and tqdm (TorchSim
+needs 4.67 or later). `install.sh` then installs XInterface in editable mode,
+without an index and without build isolation, and prepares the coefficients
+of DFT-D3 in `<environment>/share/xinterface/`.
+
+With one environment `cluster.run_command` is `python` with
+`engine: mlip-torchsim`. The executor of the batches is still run as a
+separate process that does not import `xinterface`, so the path of the
+Python of another environment works too.
+
 ## Updating the locks
 
-Edit `historic/requirements.in` or `dev/requirements.in`, then run
-`bash envs/compile_locks.sh` and rebuild the environments. The golden values
+Edit `historic/requirements.in`, `dev/requirements.in`, `install/workflow.in`
+or `install/mace.in`, then run `bash envs/compile_locks.sh` and rebuild the
+environments. A direct dependency of the package goes in `pyproject.toml`,
+`dev/requirements.in` and `install/workflow.in`. The golden values
 depend on the historic environment: any change to it must be justified and
 the golden tests rerun.

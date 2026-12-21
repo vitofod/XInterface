@@ -10,6 +10,8 @@ XInterface is a Python package for the first-principles study of solid–solid i
 
 Energies and structures are obtained from density functional theory with [Quantum ESPRESSO](https://www.quantum-espresso.org/) or from machine-learned interatomic potentials of the [MACE](https://mace-docs.readthedocs.io/) family. XInterface prepares the calculations, submits them to the batch scheduler of an HPC cluster, follows them to completion and analyses the results. The complete workflow is started with one command, and each of its steps can also be run separately.
 
+The most common problems of the calculations are handled automatically. If a calculation is interrupted by a crash, does not converge or exceeds the walltime, XInterface submits it again, continuing from the point reached when possible and modifying the parameters that control the convergence when necessary. The intervention of the user is requested only if these attempts have no effect, or if the problem can be solved only by the user, as described in [Convergence and failures](qe_status.md).
+
 XInterface is a conservative port of [TribChem](https://gitlab.com/triboteam/tribchem). It retains the physical models and the algorithms of TribChem, removes the need for an external database server and workflow manager, and simplifies the preparation, execution and inspection of the calculations.
 
 ## Features
@@ -20,32 +22,20 @@ XInterface is a conservative port of [TribChem](https://gitlab.com/triboteam/tri
 - Adhesion energy, work of separation and corrugation
 - Perpendicular potential energy surface (PPES), with a fit to the universal binding energy relation (UBER)
 - Charge displacement at the interface
-- Density functional theory with Quantum ESPRESSO, or MACE potentials evaluated in batches on a GPU, with an optional DFT-D3 dispersion correction
 - Automatic submission, monitoring and restart of the calculations on HPC clusters
 - Figures ready for publication and a local database of structures and results that can be explored in the browser
 
 ## Getting Started
 
 1. [Download](download.md) and [install](installation.md) XInterface.
-2. Create a run directory with the two slabs and a [configuration file](configuration.md).
-3. Validate the configuration, start the workflow and inspect the results:
+2. [Create a run directory with the two slabs and a configuration file](user_guide.md).
+3. [Choose the workflow steps](interface.md): quantities computed, calculations performed and output of each step.
+4. [Set the configuration file](configuration.md): every section and every key of `config.yaml`.
+5. [Use the local database for structure visualization](database.md): inspection of structures and results on a personal computer.
+6. [Use the command line](cli.md): reference of the `xinterface` commands.
+7. [Follow the tutorial](tutorial.md): a complete calculation of the Ni(111)/Ni(111) interface, recommended to new users.
 
-```bash
-xinterface check
-xinterface start
-xinterface view
-```
-
-New users are advised to follow the [tutorial](tutorial.md), which describes a complete calculation of the Ni(111)/Ni(111) interface.
-
-## Documentation
-
-- [Configuration file](configuration.md): every section and every key of `config.yaml`
-- [Local database](database.md): inspection of structures and results on a personal computer
-- [Using XInterface](user_guide.md): organisation, execution and monitoring of a run
-- [Workflow steps](interface.md): quantities computed, calculations performed and output of each step
-- [Command line](cli.md): reference of the `xinterface` commands
-- [How to](how-to.md): short solutions to common tasks
+Short solutions to common tasks are collected in [How to](how-to.md).
 
 ## Support
 

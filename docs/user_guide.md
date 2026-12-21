@@ -87,6 +87,8 @@ xinterface start
 
 The command starts a process in the background and returns immediately. From this point the workflow is automatic: XInterface prepares the calculations, submits the jobs, waits for their completion, repeats the calculations that were interrupted or did not converge, analyses the results and proceeds to the following steps, until all the results are available. The connection to the cluster can be closed. The steps that are already completed, such as the matching, are not repeated.
 
+Crashes, calculations that do not converge and calculations that exceed the walltime are handled without any action of the user. If the attempts of XInterface have no effect, or if the cause can be removed only by the user, for example an error in the input or insufficient memory, the calculation is reported by `xinterface status` and the user is asked to intervene. The rules are described in [Convergence and failures](qe_status.md).
+
 The first jobs appear in the queue after a few minutes. The option `--dry-run` shows the jobs that would be submitted first, without submitting them. It is available before the first job of the run.
 
 ### Stop and resume
@@ -97,6 +99,35 @@ xinterface start
 ```
 
 `stop` ends the background process, while the jobs already submitted continue. `start` recovers them and proceeds from the point reached. The configuration file can be modified between the two commands.
+
+## Parallel execution of the calculations
+
+A step such as the PES consists of several independent calculations. XInterface distributes them in a different way with the two engines.
+
+### Quantum ESPRESSO
+
+The calculations of a step are divided into groups, according to the configuration file. Each group is one job, and the groups run in parallel, so that several calculations are performed at the same time and the duration of the step is reduced. The calculations of the same group run one after the other. The number of groups is given by `groups`, for all the steps or for each of them:
+
+```yaml
+cluster:
+  groups: 2
+  steps:
+    pes: {walltime: 12:00:00, groups: 4}
+    ppes: {walltime: 04:00:00, groups: 8}
+```
+
+With these values the step `pes` runs four calculations at the same time, and `ppes` eight. Choose the number of groups according to the number of calculations and to the nodes available. The number of calculations of the PES is reported in `match.output`. The choice is discussed in [Distribution of the calculations](configuration.md#distribution-of-the-calculations).
+
+### MACE
+
+The calculations with MACE are performed through [TorchSim](https://torchsim.github.io/torch-sim/), which evaluates many structures at the same time on a single GPU. All the calculations of a step run together in one job:
+
+```yaml
+cluster:
+  groups: 1
+```
+
+It is not advisable to perform the calculations with MACE one at a time, for example by setting `max_active: 1` in [`cluster.engines`](configuration.md#clusterengines). A single structure uses only a small part of the capacity of the GPU, and the step would take considerably longer. If the memory of the GPU is not sufficient for all the structures, the batch is divided automatically.
 
 ## Running one step at a time
 

@@ -95,7 +95,7 @@ cluster:
 
 ### Example with MACE
 
-The sections of the species, `kpoints` and `qe` are replaced by `mlip`, and `run_command` is the Python interpreter of the [MACE environment](installation.md#mace).
+The sections of the species, `kpoints` and `qe` are replaced by `mlip`, and `run_command` is `python`, the interpreter of the environment activated in the jobscript.
 
 ```yaml
 interface:
@@ -113,7 +113,7 @@ mlip:
 
 cluster:
   scheduler: slurm
-  run_command: /path/to/venvs/mace/bin/python
+  run_command: python
   calculations: |
     #!/bin/bash
     #SBATCH --job-name=FeNi
@@ -125,6 +125,19 @@ cluster:
     source <path-to-the-environment>/bin/activate
   groups: 1
 ```
+
+### Sections used by each step
+
+| Step | Specific parameters | General sections |
+|---|---|---|
+| `match` | [`interface.slabs`](#slabs), [`interface.inter_params`](#interfaceinter_params), [`set_bm`](#set_bm) | `cluster`, and `kpoints` with `auto` |
+| `pes` | none | species, `kpoints`, `qe` or `mlip`, `cluster` |
+| `pes_scf` | [`interface.pes_scf`](#interfacepes_scf) | as `pes` |
+| `plotpes`, `plotpes_scf` | none | `cluster` |
+| `shear` | [`interface.shear`](#interfaceshear) | `cluster` |
+| `adhesion` | [`interface.adhesion`](#interfaceadhesion) | as `pes` |
+| `ppes` | [`interface.ppes`](#interfaceppes) | as `pes` |
+| `charge` | [`interface.charge`](#interfacecharge) | as `pes`, and [`pp_command`](#pp_command) in `cluster` |
 
 ### Syntax
 
@@ -139,11 +152,33 @@ cluster:
 
 This section defines the interface and the workflow.
 
+```yaml
+interface:
+  steps: [match, pes, plotpes, shear, adhesion, ppes, charge]
+  engine: qe
+  slabs:
+    - {file: Fe110.pwo, id: Fe110, miller: [1, 1, 0], bulk_modulus: 170}
+    - {file: Ni111.pwo, id: Ni111, miller: [1, 1, 1], bulk_modulus: 190}
+  inter_params:
+    max_area: 120
+  ppes:
+    fit: uber
+```
+
 #### `slabs`
 
 *Type:* list of two slabs. *Required.*
 
 The two slabs that form the interface. Each one is described by the [keys below](#keys-of-each-slab). The order of the list determines the name of the system, `<id1>_<id2>`. It does not determine which slab is on top: the top slab is the one whose formula and Miller indices come first in alphabetical order, or the first of the list when they coincide.
+
+For a homogeneous interface between surfaces with the same Miller indices, such as Ni(111)/Ni(111) or Fe(110)/Fe(110), one structure file is sufficient. Write the same file name in the entry of each slab:
+
+```yaml
+interface:
+  slabs:
+    - {file: Ni111.pwo, id: Ni111, miller: [1, 1, 1], bulk_modulus: 190}
+    - {file: Ni111.pwo, id: Ni111, miller: [1, 1, 1], bulk_modulus: 190}
+```
 
 #### `steps`
 
@@ -182,6 +217,8 @@ Determines how the mismatch strain is shared between the two slabs.
 - `false`: according to `strain_weight_1` and `strain_weight_2` of [`inter_params`](#interfaceinter_params).
 
 ### Keys of each slab
+
+Each slab can be written on one line, as above, or with one key per line:
 
 ```yaml
 interface:
@@ -252,6 +289,17 @@ Chemical formula and name of the slab, used in the labels of the figures. They m
 
 Parameters of the lattice matching, used by the step [`match`](interface.md#match). The supercells of the two slabs are compared, and the pair with the smallest area that satisfies all the tolerances is selected.
 
+```yaml
+interface:
+  set_bm: true
+  inter_params:
+    max_area: 120
+    max_length_tol: 0.02
+    max_area_ratio_tol: 0.05
+    max_angle_tol: 0.4
+    interface_distance: 2.0
+```
+
 If no pair is found, `max_area`, `max_length_tol` and `max_area_ratio_tol` are multiplied by 1.01 and the search is repeated, then by 1.02, and so on. The step stops with an error when the factor reaches 1.5. The output of the step reports both the values requested and those used.
 
 #### `max_area`
@@ -300,6 +348,13 @@ Criterion for the selection of the match. The only value is `area`, which select
 
 Parameters of the static PES.
 
+```yaml
+interface:
+  pes_scf:
+    short: true
+    layers: [2, 3]
+```
+
 #### `short`
 
 *Type:* boolean. *Default:* `false`.
@@ -316,6 +371,13 @@ Number of layers kept in the bottom slab and in the top slab, in this order. It 
 ### `interface.adhesion`
 
 Parameters of the adhesion energy.
+
+```yaml
+interface:
+  adhesion:
+    pes: pes
+    type: regular
+```
 
 #### `pes`
 
@@ -340,6 +402,14 @@ The choice also applies to `ppes` and `charge`, which start from the interface r
 ### `interface.ppes`
 
 Parameters of the perpendicular PES.
+
+```yaml
+interface:
+  ppes:
+    site: min_site
+    shifts: [-0.5, -0.25, 0, 0.25, 0.5, 1.0, 1.5, 2.0, 3.0]
+    fit: uber
+```
 
 #### `site`
 
@@ -369,6 +439,13 @@ Displacements of the top slab along z with respect to the relaxed interface. Neg
 
 Parameters of the charge displacement.
 
+```yaml
+interface:
+  charge:
+    site: min_site
+    operations: ["-", "-"]
+```
+
 #### `site` { #charge-site }
 
 *Type:* string. *Default:* `min_site`.
@@ -383,7 +460,14 @@ Signs with which the density of the bottom slab and that of the top slab are com
 
 ### `interface.shear`
 
-Parameters of the shear strength. The default values are recommended.
+Parameters of the shear strength. The default values, reported here, are recommended.
+
+```yaml
+interface:
+  shear:
+    delta: 0.01
+    seed: 0
+```
 
 #### `delta` { #shear-delta }
 
@@ -399,7 +483,19 @@ Seed of the random noise added to one of the three initial paths. The same seed 
 
 ### `interface.shear.mep`
 
-Parameters of the string method used to find the minimum energy paths.
+Parameters of the string method used to find the minimum energy paths. The default values, reported here, are recommended.
+
+```yaml
+interface:
+  shear:
+    mep:
+      npts: 101
+      extent: [1.5, 1.5]
+      h: 0.01
+      nstepmax: 99999
+      tol: 1e-8
+      delta: 1e-4
+```
 
 #### `npts`
 
@@ -441,6 +537,15 @@ Step of the numerical derivative of the PES during the search of the path.
 
 These keys are written at the first level of the file. They are used only with `engine: qe`.
 
+```yaml
+pseudo_dir: /path/to/pseudopotentials
+pseudos:
+  Fe: Fe.pbe-spn-kjpaw_psl.1.0.0.UPF
+  Ni: auto
+masses: {Fe: 55.845, Ni: 58.693}
+starting_magnetization: {Fe: 0.5, Ni: 0.3}
+```
+
 #### `pseudo_dir`
 
 *Type:* path. *Default:* the default of `pw.x`.
@@ -452,12 +557,6 @@ Directory of the pseudopotentials on the machine that runs the calculations. She
 *Type:* one entry `species: file` for each species. *Required.*
 
 UPF file of each species. The value `auto` takes the name of the file from the structure of the slab, when this is an input or an output of `pw.x`.
-
-```yaml
-pseudos:
-  Fe: Fe.pbe-spn-kjpaw_psl.1.0.0.UPF
-  Ni: auto
-```
 
 The order of the entries is the order of the species in the inputs of `pw.x`, and therefore the index of keys such as `london_c6(1)`.
 
@@ -473,7 +572,13 @@ Initial magnetization of each species, as defined by `pw.x`. It is needed for ma
 
 ## `kpoints`
 
-Sampling of the Brillouin zone, *required* with `engine: qe`. The same grid is used for the interface and for its slabs, which share the same cell. It is written in one of the following forms.
+Sampling of the Brillouin zone, *required* with `engine: qe`. The same grid is used for the interface and for its slabs, which share the same cell.
+
+```yaml
+kpoints: {kdens: 3}
+```
+
+It is written in one of the following forms.
 
 | Form | Meaning |
 |---|---|
@@ -508,7 +613,27 @@ It is added to the form with braces, for example `{kdens: 3, gamma_for_unshifted
 
 ## `qe`
 
-Version and input parameters of `pw.x`, used with `engine: qe`.
+Version and input parameters of `pw.x`, used with `engine: qe`. The parameters are divided into the namelists of `pw.x`.
+
+```yaml
+qe:
+  version: 7.2
+  control:
+    nstep: 150
+    forc_conv_thr: 1.0e-3
+  system:
+    ecutwfc: 60
+    ecutrho: 480
+    occupations: smearing
+    smearing: mv
+    degauss: 0.01
+    nspin: 2
+  electrons:
+    conv_thr: 1.0e-6
+    mixing_beta: 0.4
+  ions:
+    ion_dynamics: bfgs
+```
 
 #### `version`
 
@@ -526,6 +651,11 @@ The convergence of the results with respect to the cutoffs, the smearing and the
 
 ### `qe.control`
 
+```yaml
+qe:
+  control: {nstep: 150, forc_conv_thr: 1.0e-3, etot_conv_thr: 1.0e-4, disk_io: low}
+```
+
 | Key | Meaning |
 |---|---|
 | `nstep` | Maximum number of ionic steps of a relaxation. The recommended value is `150` |
@@ -535,6 +665,17 @@ The convergence of the results with respect to the cutoffs, the smearing and the
 | `tprnfor`, `tstress` | Calculation of the forces and of the stress |
 
 ### `qe.system`
+
+```yaml
+qe:
+  system:
+    ecutwfc: 60
+    ecutrho: 480
+    occupations: smearing
+    smearing: mv
+    degauss: 0.01
+    nspin: 2
+```
 
 | Key | Meaning |
 |---|---|
@@ -558,6 +699,11 @@ qe:
 
 ### `qe.electrons`
 
+```yaml
+qe:
+  electrons: {conv_thr: 1.0e-6, electron_maxstep: 200, mixing_beta: 0.4, mixing_mode: local-TF}
+```
+
 | Key | Meaning |
 |---|---|
 | `conv_thr` | Convergence threshold of the self-consistent cycle, in Ry |
@@ -569,6 +715,11 @@ qe:
 If a calculation does not converge, XInterface repeats it with a larger `nstep` and a smaller `mixing_beta`, as described in [Convergence and failures](qe_status.md#calculations-that-do-not-converge).
 
 ### `qe.ions`
+
+```yaml
+qe:
+  ions: {ion_dynamics: bfgs}
+```
 
 | Key | Meaning |
 |---|---|
@@ -589,6 +740,18 @@ The following keys are written by XInterface and are not accepted in the `qe` se
 
 Machine-learned interatomic potential, *required* with `engine: mlip-torchsim`. The sections of the species, `kpoints` and `qe` are ignored.
 
+```yaml
+mlip:
+  type: MACE
+  path: /path/to/mace-omat-0-medium.model
+  version: 0.3.17
+  kwargs: {default_dtype: float64}
+  fmax: 0.01
+  maxsteps: 500
+  dispersion:
+    parameters: /path/to/venvs/xinterface/share/xinterface/dftd3_parameters.pt
+```
+
 #### `type`  { #mlip-type }
 
 *Type:* string. *Required.*
@@ -605,7 +768,7 @@ File of the model on the machine that runs the calculations.
 
 *Type:* version number. *Required.*
 
-Version of the package `mace-torch` installed in the MACE environment, for example `0.3.17`.
+Version of the package `mace-torch`. The version installed by `install.sh` is `0.3.17`.
 
 #### `kwargs`
 
@@ -648,27 +811,61 @@ The accuracy of a model for the interface of interest must be assessed by the us
 
 ### `mlip.dispersion`
 
-Optional DFT-D3 correction, with Becke-Johnson damping, two-body terms and the parameters of the PBE functional. It must be used only with models trained on PBE or PBE+U data that do not already include dispersion.
+Optional DFT-D3 correction, with Becke-Johnson damping, two-body terms and the parameters of the PBE functional. It must be used only with models trained on PBE or PBE+U data that do not already include dispersion. If the section is absent, no correction is added.
+
+```yaml
+mlip:
+  dispersion:
+    parameters: /path/to/venvs/xinterface/share/xinterface/dftd3_parameters.pt
+```
+
+The correction is not identical to `vdw_corr: grimme-d3` of `pw.x`, which by default uses a different damping and includes the three-body term. For a comparison between the two methods, set `dftd3_version: 4` and `dftd3_threebody: false` in [`qe.system`](#qesystem).
 
 #### `parameters`
 
 *Type:* absolute path. *Required* in this section.
 
-File of the reference coefficients of DFT-D3. It is generated once, on a machine connected to the internet, with the Python interpreter of the MACE environment. From the directory of the XInterface source code:
-
-```bash
-python -I xinterface/engines/mlip/d3_tables.py /path/to/dftd3_parameters.pt
-```
-
-```yaml
-mlip:
-  dispersion:
-    parameters: /path/to/dftd3_parameters.pt
-```
+File of the reference coefficients of DFT-D3. It is prepared by [`install.sh`](installation.md#install-xinterface) in the directory of the environment, `share/xinterface/dftd3_parameters.pt`. Write the complete path, without `~` or variables.
 
 ## `cluster`
 
 Commands, jobscripts and resources of the jobs submitted to the scheduler.
+
+```yaml
+cluster:
+  scheduler: slurm
+  run_command: mpirun -np 4 pw.x -nk 2
+  pp_command: mpirun -np 4 pp.x
+  calculations: |
+    #!/bin/bash
+    #SBATCH --job-name=FeNi
+    #SBATCH --nodes=1
+    #SBATCH --ntasks-per-node=4
+    #SBATCH --cpus-per-task=8
+    #SBATCH --gres=gpu:4
+    #SBATCH --account=<account>
+    #SBATCH --partition=<partition>
+    module load <quantum-espresso>
+    source <path-to-the-environment>/bin/activate
+    export OMP_NUM_THREADS=8
+  analysis: |
+    #!/bin/bash
+    #SBATCH --job-name=FeNi
+    #SBATCH --nodes=1
+    #SBATCH --cpus-per-task=8
+    #SBATCH --mem=64G
+    #SBATCH --account=<account>
+    #SBATCH --partition=<partition>
+    source <path-to-the-environment>/bin/activate
+    export OMP_NUM_THREADS=8
+  groups: 2
+  max_jobs: 8
+  max_walltime: 24:00:00
+  polling_interval: 600
+  steps:
+    match: {walltime: 00:30:00}
+    pes: {walltime: 12:00:00, groups: 4}
+```
 
 #### `scheduler`
 
@@ -683,7 +880,7 @@ Batch scheduler of the cluster: `slurm`, `pbs`, `torque`, `lsf`, `sge`, `htcondo
 Command that runs the calculations inside a job.
 
 - With `engine: qe`, the command that starts `pw.x`, without the input file: `mpirun -np 4 pw.x -nk 2`. The number of processes must agree with the resources requested in `calculations`.
-- With `engine: mlip-torchsim`, the path of the Python interpreter of the MACE environment: `/path/to/venvs/mace/bin/python`.
+- With `engine: mlip-torchsim`, the Python interpreter of the environment that contains MACE. It is `python`, since the jobscript activates the environment created by `install.sh`.
 
 #### `pp_command`
 
@@ -703,6 +900,17 @@ Jobscript of the calculations, used by the steps `pes`, `pes_scf`, `adhesion`, `
 
 It must not contain the command that runs `pw.x`, which is added automatically, nor the walltime, which is set in [`cluster.steps`](#clustersteps). With Slurm, the `#SBATCH` directives must precede the first command.
 
+The resources are those of one job, and must agree with `run_command`. In the example above:
+
+| Line | Meaning |
+|---|---|
+| `--job-name=FeNi` | Name of the jobs, to which the step is added: `pes_FeNi` |
+| `--ntasks-per-node=4` | Number of processes, equal to `-np 4` in `run_command` and `pp_command` |
+| `--cpus-per-task=8` | Threads of each process, equal to `OMP_NUM_THREADS` |
+| `--gres=gpu:4` | GPUs of the job, one for each process. Remove it for a version of `pw.x` without GPU support |
+| `module load` | Module that provides `pw.x` and `pp.x` |
+| `source` | Activation of the environment of XInterface |
+
 #### `analysis`
 
 *Type:* text. *Default:* the text of `calculations`.
@@ -713,7 +921,7 @@ Jobscript of the steps that only process data: `match`, `plotpes`, `plotpes_scf`
 
 *Type:* integer. *Default:* none.
 
-Number of jobs among which the calculations of a step are distributed. With `1`, the calculations run one after the other in a single job. The value applies to the steps without their own `groups` in [`cluster.steps`](#clustersteps). With MACE, `1` is recommended, since one job computes all the structures of a step in the same batch.
+Number of groups into which the calculations of a step are divided. Each group is one job, and the groups run in parallel. The value applies to the steps without their own `groups` in [`cluster.steps`](#clustersteps). See [Distribution of the calculations](#distribution-of-the-calculations).
 
 #### `max_jobs`
 
@@ -767,13 +975,13 @@ Walltime of each job of the step.
 
 *Type:* integer. *Default:* the value of [`cluster.groups`](#groups).
 
-Number of jobs of the step. It is accepted only for the steps that perform calculations: `pes`, `pes_scf`, `adhesion`, `ppes` and `charge`.
+Number of groups of the step. It is accepted only for the steps that perform calculations: `pes`, `pes_scf`, `adhesion`, `ppes` and `charge`.
 
 #### `submit_options`
 
 *Type:* list of strings. *Default:* none.
 
-Options passed to the submission command of the scheduler, for example the queue. They take precedence over the directives of the jobscript.
+Options passed to the submission command of the scheduler, for example the queue. They take precedence over the directives of the jobscript. The time limit cannot be given here, since it is set by `walltime`.
 
 ### `cluster.engines`
 
@@ -797,6 +1005,48 @@ Maximum number of structures computed at the same time.
 
 Maximum number of atoms evaluated in one call of the model. If the memory of the GPU is exhausted, the batch is automatically divided.
 
+### Distribution of the calculations
+
+The steps `pes`, `pes_scf`, `adhesion`, `ppes` and `charge` consist of several calculations, independent of each other. Their number is given in [Workflow steps](interface.md). XInterface divides the calculations of a step into the number of groups given by `groups`, and submits one job for each group. The calculations of a group run one after the other, while the groups run in parallel.
+
+| `groups` | Execution |
+|---|---|
+| `1` | In series: one job performs all the calculations, one after the other |
+| between `1` and the number of calculations | Mixed: several groups run in parallel, and the calculations of each group in series |
+| number of calculations | In parallel: every calculation has its own job |
+
+For example, a PPES with 16 calculations, whose jobs request one node each, can be distributed as follows. The duration, in units of the average duration \(t\) of one calculation, does not include the waiting time in the queue.
+
+| `groups` | Jobs | Calculations at the same time | Nodes | Duration |
+|---|---|---|---|---|
+| `1` | 1 | 1 | 1 | \(16\,t\) |
+| `4` | 4 | 4 | 4 | \(4\,t\) |
+| `16` | 16 | 16 | 16 | \(t\) |
+
+The number of groups can be different for each step. The following file runs four calculations of the PES at the same time and all the 16 calculations of the PPES in parallel, while the three calculations of the charge run in series:
+
+```yaml
+cluster:
+  groups: 1
+  steps:
+    pes: {walltime: 12:00:00, groups: 4}
+    ppes: {walltime: 02:00:00, groups: 16}
+    charge: {walltime: 02:00:00}
+```
+
+The following rules apply.
+
+- **Resources.** The jobscript in [`calculations`](#calculations) describes one job. With `groups: 4` and one node in the jobscript, the step uses four nodes.
+- **Assignment.** The calculations are not assigned to the groups in advance. A job that completes a calculation takes the next one not yet started, so that the load is balanced also when the durations are different.
+- **Walltime.** The walltime must be sufficient for the calculations that a group performs in series. If it expires, the calculation in progress is continued and those not yet started are performed in a new job.
+- **Number of jobs.** The jobs are never more than the calculations. `groups` is also the maximum number of jobs of the step in the queue at the same time, including those of the repeated calculations.
+- **Simultaneous steps.** Steps that do not depend on each other, such as `pes` and `pes_scf`, or `ppes` and `charge`, run at the same time, and their jobs add up. The total number of jobs of the run is limited by [`max_jobs`](#max_jobs).
+- **Precedence.** The option `--groups` of the command line prevails over `cluster.steps.<step>.groups`, which prevails over `cluster.groups`. If no value is given, it is requested in the terminal.
+
+The parallel execution of a single calculation, over processes, pools of k-points and GPUs, is independent of `groups`. It is defined by `run_command`, for example `mpirun -np 4 pw.x -nk 2`, and by the resources of the jobscript.
+
+**With MACE** use `groups: 1`. One job evaluates all the structures of the step together, on a single GPU. A larger number of groups gives no advantage, since the first job that starts takes all the calculations available.
+
 ## Generation of a single input
 
 The command [`xinterface gen`](cli.md#gen) generates the input of one `pw.x` calculation from a structure file. Its configuration file contains the section `structure` in place of `interface`, together with the [species](#species-and-pseudopotentials), [`kpoints`](#kpoints) and [`qe`](#qe). In this case `calculation` (`scf` or `relax`), `prefix`, `outdir`, `title`, `restart_mode` and `max_seconds` are given by the user in `qe.control`, and `version` is optional. A complete template is available in [`examples/single_input.yaml`](https://github.com/vitofod/XInterface/blob/main/examples/single_input.yaml).
@@ -813,6 +1063,20 @@ generation:
 ```
 
 ### `structure`
+
+```yaml
+structure:
+  file: slab.xyz
+  format: xyz
+  cell:
+    source: config
+    vectors: [[4.98, 0, 0], [2.49, 4.313, 0], [0, 0, 30]]
+  constraints:
+    read_from_file: false
+    default_if_pos: [1, 1, 1]
+    overrides:
+      - {atoms: [1, 2, 3, 4], if_pos: [0, 0, 0]}
+```
 
 #### `file` { #structure-file }
 
@@ -869,6 +1133,12 @@ Constraints of individual atoms, counted from 1. They take precedence over those
 The keys `xyz_units` and `cell.units` accept only `angstrom`, and `preserve_atom_order` and `preserve_species_labels` accept only `true`. They can be omitted.
 
 ### `generation`
+
+```yaml
+generation:
+  file_prefix: slab.pwi
+  overwrite: true
+```
 
 #### `file_prefix`
 

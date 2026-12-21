@@ -855,9 +855,10 @@ class ClusterParams:
     run_command : str
         Command of the engine of ``interface.engine``. With ``qe``, pw.x up
         to the input file, e.g. ``mpirun -np 32 pw.x -nk 4``. With
-        ``mlip-torchsim``, the Python of the environment of the MLIP, e.g.
-        ``/path/to/mlip-env/bin/python``: the worker adds the executor of the
-        batches and the file of the batch. ``xinterface check`` shows the
+        ``mlip-torchsim``, the Python that has the MLIP: ``python`` when the
+        jobscript activates the environment of ``install.sh``, or the path of
+        the Python of another environment. The worker adds the executor of
+        the batches and the file of the batch. ``xinterface check`` shows the
         command as it runs.
     calculations : str
         Text of the jobscript of the calculations (pw.x and pp.x, or the MLIP).

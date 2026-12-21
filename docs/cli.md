@@ -6,12 +6,24 @@ All the functions of XInterface are available through the command `xinterface`:
 xinterface [-v] [-T] COMMAND [-r DIR] [options]
 ```
 
+The list of the commands, with a short description of each, is printed by
+
+```bash
+xinterface --help
+```
+
+Every command has its own help, which describes its arguments and options:
+
+```bash
+xinterface prepare --help
+```
+
 | Option | Meaning |
 |---|---|
 | `-v`, `--version` | Prints the version |
 | `-T`, `--traceback` | Prints the complete traceback of an error |
 | `-r DIR`, `--run DIR` | Directory of the run. The default is the current directory |
-| `-h`, `--help` | Prints the help. `xinterface COMMAND --help` describes a single command |
+| `-h`, `--help` | Prints the help of `xinterface`, or of the command after which it is written |
 
 The exit code is 0 if the command succeeds, 1 in case of error and 2 if the command is not written correctly.
 
@@ -57,7 +69,7 @@ Starts the workflow in the background and returns immediately. All the steps lis
 
 | Option | Meaning |
 |---|---|
-| `--groups M` | Number of jobs of each step, in place of the value in the configuration file |
+| `--groups M` | Number of [groups](configuration.md#distribution-of-the-calculations) of each step, in place of the value in the configuration file |
 | `--dry-run` | Shows the first jobs that would be submitted, without submitting them. It is available only before the first submission |
 
 ### `stop`

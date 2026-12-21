@@ -7,7 +7,7 @@ At the end of the tutorial the following quantities are available: the potential
 ## Requirements
 
 - XInterface [installed](installation.md) on the cluster
-- Quantum ESPRESSO 7.1, 7.2 or 7.3, with `pw.x` and `pp.x`
+- Quantum ESPRESSO, with the programs `pw.x` and `pp.x`
 - The pseudopotential `Ni.pbe-n-rrkjus_psl.0.1.UPF`, from the PSlibrary
 
 The input files are provided in the directory [`examples/ni_ni`](https://github.com/vitofod/XInterface/tree/main/examples/ni_ni) of the source code.
