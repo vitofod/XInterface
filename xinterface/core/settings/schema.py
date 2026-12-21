@@ -481,6 +481,16 @@ class KPoints:
     gamma_for_unshifted_1x1x1: bool = True
 
 
+def grid_refused(grid, offset):
+    """Why pw.x refuses a grid of ``K_POINTS automatic``, or None (``read_cards.f90`` of 7.2)."""
+    shown = ' '.join(str(n) for n in (*(grid or ()), *(offset or ())))
+    if any(n < 1 for n in grid or ()):
+        return f'pw.x refuses the grid {shown}: each division must be 1 or more'
+    if any(shift not in (0, 1) for shift in offset or ()):
+        return f'pw.x refuses the grid {shown}: each shift must be 0 or 1'
+    return None
+
+
 @dataclass
 class GenerationParams:
     """``generation``: the input file of the single calculation.
@@ -1081,6 +1091,9 @@ class SlabParams:
     kpoints : KPoints or None
         Grid of k-points used for the slab, read with ``kpoints: auto`` only;
         without it, the one of its file, an input or output of pw.x.
+    kpoints_file : str or None
+        The file that gave ``kpoints``, set by the loader; None for one of the
+        settings.
 
     Notes
     -----
@@ -1097,6 +1110,7 @@ class SlabParams:
     name: str | None = None
     bulk_modulus: float | str | None = None  # used with set_bm: true
     kpoints: KPoints | None = None           # used with kpoints: auto
+    kpoints_file: str | None = field(default=None, init=False, repr=False, compare=False)
 
     def check(self, path):
         """Validate the entry; errors name ``path``."""
@@ -1107,6 +1121,10 @@ class SlabParams:
         _three(f'{path}.miller', self.miller)
         if self.kpoints is not None and self.kpoints.mode not in ('automatic', 'gamma'):
             raise SettingsError(f'{path}.kpoints', 'give the grid used for the slab, e.g. 8 8 1')
+        # This grid never reaches pw.x, which would refuse it.
+        refused = self.kpoints is not None and grid_refused(self.kpoints.grid, self.kpoints.offset)
+        if refused:
+            raise SettingsError(f'{path}.kpoints', refused)
 
 
 @dataclass

@@ -19,14 +19,14 @@ With ``auto`` the rule is:
 1. the density of a slab is the highest of ``N_i / |b_i|`` along its two
    reciprocal vectors, with ``N_i`` the divisions of the grid used for the slab
    (``resolve_slab_kpoints``) and ``|b_i|`` in 1/angstrom, the factor 2π
-   included: the unit of ``kdens``;
-2. the supercell that the matching made of the slab, before the strain, needs
-   ``|B_j|`` times that density of divisions along each of its reciprocal
-   vectors. A supercell twice as long in both directions needs half of the
-   divisions of the slab;
+   included: the unit of ``kdens``. The shifts of that grid do not count;
+2. on the cell of the interface, the one of the calculations, the slab needs
+   ``|B_j|`` times that density of divisions along each reciprocal vector: a
+   cell twice as long needs half of the divisions, one that the strain made
+   shorter a little more;
 3. the grid of the interface has, along each vector, the larger of the numbers
-   that its two slabs need, rounded up, so that neither slab is sampled less
-   than in its own calculations; one division along z and no shift.
+   that its two slabs need, rounded up, so that its density is not below that
+   of either slab; one division along z and never a shift.
 
 E.g. for square cells, a slab of 4 angstrom with 8 8 1 and one of 3 angstrom
 with 6 6 1, matched on a cell of 12 angstrom, need 2.67 and 1.5 divisions: the
@@ -41,8 +41,8 @@ stays valid.
 Notes
 -----
 The same rule as XSurf for the slabs of different thickness
-(``slab.kpoint_grids``): the finest spacing of the starting grid, divisions
-rounded up, one along z.
+(``slab.kpoint_grids``): the finest spacing of the starting grid, on the cell of
+the new calculation, divisions rounded up, one along z.
 
 To remove: TribChem gave each slab the ``kdens`` converged for its bulk, the
 interface the highest of the two (``generate_interface_comp_params``,
@@ -63,9 +63,12 @@ from xinterface.vendored.highput.database.dbtools import read_one_entry
 
 # Entry of the document with the grid of ``kpoints: auto``.
 COMP_PARAMS = ('comp_params',)
-# Part of a division neglected when the divisions are rounded up: the cells of two slabs that
-# should be the same differ by the digits of their files and by their relaxations.
+# Part of a division neglected when the divisions are rounded up: cells that should be the same
+# differ by the digits of their files and by their relaxations.
 NEGLIGIBLE = 0.01
+# The rule, kept in the provenance of the grid: one made by another rule is not current, and match
+# runs again.
+GRID_RULE = 'density_on_interface_cell'
 
 
 def is_auto(settings):
@@ -103,36 +106,38 @@ def slab_density(grid, a, b, area):
     return max(n / length for n, length in zip(grid, reciprocal_lengths(a, b, area)))
 
 
-def interface_kpoints(slabs):
+def interface_kpoints(slabs, cell):
     """Grid of an interface from those of its two slabs (the rule of the module notes).
 
     Parameters
     ----------
     slabs : list of dict
         Of each slab: ``id``; ``kpoints``, the ``KPoints`` of its calculations,
-        on the vectors of its file; ``swapped``, whether the workflow exchanged
-        the vectors a and b of the file (``WorkflowSlab``); ``cell`` and
-        ``supercell``, each as ``(a, b, gamma, area)``
-        (``match.cell_parameters``), of the slab of the workflow and of its
-        supercell before the strain.
+        on the vectors of its file; ``file``, where that grid was read, None for
+        one of the settings; ``swapped``, whether the workflow exchanged the
+        vectors a and b of the file (``WorkflowSlab``); ``cell``, as
+        ``(a, b, gamma, area)`` (``match.cell_parameters``), of the slab of the
+        workflow.
+    cell : tuple of float
+        The same of the interface, which is the cell of every calculation.
 
     Returns
     -------
     dict
         ``kdens``, the higher density; ``grid`` and ``offset`` of the interface;
-        ``slabs``: of each slab its ``id``, ``grid``, ``offset``, ``kdens`` and
-        ``needed``, the divisions that its supercell needs along a and b, not
-        rounded.
+        ``slabs``: of each slab its ``id``, ``grid``, ``offset``, ``file``,
+        ``kdens`` and ``needed``, the divisions that its density needs along a
+        and b of the interface, not rounded.
     """
+    interface = reciprocal_lengths(cell[0], cell[1], cell[3])
     found = []
     for slab in slabs:
         grid, offset = grid_of(slab['kpoints'])
         along_ab = grid[1::-1] if slab['swapped'] else grid[:2]
         a, b, _, area = slab['cell']
         density = slab_density(along_ab, a, b, area)
-        a, b, _, area = slab['supercell']
-        found.append({'id': slab['id'], 'grid': grid, 'offset': offset, 'kdens': density,
-                      'needed': [density * length for length in reciprocal_lengths(a, b, area)]})
+        found.append({'id': slab['id'], 'grid': grid, 'offset': offset, 'file': slab['file'],
+                      'kdens': density, 'needed': [density * length for length in interface]})
     grid = [max(1, math.ceil(max(needed) - NEGLIGIBLE))
             for needed in zip(*(slab['needed'] for slab in found))]
     return {'kdens': max(slab['kdens'] for slab in found), 'grid': grid + [1],

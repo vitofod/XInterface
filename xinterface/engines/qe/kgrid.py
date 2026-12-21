@@ -16,6 +16,13 @@ file of a slab is an input or an output of pw.x, the grid is in it:
   equivalent by the symmetries of the lattice: ``grid_of_points`` looks for the
   grid that gives every star its weight.
 
+More than one grid may do so: they are the same calculation to pw.x, with the
+same points and weights, but their densities may differ. In a hexagonal cell
+3 3 1 1 1 0 and 3 6 1 1 0 0 give the same list. The one with the fewest points
+is read. It has the density of the grid of the input whenever that grid has no
+shift, or a shift along both vectors; with a shift along one vector only it may
+have half of it, and ``kpoints`` of the slab in the settings gives the grid.
+
 Only the divisions along a and b are looked for in an output: the calculation
 of a slab needs no more than one along c.
 """
@@ -92,7 +99,10 @@ def input_grid(card_lines):
             return [1, 1, 1], [0, 0, 0]
         if kind != 'automatic':
             raise KGridError(f'its K_POINTS {kind} is a list of points, not a grid')
-        numbers = [int(n) for n in card_lines[i + 1].split()[:6]]
+        line = ''.join(card_lines[i + 1:i + 2])
+        numbers = [int(n) for n in line.replace(',', ' ').split()[:6] if n.lstrip('+-').isdigit()]
+        if len(numbers) < 6:
+            raise KGridError(f'its K_POINTS automatic needs six integers, got {line.strip()!r}')
         return numbers[:3], numbers[3:]
     raise KGridError('it has no K_POINTS')
 
@@ -138,8 +148,7 @@ def grid_of_points(points, weights, vectors):
     tuple or None
         ``((n1, n2), (s1, s2))``, divisions and shifts as in ``K_POINTS
         automatic``: the grid with the fewest points that gives every star its
-        weight. Two grids that do so are the same points to pw.x, so the
-        smallest one tells their density; of 6 x 4 and 4 x 6 in a cell whose
+        weight (see the module notes); of 6 x 4 and 4 x 6 in a cell whose
         symmetries exchange a and b, the second. None when no grid does.
     """
     symmetries = plane_symmetries(vectors)

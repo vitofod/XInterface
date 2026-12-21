@@ -223,7 +223,8 @@ def resolve_slab_kpoints(settings):
     Parameters
     ----------
     settings : xinterface.core.settings.Settings
-        With ``interface``; ``kpoints`` of its slabs is changed in place.
+        With ``interface``; ``kpoints`` and ``kpoints_file`` of its slabs are
+        changed in place.
 
     Returns
     -------
@@ -238,7 +239,7 @@ def resolve_slab_kpoints(settings):
     if settings.interface is None or settings.kpoints.mode != 'auto':
         return []
     # Imported here: the reading of the files of pw.x belongs to the engine.
-    from xinterface.core.settings.schema import KPoints
+    from xinterface.core.settings.schema import KPoints, grid_refused
     from xinterface.engines.qe.kgrid import KGridError, read_grid
 
     sentences = []
@@ -251,11 +252,13 @@ def resolve_slab_kpoints(settings):
             if fmt not in ('pwi', 'pwo'):
                 raise KGridError('it is not an input or an output of pw.x')
             grid, offset = _read_once(read_grid, path, fmt)
+            if grid_refused(grid, offset):
+                raise KGridError(grid_refused(grid, offset))
         except KGridError as error:
             raise StructureError(
                 f'interface.slabs[{i}].kpoints: kpoints: auto needs the grid used for the slab, and '
                 f'{path} does not give it: {error}; write it here, e.g. kpoints: 8 8 1 0 0 0') from None
-        slab.kpoints = KPoints('automatic', list(grid), list(offset))
+        slab.kpoints, slab.kpoints_file = KPoints('automatic', list(grid), list(offset)), slab.file
         sentences.append(f'interface.slabs[{i}].kpoints = {" ".join(map(str, [*grid, *offset]))}, '
                          f'read from {slab.file}')
     return sentences

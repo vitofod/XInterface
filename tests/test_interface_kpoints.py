@@ -14,11 +14,14 @@ import logging
 import math
 import shutil
 
+import ase.io
 import numpy as np
 import pytest
+from pymatgen.core.structure import Structure
 
+import golden_cases
 from cli_helpers import SYSTEM, write_run
-from test_pes import document, edit_config, pes_run
+from test_pes import SLABS, document, edit_config, pes_run
 from test_qe_kgrid import pw_output
 from test_species_auto import write_pwi
 from xinterface.cli.run import build_orchestrator, load_run
@@ -26,11 +29,12 @@ from xinterface.core.settings import SettingsError
 from xinterface.core.settings.schema import KPoints
 from xinterface.core.store import PrerequisiteError, check_prerequisites, is_done, read_system
 from xinterface.core.structures import inputs as structure_inputs
+from xinterface.core.structures.convert import to_atoms
 from xinterface.execution.layout import system_dir
 from xinterface.execution.orchestrator import OrchestratorError
 from xinterface.workflows.interface import pes
-from xinterface.workflows.interface.kpoints import (COMP_PARAMS, calculation_kpoints, grid_text,
-                                                    interface_kpoints)
+from xinterface.workflows.interface.kpoints import (COMP_PARAMS, GRID_RULE, calculation_kpoints,
+                                                    grid_text, interface_kpoints)
 from xinterface.workflows.interface.match import (MatchStep, cell_parameters, kpoints_expected,
                                                   match_entries, match_provenance)
 
@@ -44,14 +48,14 @@ def plane(a, b, gamma=90.0):
     return a, b, gamma, a * b * math.sin(math.radians(gamma))
 
 
-def slab(grid, cell, supercell=None, swapped=False, name='slab'):
-    return {'id': name, 'kpoints': KPoints('automatic', grid, [0, 0, 0]), 'swapped': swapped,
-            'cell': cell, 'supercell': supercell or cell}
+def slab(grid, cell, swapped=False, name='slab', offset=(0, 0, 0)):
+    return {'id': name, 'kpoints': KPoints('automatic', grid, list(offset)), 'file': None,
+            'swapped': swapped, 'cell': cell}
 
 
 def test_grid_of_two_square_slabs_on_a_larger_cell():
-    found = interface_kpoints([slab([8, 8, 1], plane(4, 4), plane(12, 12), name='first'),
-                               slab([6, 6, 1], plane(3, 3), plane(12, 12), name='second')])
+    found = interface_kpoints([slab([8, 8, 1], plane(4, 4), name='first'),
+                               slab([6, 6, 1], plane(3, 3), name='second')], plane(12, 12))
     # 8 divisions on a third of the reciprocal length, 6 on a fourth of it: the larger, rounded up.
     assert [s['needed'] for s in found['slabs']] == [pytest.approx([8 / 3] * 2), pytest.approx([1.5] * 2)]
     assert (found['grid'], found['offset']) == ([3, 3, 1], [0, 0, 0])
@@ -62,49 +66,57 @@ def test_grid_of_two_square_slabs_on_a_larger_cell():
 def test_grid_is_enough_for_both_slabs_and_no_larger():
     rng = np.random.default_rng(0)
     for _ in range(300):
-        slabs, needed = [], []
+        slabs, needed, interface = [], [], (*rng.uniform(5, 25, 2), rng.uniform(55, 125))
         for _ in range(2):
             a, b = rng.uniform(2.5, 9, 2)
             gamma = rng.uniform(55, 125)
             grid = [int(n) for n in rng.integers(1, 13, 2)] + [1]
             cell = plane(a, b, gamma)
-            supercell = plane(*rng.uniform(5, 25, 2), rng.uniform(55, 125))
-            slabs.append(slab(grid, cell, supercell))
+            slabs.append(slab(grid, cell, offset=[*rng.integers(0, 2, 2).tolist(), 0]))
             # The same numbers from the vectors.
             reciprocal = [2 * np.pi * np.linalg.inv(
                 [[a, 0], [b * np.cos(np.radians(g)), b * np.sin(np.radians(g))]]).T
-                for a, b, g, _ in (cell, supercell)]
+                for a, b, g in (cell[:3], interface)]
             lengths, big = (np.linalg.norm(vectors, axis=1) for vectors in reciprocal)
             needed.append(big * max(grid[:2] / lengths))
-        found = np.array(interface_kpoints(slabs)['grid'][:2])
-        needed = np.max(needed, axis=0)
+        made = interface_kpoints(slabs, plane(*interface))
+        # Never a shift, whatever those of the slabs.
+        assert made['offset'] == [0, 0, 0]
+        found, needed = np.array(made['grid'][:2]), np.max(needed, axis=0)
         assert (found >= needed - 0.01).all()
         assert ((found == 1) | (found - 1 < needed - 0.01)).all()
 
 
-@pytest.mark.parametrize('mismatch', [0.998, 1.0, 1.002])
-def test_supercell_of_twice_the_cell_takes_half_of_the_divisions(mismatch):
-    cell = plane(2.5, 2.5, 120)
-    twice = plane(5 * mismatch, 5 * mismatch, 120)
-    assert interface_kpoints([slab([8, 8, 1], cell, twice)])['grid'] == [4, 4, 1]
+@pytest.mark.parametrize('strain, divisions', [
+    (0.0, 4), (0.002, 4), (0.05, 4),    # as long as the supercell, or longer
+    (-0.002, 4),                        # 4.008 divisions: the digits of the files
+    (-0.0281, 5),                       # Fe on Ni: 4.116, more than the grid of the slab gives
+])
+def test_the_strain_of_the_interface_counts(strain, divisions):
+    side = 5 * (1 + strain)
+    found = interface_kpoints([slab([8, 8, 1], plane(2.5, 2.5, 120))], plane(side, side, 120))
+    assert found['grid'] == [divisions, divisions, 1]
+    assert found['slabs'][0]['needed'] == pytest.approx([4 / (1 + strain)] * 2)
 
 
 def test_highest_density_of_the_two_directions():
     # 8 divisions on 4 angstrom, 2 on 12 angstrom: too few along the second, which the interface
     # does not inherit.
-    assert interface_kpoints([slab([8, 2, 1], plane(4, 12))])['grid'] == [8, 3, 1]
+    cell = plane(4, 12)
+    assert interface_kpoints([slab([8, 2, 1], cell)], cell)['grid'] == [8, 3, 1]
 
 
 def test_grid_refers_to_the_vectors_of_the_file():
     # The file has a = 10 and b = 3 angstrom; its left-handed cell was turned into a = 3, b = 10.
-    found = interface_kpoints([slab([2, 7, 1], plane(3, 10), swapped=True)])
+    cell = plane(3, 10)
+    found = interface_kpoints([slab([2, 7, 1], cell, swapped=True)], cell)
     assert found['grid'] == [7, 3, 1] and found['slabs'][0]['grid'] == [2, 7, 1]
-    assert interface_kpoints([slab([7, 2, 1], plane(3, 10))])['grid'] == [7, 3, 1]
+    assert interface_kpoints([slab([7, 2, 1], cell)], cell)['grid'] == [7, 3, 1]
 
 
 def test_slab_at_the_gamma_point():
     large = {**slab([1, 1, 1], plane(20, 20)), 'kpoints': KPoints('gamma')}
-    found = interface_kpoints([large])
+    found = interface_kpoints([large], plane(20, 20))
     assert found['grid'] == [1, 1, 1]
     assert grid_text(found['slabs'][0]['grid'], found['slabs'][0]['offset']) == '1 1 1 0 0 0'
 
@@ -171,6 +183,22 @@ def test_file_that_does_not_give_the_grid(two_files, file, text, reason):
     assert message.endswith('write it here, e.g. kpoints: 8 8 1 0 0 0')
 
 
+@pytest.mark.parametrize('grid', ['0 6 1', '0 0 1', '[-3, 3, 1]', '6 6 1 2 0 0', '6 6 0'])
+def test_grid_of_a_slab_that_pw_x_refuses(two_files, grid):
+    # pw.x never reads it: nothing after this would tell.
+    edit_config(two_files, 'id: Cu111\n', f'id: Cu111\n      kpoints: {grid}\n')
+    with pytest.raises(SettingsError, match=r'interface\.slabs\[0\]\.kpoints: pw.x refuses the grid'):
+        load_run(two_files)
+
+
+@pytest.mark.parametrize('grid', ['0 6 1 0 0 0', '6 6 1 2 0 0', '6 6 1'])
+def test_grid_of_a_file_that_pw_x_refuses(two_files, grid):
+    path = two_files / 'slabs' / 'Cu111.pwi'
+    path.write_text(path.read_text().replace('8 8 1 1 1 0', grid))
+    with pytest.raises(SettingsError, match='pw.x refuses the grid|six integers'):
+        load_run(two_files)
+
+
 @pytest.mark.parametrize('kpoints', [KDENS, 'kpoints: 6 6 1 0 0 0', 'kpoints: gamma'])
 def test_other_forms_read_no_grid(two_files, kpoints):
     edit_config(two_files, 'kpoints: auto', kpoints)
@@ -187,7 +215,7 @@ def auto_run(tmp_path_factory):
     run_dir = pes_run(tmp_path_factory.mktemp('auto'))
     edit_config(run_dir, KDENS, 'kpoints: auto')
     edit_config(run_dir, 'id: Cu111\n', 'id: Cu111\n      kpoints: 12 12 1\n')
-    edit_config(run_dir, 'id: Al111\n', 'id: Al111\n      kpoints: 14 14 1 1 1 0\n')
+    edit_config(run_dir, 'id: Al111\n', 'id: Al111\n      kpoints: 9 9 1 1 1 0\n')
     MatchStep().analyse(run_dir, SYSTEM, [])
     return run_dir
 
@@ -209,27 +237,46 @@ def test_match_writes_the_grid_of_the_interface(auto_run):
     assert list(found) == ['kdens', 'grid', 'offset', 'slabs']
     # Al is on top: first, as in match.output.
     assert [(s['id'], s['grid'], s['offset']) for s in found['slabs']] == [
-        ('Al111', [14, 14, 1], [1, 1, 0]), ('Cu111', [12, 12, 1], [0, 0, 0])]
+        ('Al111', [9, 9, 1], [1, 1, 0]), ('Cu111', [12, 12, 1], [0, 0, 0])]
     interface = pes._structure(doc['structure']['init']['interface'])
-    lengths = interface.lattice.reciprocal_lattice.abc[:2]
+    lengths = np.array(interface.lattice.reciprocal_lattice.abc[:2])
     densities = [s['kdens'] for s in found['slabs']]
     assert found['kdens'] == max(densities)
-    # Against the strained cell: the strain of a slab moves the divisions it needs by as much.
-    needed = np.array(lengths) * max(densities)
-    assert (np.abs(np.array(found['grid'][:2]) - needed) < 1.03).all()
-    assert found['grid'][2] == 1 and found['offset'] == [0, 0, 0]
-    assert 1 < found['grid'][0] < 12
+    assert [s['needed'] for s in found['slabs']] == [pytest.approx(d * lengths) for d in densities]
+    # A supercell of Cu 3 x 3 takes 4 divisions; the interface is 0.6 % shorter, and takes 5.
+    assert (found['grid'], found['offset']) == ([5, 5, 1], [0, 0, 0])
+    assert (found['grid'][:2] / lengths >= max(densities)).all()
 
 
 def test_match_tells_the_grid(auto_run, caplog):
     grid = grid_text(*grid_of(auto_run))
     output = (system_dir(auto_run, SYSTEM) / 'match' / 'match.output').read_text(encoding='utf-8')
-    assert f'# Grid of the interface and of its slabs, in every calculation: {grid}\n' in output
-    assert '14 14 1 1 1 0' in output and '12 12 1 0 0 0' in output
+    assert f'# K_POINTS of the interface and of its slabs, in every calculation: {grid}\n' in output
+    rows = [line.split() for line in output.splitlines() if ' 1 1 1 0 ' in line or '12 12 1' in line]
+    assert [(row[1], row[2:8], row[-3:]) for row in rows] == [
+        ('Al111', '9 9 1 1 1 0'.split(), ['in', 'the', 'settings']),
+        ('Cu111', '12 12 1 0 0 0'.split(), ['in', 'the', 'settings'])]
     with caplog.at_level(logging.INFO, logger='xinterface'):
         MatchStep().analyse(auto_run, SYSTEM, [])
-    assert f'k-points of the interface: {grid}, from the grids of the slabs (Al111 14 14 1 1 1 0, ' \
+    assert f'k-points of the interface: {grid}, from the grids of the slabs (Al111 9 9 1 1 1 0, ' \
         'Cu111 12 12 1 0 0 0)' in caplog.text
+
+
+def test_match_tells_the_file_of_each_grid(two_files):
+    # The slabs of the example, as inputs of pw.x.
+    dicts = golden_cases.slab_dicts()
+    for name, element, grid in (('Cu111', 'Cu', '12 12 1 1 1 0'), ('Al111', 'Al', '9 9 1 0 0 0')):
+        path = two_files / 'slabs' / f'{name}.pwi'
+        ase.io.write(path, to_atoms(Structure.from_dict(dicts[SLABS[name]])), format='espresso-in',
+                     pseudopotentials={element: f'{element}.UPF'}, kpts=None)
+        path.write_text(path.read_text().replace('K_POINTS gamma', f'K_POINTS automatic\n{grid}'))
+    edit_config(two_files, 'slabs/Al111.pwo', 'slabs/Al111.pwi')
+    MatchStep().analyse(two_files, SYSTEM, [])
+    output = (system_dir(two_files, SYSTEM) / 'match' / 'match.output').read_text(encoding='utf-8')
+    rows = [' '.join(line.split()) for line in output.splitlines()]
+    assert any(row.startswith('# Al111 9 9 1 0 0 0 ') and row.endswith(' slabs/Al111.pwi') for row in rows)
+    assert any(row.startswith('# Cu111 12 12 1 1 1 0 ') and row.endswith(' slabs/Cu111.pwi') for row in rows)
+    assert '# K_POINTS of the interface and of its slabs, in every calculation: 5 5 1 0 0 0' in rows
 
 
 def test_the_grid_has_its_own_provenance(auto_run):
@@ -237,7 +284,9 @@ def test_the_grid_has_its_own_provenance(auto_run):
     settings = load_run(auto_run)
     (expected,) = kpoints_expected(settings).values()
     assert stored.provenance(COMP_PARAMS) == expected
-    assert expected.parameters['slab_kpoints'] == ['12 12 1 0 0 0', '14 14 1 1 1 0']
+    assert expected.parameters['slab_kpoints'] == ['12 12 1 0 0 0', '9 9 1 1 1 0']
+    # The rule is part of it: a grid made by another one is not current.
+    assert expected.parameters['kpoints_rule'] == GRID_RULE
     assert stored.provenance(match_entries()[0]) == match_provenance(settings) != expected
     assert MatchStep().done(auto_run, SYSTEM)
 
@@ -254,6 +303,20 @@ def test_another_grid_of_a_slab_asks_for_match_again(auto_copy):
     assert MatchStep().done(auto_copy, SYSTEM)
     assert grid_of(auto_copy)[0][0] > before[0][0]
     assert document(auto_copy)['structure'] == interface
+
+
+def test_the_file_of_another_grid_is_not_accepted(auto_copy):
+    # As after a stop between the entries and the file: the same interface, with another grid.
+    output = system_dir(auto_copy, SYSTEM) / 'match' / 'match.output'
+    before = output.read_text(encoding='utf-8')
+    edit_config(auto_copy, 'kpoints: 12 12 1', 'kpoints: 24 24 1')
+    MatchStep().analyse(auto_copy, SYSTEM, [])
+    after = output.read_text(encoding='utf-8')
+    assert MatchStep().done(auto_copy, SYSTEM)
+    output.write_text(before, encoding='utf-8')
+    assert not MatchStep().done(auto_copy, SYSTEM)
+    output.write_text(after, encoding='utf-8')
+    assert MatchStep().done(auto_copy, SYSTEM)
 
 
 @pytest.mark.parametrize('kpoints', [KDENS, 'kpoints: 4 4 1'])

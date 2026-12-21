@@ -104,6 +104,34 @@ def test_grid_of_the_points_of_pw_x(name, crystal):
         assert ((2, 4), (1, 0), ((2, 2), (1, 1))) in smaller
 
 
+@pytest.mark.parametrize('name, supercell', [
+    ('hexagonal', ((1, 0), (0, 1))), ('hexagonal', ((2, 0), (0, 1))), ('centred', ((1, 0), (0, 1))),
+    ('hexagonal', ((1, 0), (1, 1))), ('rectangular', ((1, 0), (1, 1))), ('square', ((2, 0), (0, 1))),
+])
+def test_only_a_shift_along_one_side_can_hide_the_density(name, supercell):
+    """Without shifts, or with both, a grid is read with its own density.
+
+    pw.x does the same calculation with 2 x 4 shifted along one vector of a hexagonal cell and
+    with 2 x 2 shifted along both: the smaller is read, of half the density.
+    """
+    vectors = np.array(supercell) @ np.array(LATTICES[name][0], float)
+    symmetries = {tuple(map(tuple, m)) for m in plane_symmetries(vectors).tolist()}
+    lengths = np.linalg.norm(np.linalg.inv(vectors), axis=0)
+    lower = set()
+    for size in itertools.product(range(1, 7), repeat=2):
+        for shift in itertools.product((0, 1), repeat=2):
+            total = stars(size, shift, symmetries)
+            points = [[float(x) for x in min(star)] for star in total]
+            found, _ = grid_of_points(points, [float(w) for w in total.values()], vectors)
+            density, read = (max(n / length for n, length in zip(s, lengths)) for s in (size, found))
+            assert read < density + 1e-9
+            if read < density - 1e-9:
+                lower.add(shift)
+    assert lower <= {(1, 0), (0, 1)}
+    if (name, supercell) in (('hexagonal', ((1, 0), (0, 1))), ('hexagonal', ((2, 0), (0, 1)))):
+        assert lower
+
+
 def test_points_of_no_grid():
     square = LATTICES['square'][0]
     assert grid_of_points([[0, 0], [0.1234, 0.31]], [0.3, 0.7], square) is None

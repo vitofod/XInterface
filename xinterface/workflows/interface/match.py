@@ -47,7 +47,7 @@ The work goes in this order:
    shifts is an error, positions equivalent to none are listed in a warning;
    they are written;
 6. with ``kpoints: auto``, the grid of the interface from those of the two
-   slabs and the supercells of step 4;
+   slabs and its cell;
 7. ``MatchStep.analyse`` writes ``match/interface.extxyz`` and
    ``match/interface.json`` in the folder of the system, records the
    provenance of the entries, saves the document and writes
@@ -131,7 +131,8 @@ from xinterface.vendored.physics.tribology.highsym import (assign_replicate_poin
 from xinterface.vendored.physics.tribology.interface_matcher import (InterfaceMatcher,
                                                                      flip_slab)
 
-from .kpoints import COMP_PARAMS, grid_of, grid_text, interface_kpoints, is_auto
+from .kpoints import (COMP_PARAMS, GRID_RULE, grid_of, grid_text, interface_kpoints,
+                      is_auto)
 from .outputs import analysis_stamp, header, place, staged, written_by
 
 logger = logging.getLogger(__name__)
@@ -211,6 +212,8 @@ class MatchInputs:
         ``mid``, ``formula``, ``name`` and ``miller`` of the interface.
     kpoints : list of KPoints or None
         With ``kpoints: auto``, the grid of each slab.
+    kpoints_files : list of str or None
+        The file where each of them was read, None for one of the settings.
     """
 
     slabs: list
@@ -221,6 +224,7 @@ class MatchInputs:
     start: dict
     ids: dict = field(default_factory=dict)
     kpoints: list | None = None
+    kpoints_files: list | None = None
 
     def provenance(self):
         """Provenance of the entries of the step (``match_provenance``)."""
@@ -360,6 +364,7 @@ def _provenance(params, inter_params, set_bm, start, files, kpoints=None):
         'vacuum': start['vacuum'], 'highsym_positions': HIGHSYM_POSITIONS}
     if kpoints is not None:
         parameters['slab_kpoints'] = [grid_text(*grid_of(k)) for k in kpoints]
+        parameters['kpoints_rule'] = GRID_RULE
     return Provenance.build(STEP, parameters=parameters,
                             files={f'slab_{i + 1}': path for i, path in enumerate(files)})
 
@@ -392,7 +397,8 @@ def kpoints_expected(settings):
     -------
     dict
         ``{COMP_PARAMS: Provenance}``: that of ``match_provenance``, with the
-        grids of the two slabs. Empty when ``match`` does not give the grid
+        grids of the two slabs and the rule that gives the one of the interface
+        (``kpoints.GRID_RULE``). Empty when ``match`` does not give the grid
         (``kpoints.is_auto``).
     """
     if not is_auto(settings):
@@ -440,7 +446,8 @@ def match_inputs(settings):
                        inter_params=inter_params, set_bm=settings.interface.set_bm,
                        start=start,
                        ids={'mid': mid, 'formula': formula, 'name': name, 'miller': miller},
-                       kpoints=slab_kpoints(settings))
+                       kpoints=slab_kpoints(settings),
+                       kpoints_files=[slab.kpoints_file for slab in settings.interface.slabs])
 
 
 # --- matching ---------------------------------------------------------------------------
@@ -800,8 +807,9 @@ def run_match(inputs, store):
         cells, _ = match_cells(match)
         kpoints = interface_kpoints([
             {'id': inputs.params['mid'][i], 'kpoints': inputs.kpoints[i],
-             'swapped': inputs.slabs[i].swapped, 'cell': values['cell'],
-             'supercell': values['supercell']} for i, values in zip((top, 1 - top), cells)])
+             'file': inputs.kpoints_files[i], 'swapped': inputs.slabs[i].swapped,
+             'cell': values['cell']} for i, values in zip((top, 1 - top), cells)],
+            cell_parameters(match.interface.lattice))
         store.update_db(kpoints, COLLECTION, entry=list(COMP_PARAMS), fltr=set_filter(inputs.ids))
     return MatchResult(match, inter_params, hs_match, hs, unassigned, kpoints)
 
@@ -907,16 +915,21 @@ def output_path(sdir):
 
 def kpoints_lines(kpoints):
     """Lines of ``match.output`` on the grid of ``kpoints: auto`` (``MatchResult.kpoints``)."""
-    lines = ['#', '# K-points (auto): the grid of each slab in its own calculations, its density (the '
-                  'highest',
-             '# of N/|b| along a and b, in angstrom, as kdens) and the divisions that its supercell '
-             'needs',
-             f'#   {"slab":<20} {"grid":>14} {"density":>9} {"along_a":>9} {"along_b":>9}']
+    lines = ['#', '# K-points (auto): K_POINTS of each slab in its own calculations, its density (the '
+                  'highest of',
+             '# N/|b| along a and b, in angstrom, as kdens), the divisions that this density needs '
+             'along a',
+             '# and b of the interface, and where K_POINTS was read. The interface takes the larger '
+             'number',
+             '# along each vector, rounded up (0.01 of a division is neglected), without shifts.',
+             f'#   {"slab":<20} {"K_POINTS":>14} {"density":>9} {"along_a":>9} {"along_b":>9}  '
+             'read_in']
     for slab in kpoints['slabs']:
         along_a, along_b = slab['needed']
         lines.append(f'#   {slab["id"]:<20} {grid_text(slab["grid"], slab["offset"]):>14} '
-                     f'{slab["kdens"]:>9.4f} {along_a:>9.3f} {along_b:>9.3f}')
-    return lines + [f'# Grid of the interface and of its slabs, in every calculation: '
+                     f'{slab["kdens"]:>9.4f} {along_a:>9.3f} {along_b:>9.3f}  '
+                     f'{slab["file"] or "kpoints of the slab, in the settings"}')
+    return lines + [f'# K_POINTS of the interface and of its slabs, in every calculation: '
                     f'{grid_text(kpoints["grid"], kpoints["offset"])}']
 
 
@@ -1123,9 +1136,14 @@ class MatchStep(Step):
                    for entry, provenance in (expected | kpoints_expected(settings)).items())
 
     def exports(self, run_dir, system):
-        """Files of the matching saved and the stamp each carries: ``(paths, stamp)``."""
+        """Files of the matching saved and the stamp each carries: ``(paths, stamp)``.
+
+        The stamp is that of the grid of k-points when the matching gave it: its
+        provenance holds that of the interface too.
+        """
         sdir = system_dir(run_dir, system)
-        provenance = read_system(sdir).provenance(match_entries()[0])
+        document = read_system(sdir)
+        provenance = document.provenance(COMP_PARAMS) or document.provenance(match_entries()[0])
         return [output_path(sdir)], analysis_stamp(provenance)
 
     def analyse(self, run_dir, system, calculations):
@@ -1158,7 +1176,8 @@ class MatchStep(Step):
             for entry in match_entries(inputs.start):
                 writer.document.set_provenance(entry, provenance)
             if result.kpoints is not None:
-                writer.document.set_provenance(COMP_PARAMS, inputs.kpoints_provenance())
+                provenance = inputs.kpoints_provenance()
+                writer.document.set_provenance(COMP_PARAMS, provenance)
             output = output_path(sdir)
             with staged([output]) as partials:
                 partials[output].write_text(
