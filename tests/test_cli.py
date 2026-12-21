@@ -171,6 +171,21 @@ def test_check_prints_the_jobscripts_and_their_use(tmp_path, capsys):
     assert 'Jobscript: cluster.analysis, for the analyses: 2 lines, 1 of slurm\n' in out
 
 
+def test_check_counts_the_directives_that_the_scheduler_reads(tmp_path, capsys):
+    run_dir = write_run(tmp_path)
+    set_jobscript(run_dir, '#!/bin/bash\n#SBATCH --nodes=1\nmodule load qe\n#SBATCH --mem=8G\n')
+    assert main(['check', '-r', str(run_dir)]) == 0
+    captured = capsys.readouterr()
+    assert 'for the calculations and the analyses: 4 lines, 1 of slurm\n' in captured.out
+    assert 'move above it line 4 (#SBATCH --mem=8G)' in captured.err
+    # Of the other schedulers, where they stop reading is not known here.
+    edit_config(run_dir, 'scheduler: slurm', 'scheduler: pbs')
+    set_jobscript(run_dir, '#!/bin/bash\n#PBS -N a\nmodule load qe\n#PBS -l mem=8gb\n')
+    assert main(['check', '-r', str(run_dir)]) == 0
+    captured = capsys.readouterr()
+    assert '4 lines, 2 of pbs\n' in captured.out and 'after the first command' not in captured.err
+
+
 def test_the_settings_in_toml_of_an_older_run_are_named(tmp_path, capsys):
     (tmp_path / 'config.toml').write_text('[interface]\n')
     assert main(['status', '-r', str(tmp_path)]) == 1

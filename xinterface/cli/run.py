@@ -34,7 +34,8 @@ from pathlib import Path
 from xinterface.core.settings import load_settings
 from xinterface.core.settings.schema import DEFAULT_WALLTIME, STEPS_WITH_ENGINE
 from xinterface.core.store.atomic import read_json
-from xinterface.execution.jobs import jobscript_placeholders, qos_notes, walltime_notes
+from xinterface.execution.jobs import (directive_notes, jobscript_placeholders, qos_notes,
+                                       walltime_notes)
 from xinterface.execution.manager import JobManager
 from xinterface.execution.orchestrator import STATE_FILE, Orchestrator, interface_graph
 from xinterface.execution.scheduler import JobScheduler
@@ -123,8 +124,9 @@ def print_step_jobs(settings, groups=None, override=False):
     jobscripts whose ``--time`` the walltimes replace are logged as warnings
     (``jobs.walltime_notes``), and so are the jobscripts with a ``--qos``,
     which holds for the steps without one in their options
-    (``jobs.qos_notes``). ``groups`` and ``override`` are those of
-    ``resolve_groups``, applied before printing.
+    (``jobs.qos_notes``), and those with ``#SBATCH`` lines that ``sbatch``
+    ignores (``jobs.directive_notes``). ``groups`` and ``override`` are those
+    of ``resolve_groups``, applied before printing.
     """
     execution = execution_of(settings)
     if groups is not None:
@@ -140,7 +142,8 @@ def print_step_jobs(settings, groups=None, override=False):
             jobs = '1 job'
         shown.append(f'{step} {walltime}, {jobs}')
     print('Jobs of the steps: ' + ('; '.join(shown) if shown else 'no step submits jobs'))
-    for note in walltime_notes(execution, steps) + qos_notes(execution, steps):
+    for note in (walltime_notes(execution, steps) + qos_notes(execution, steps)
+                 + directive_notes(execution)):
         logger.warning('%s', note)
 
 

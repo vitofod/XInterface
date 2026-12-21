@@ -13,6 +13,7 @@ import logging
 from pathlib import Path
 
 from xinterface.core.settings.schema import DIRECTIVES
+from xinterface.execution.jobs import sbatch_lines
 
 from .command import CLICommandBase
 
@@ -36,8 +37,9 @@ group of each step are printed; the steps without a walltime in
 cluster.steps.<step> (they get 24:00:00) and, with Slurm, the jobscripts with
 a --time, which the walltimes replace, are printed as warnings, and so are,
 with Slurm, the jobscripts with an #SBATCH --qos, which holds for every step
-without a --qos in its submit_options, and a jobscript with a line that runs
-the calculations, which the worker runs too. A pseudo_dir with a variable not
+without a --qos in its submit_options, those with #SBATCH lines after the first
+command, which sbatch does not read, and a jobscript with a line that runs the
+calculations, which the worker runs too. A pseudo_dir with a variable not
 defined on this machine, or one that exists here and lacks a UPF file of
 pseudos, is printed as a warning.
 The placeholders left in the settings and in the jobscripts (e.g. <venv>) are
@@ -105,13 +107,18 @@ def engine_summary(settings):
 
 
 def jobscript_lines(execution):
-    """Each jobscript, with the jobs that use it and the lines that the scheduler reads in it."""
+    """Each jobscript, with the jobs that use it and the lines that the scheduler reads in it.
+
+    With Slurm the ``#SBATCH`` lines after the first command are not counted
+    (``jobs.sbatch_lines``); with another scheduler every directive is.
+    """
     use = {'cluster.calculations': 'the calculations', 'cluster.analysis': 'the analyses'}
     if execution.analysis is None:
         use['cluster.calculations'] += ' and the analyses'
     lines = []
     for name, text in execution.jobscripts().items():
-        directives = sum(line.startswith(DIRECTIVES) for line in text.splitlines())
+        directives = (len(sbatch_lines(text)[0]) if execution.scheduler == 'slurm' else
+                      sum(line.startswith(DIRECTIVES) for line in text.splitlines()))
         lines.append(f'{name}, for {use[name]}: {len(text.splitlines())} lines, {directives} of '
                      f'{execution.scheduler}')
     return lines

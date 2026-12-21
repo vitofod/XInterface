@@ -24,11 +24,12 @@ from xinterface.execution import layout
 from xinterface.execution import scheduler as scheduler_module
 from xinterface.execution.jobs import (ANALYSIS_FILE, JOBSCRIPT_FILE, MANIFEST_FILE,
                                        PENDING_KEY, SUBMITTED_FILE, Analysis, JobError, Launch,
-                                       Manifest, analysis_line, group_step, group_walltime,
+                                       Manifest, analysis_line, directive_notes, group_step,
+                                       group_walltime,
                                        is_analysis, job_name, jobscript_name,
                                        jobscript_placeholders, jobscript_qos, jobscript_time,
                                        jobscript_time_min, most_jobs, read_analysis,
-                                       read_manifest, slurm_seconds, submit_jobs,
+                                       read_manifest, sbatch_lines, slurm_seconds, submit_jobs,
                                        surely_not_created, walltime_notes, worker_line,
                                        write_analysis, write_job)
 from xinterface.execution.scheduler import JobScheduler
@@ -210,6 +211,19 @@ def test_qos_of_a_slurm_jobscript(directive):
                          '##SBATCH --qos=comment\nmodule load qe\n'
                          '#SBATCH --qos=after_commands\n') == 'debug'
     assert jobscript_qos('#!/bin/bash\n##SBATCH --qos=comment\n') is None
+
+
+def test_directives_after_the_first_command_are_told():
+    text = ('#!/bin/bash\n#SBATCH --nodes=1\n\n# modules\n#SBATCH --time=1:00:00\nmodule load qe\n'
+            '#SBATCH --mem=8G\n  # a comment\n#SBATCH --account="unterminated\n')
+    read, ignored = sbatch_lines(text)
+    assert list(read) == [2, 5] and list(ignored) == [7, 9]
+    assert read[5] == '#SBATCH --time=1:00:00' and ignored[7] == '#SBATCH --mem=8G'
+    cluster = example_settings(calculations=text, analysis='#!/bin/bash\n#SBATCH --mem=8G\n').cluster
+    assert directive_notes(cluster) == [
+        'cluster.calculations: sbatch does not read the #SBATCH lines after the first command: move '
+        'above it line 7 (#SBATCH --mem=8G), line 9 (#SBATCH --account="unterminated)']
+    assert directive_notes(example_settings(calculations=text, scheduler='pbs').cluster) == []
 
 
 def test_walltime_notes_warn_of_a_time_min_in_a_jobscript():

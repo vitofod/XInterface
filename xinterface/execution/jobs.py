@@ -567,16 +567,51 @@ def qos_notes(execution, steps):
     return notes
 
 
-def _sbatch_lines(text):
-    """Words of each ``#SBATCH`` line of a jobscript, up to the first line that is neither blank
-    nor a comment, where ``sbatch`` stops reading them."""
-    lines = []
-    for line in text.splitlines():
-        if line.strip() and not line.lstrip().startswith('#'):
-            break
+def sbatch_lines(text):
+    """``#SBATCH`` lines of a jobscript: those that ``sbatch`` reads, and the others.
+
+    ``sbatch`` stops reading them at the first line that is neither blank nor a
+    comment, i.e. at the first command.
+
+    Returns
+    -------
+    read, ignored : dict
+        Number of the line, counted from 1 -> its text.
+    """
+    read, ignored, command = {}, {}, False
+    for number, line in enumerate(text.splitlines(), 1):
         if line.startswith('#SBATCH'):
-            lines.append(shlex.split(line[len('#SBATCH'):], comments=True))
-    return lines
+            (ignored if command else read)[number] = line
+        elif line.strip() and not line.lstrip().startswith('#'):
+            command = True
+    return read, ignored
+
+
+def _sbatch_lines(text):
+    """Words of each ``#SBATCH`` line of a jobscript that ``sbatch`` reads (``sbatch_lines``)."""
+    return [shlex.split(line[len('#SBATCH'):], comments=True)
+            for line in sbatch_lines(text)[0].values()]
+
+
+def directive_notes(execution):
+    """Warnings on the ``#SBATCH`` lines that ``sbatch`` ignores, for ``check`` and ``start``.
+
+    Parameters
+    ----------
+    execution : xinterface.core.settings.schema.ClusterParams
+        The settings ``cluster``, with the jobscripts.
+
+    Returns
+    -------
+    list of str
+        One warning for each jobscript with such lines; none without Slurm.
+    """
+    if execution.scheduler != 'slurm':
+        return []
+    ignored = {name: sbatch_lines(text)[1] for name, text in execution.jobscripts().items()}
+    return [f'{name}: sbatch does not read the #SBATCH lines after the first command: move above it '
+            + ', '.join(f'line {number} ({line.strip()})' for number, line in lines.items())
+            for name, lines in ignored.items() if lines]
 
 
 def jobscript_name(text):
