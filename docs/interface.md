@@ -114,9 +114,9 @@ geometry in different steps ([run_report.md](run_report.md)).
    and the PES has no energy there.
 5. **K-points**, only with `kpoints: auto`
    ([configuration.md](configuration.md#kpoints)). The grid of the interface
-   is worked out from the grids of the two slabs and from the supercells that
-   the matching made of them, and written in `comp_params`: the calculations
-   of every later step use it.
+   is worked out from the grids of the two slabs and from the cell of the
+   interface, and written in `comp_params`: the calculations of every later
+   step use it.
 6. **Writing.** The entries below and the files are written together, at the
    end: when any part fails, nothing is written. `match.output` sums up the
    match: read it before the steps that run pw.x (*Checking the match*).
@@ -129,13 +129,13 @@ geometry in different steps ([run_report.md](run_report.md)).
 | `structure.init.bot_slab`, `structure.init.top_slab` | the two slabs strained to the common cell, placed as in the interface (pymatgen `Slab` dicts) |
 | `inter_params` | the matching parameters of the attempt that found the match |
 | `highsym` | `bot_unique`, `bot_all`, `top_unique`, `top_all`: the points of each surface, by label (`ontop_1`, `bridge_1`, `hollow_1`, …); `inter_unique`, `inter_all`: the lateral shifts of the interface, by the labels of the two points (e.g. `hollow_1-bridge_1`): in `inter_unique` the ones computed, in `inter_all` every position of the cell equivalent to each of them |
-| `comp_params` | only with `kpoints: auto`: `grid` and `offset`, the k-points of the interface; `kdens`, the density they come from; `slabs`, for each slab its `id`, `grid`, `offset`, its density `kdens` and `needed`, the divisions that its supercell needs along a and b, not rounded |
+| `comp_params` | only with `kpoints: auto`: `grid` and `offset`, the k-points of the interface; `kdens`, the density they come from; `slabs`, for each slab its `id`, `grid`, `offset`, the `file` where they were read (null for `kpoints` of the slab in the settings), its density `kdens` and `needed`, the divisions that this density needs along a and b of the interface, not rounded |
 
 Each entry records its provenance: the ids and Miller indices
 of the slabs, the complete matching parameters, `set_bm`, the vacuum, the
 rule that gives the lateral shifts their positions (`highsym_positions`) and
 the content of the two slab files; `comp_params` also the grids of the two
-slabs. Before writing, the entries already in the
+slabs and the rule that gives that of the interface (`kpoints_rule`). Before writing, the entries already in the
 document are emptied, so that nothing of an earlier interface (e.g. points
 whose labels no longer exist) is left among the new data.
 
@@ -145,7 +145,7 @@ In `systems/<id1>_<id2>/match/`:
 |---|---|
 | `interface.extxyz` | the interface, with vacuum |
 | `interface.json` | the same, as a pymatgen `Structure` dict |
-| `match.output` | text: the slabs, the matching parameters requested and used, the cell of each slab, its supercell and the strain that the interface gives it, the interface, with `kpoints: auto` its k-points, the high-symmetry points and the calculations of the PES |
+| `match.output` | text: the slabs, the matching parameters requested and used, the cell of each slab, its supercell and the strain that the interface gives it, the interface, with `kpoints: auto` the k-points read for each slab and those of the interface, the high-symmetry points and the calculations of the PES |
 
 ### Checking the match
 
@@ -183,18 +183,21 @@ calculation is spent on it. For Fe3C(010) on Ni(111):
 - **Size.** `atoms` of the interface sets the cost of every calculation (and
   its memory); `Calculations of pw.x` gives how many there are in `pes` and in
   `pes_scf`.
-- **K-points.** With `kpoints: auto`, the table below gives the grid of each
-  slab, its density and the divisions that its supercell needs along a and b;
-  the grid of the interface takes the larger of the two numbers along each
-  vector, rounded up. For Al(111) on Cu(111):
+- **K-points.** With `kpoints: auto`, a table gives the k-points read for each
+  slab, with the file they come from, their density and the divisions that it
+  needs along a and b of the interface. The last line is the grid of the
+  calculations: the larger of the two numbers along each vector, rounded up,
+  without shifts. For the same interface:
 
   ```text
-  # K-points (auto): the grid of each slab in its own calculations, its density (the highest
-  # of N/|b| along a and b, in angstrom, as kdens) and the divisions that its supercell needs
-  #   slab                           grid   density   along_a   along_b
-  #   Al111                 14 14 1 0 0 0    5.5191     5.292     5.292
-  #   Cu111                 12 12 1 0 0 0    4.2461     4.000     4.000
-  # Grid of the interface and of its slabs, in every calculation: 6 6 1 0 0 0
+  # K-points (auto): K_POINTS of each slab in its own calculations, its density (the highest of
+  # N/|b| along a and b, in angstrom, as kdens), the divisions that this density needs along a
+  # and b of the interface, and where K_POINTS was read. The interface takes the larger number
+  # along each vector, rounded up (0.01 of a division is neglected), without shifts.
+  #   slab                       K_POINTS   density   along_a   along_b  read_in
+  #   Fe3C010                 3 3 1 0 0 0    6.4356     4.628     3.061  Fe3C_2x2_010_2lyr.pwo
+  #   Ni111                   3 3 1 1 1 0    2.0632     1.484     0.981  Ni_111_2x2.pwo
+  # K_POINTS of the interface and of its slabs, in every calculation: 5 4 1 0 0 0
   ```
 
   With a grid of your own (`kpoints: 6 6 1`), choose it now, on the cell of
@@ -258,7 +261,8 @@ of `interface.inter_params`, a bulk modulus with `set_bm: true`, or
 `set_bm`, or using a version of the package that gives the positions by
 another rule, makes it run again at the next `analyse match`, or in a job of its
 own from the next pass of the orchestrator; the entries of the later steps computed from the old interface
-are then no longer current. With `kpoints: auto`, another grid of a slab also
+are then no longer current. With `kpoints: auto`, another grid of a slab, or a
+version of the package that works out the grid by another rule, also
 makes it run again; a density or a given grid in place of `auto` does not.
 Changing `formula`, `name` or `id` gives
 another interface: `id` names another system; `formula` and `name` differ

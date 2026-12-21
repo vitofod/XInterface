@@ -192,12 +192,15 @@ of the two slabs was sampled in its own calculations:
 1. the density of a slab is the highest of `N_i / |b_i|` along its two
    reciprocal vectors in the plane, `N_i` being the divisions of its grid and
    `|b_i|` including 2π: the unit of `kdens`;
-2. the supercell that the matching made of the slab, before the strain, needs
-   that density times the length of each of its reciprocal vectors: a
-   supercell three times as long needs a third of the divisions;
+2. on the cell of the interface, the strained one of the calculations, the slab
+   needs that density times the length of each reciprocal vector: a cell three
+   times as long needs a third of the divisions;
 3. the grid of the interface has, along each vector, the larger of the numbers
-   that the two slabs need, rounded up, so that neither slab is sampled less
-   than in its own calculations. One division along z, no shift.
+   that the two slabs need, rounded up (0.01 of a division is neglected), so
+   that its density is not below that of either slab. One division along z.
+
+The grid **never has a shift**, even when those of the slabs have one: it is
+centred on Γ. The shift of a slab does not count in its density.
 
 For example, a square slab of 4 Å with `8 8 1` and one of 3 Å with `6 6 1`,
 matched on a cell of 12 Å, need 2.67 and 1.5 divisions: the grid is `3 3 1`.
@@ -207,10 +210,18 @@ The grid of each slab is the one of its file: `K_POINTS` of an input
 output lists with their weights (from 100 k-points on, `pw.x` lists them only
 with `verbosity = 'high'`). For another file, or an output that does not list
 them, write the grid in the slab, e.g. `kpoints: 8 8 1`, on the vectors of its
-file; it also takes the place of the one of the file. `check` shows the grids
-of the slabs. The step `match` computes the grid of the interface and writes
-it in `match/match.output`, in its message and in the entry `comp_params` of
-the document, where the other steps read it ([interface.md](interface.md)).
+file; it also takes the place of the one of the file. A grid that `pw.x`
+refuses (divisions below 1, shifts other than 0 and 1) is an error. `check`
+shows the grids of the slabs. The step `match` computes the grid of the
+interface and writes it, with those of the slabs and their files, in
+`match/match.output`; the other steps read it in the entry `comp_params` of the
+document ([interface.md](interface.md)).
+
+An output lists the points and not the grid, and more than one grid can give
+the same points: the one with the fewest divisions is taken. Its density is not
+below that of the input, unless the input has a shift along one vector only: in
+a hexagonal cell `2 4 1 1 0 0` is read as `2 2 1 1 1 0`, with half of the
+density. In that case write the grid in the slab.
 
 **A grid 1 1 1 without shifts** is written as `K_POINTS gamma`. To keep it
 `automatic`, add the key `gamma_for_unshifted_1x1x1: false` to the form with a
@@ -666,7 +677,9 @@ cluster:
   an error, and so is a directive (`#SBATCH …`, `#PBS …`) less indented than
   the text, which YAML would drop, or more indented, which the scheduler would
   not read. `check` lists the placeholders like `<account>` left in the two
-  texts, and warns about a `--time` or `--time-min` in them.
+  texts, and warns about a `--time` or `--time-min` in them and, with Slurm,
+  about the `#SBATCH` lines after the first command (e.g. below a `module
+  load`): `sbatch` does not read them.
 
 A job of an analysis that ends without completing its step is never submitted
 again automatically: the step fails with the state of the job, and after the
@@ -1014,7 +1027,7 @@ results can still be collected and looked at with `xinterface database` and
 | `[[atomic_species]]`: `label` and `pseudopotential` | `pseudos: {label: UPF file}` |
 | `mass` | `masses: {label: mass}`; optional, and left out instead of `"auto"` |
 | `starting_magnetization` | `starting_magnetization: {label: value}` |
-| `[k_points] mode = "kdens"`, `kdens` | `kpoints: {kdens: 3.0}` |
+| `[k_points] mode = "kdens"`, `kdens` | `kpoints: {kdens: 3.0}`; `gamma_for_unshifted_1x1x1` goes in the same braces |
 | `mode = "automatic"`, `grid`, `offset` | `kpoints: 6 6 1 0 0 0` |
 | `mode = "gamma"` | `kpoints: gamma` |
 | `[interface]` and its tables, `[mlip]`, `[structure]`, `[generation]` | the same names; `interface.slabs` is a list |

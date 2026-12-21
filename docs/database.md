@@ -29,11 +29,48 @@ structures and the chain of the calculations that gave them are still there.
   in the update is a warning in `orchestrator.log` (`… database not updated`)
   and stops nothing.
 - **By hand**, with `xinterface database` in the folder of the run: for a run
-  made before the databases, also one with a `config.toml`.
+  made before the databases, also one with a `config.toml`. The command is
+  refused while the orchestrator, or another command that changes the run, is
+  at work: they write the database themselves.
 
 The database is a copy. No step reads it: the calculations are reused, and
 the analyses made, from the files in `systems/`. It can be deleted and
 written again as long as those files exist.
+
+## Results that are not shown
+
+`system.json` keeps the results of a step until the step is analysed again.
+After a `prepare pes --replace`, for instance, it still has the PES of the
+calculations replaced, and the adhesion and the shear strength that came from
+it. The workflow does not use them, and the database leaves them out. The
+pages say which ones, and why:
+
+```text
+pes: results not shown: pes/bridge_1-hollow_1 and 3 more: replaced by another calculation
+adhesion (regular): results not shown: computed from the results of pes, which are superseded
+```
+
+The results of an analysis are left out when:
+
+- one of its calculations was replaced, was run again with other results, or
+  can no longer be used;
+- the step has other calculations now, e.g. after a change of
+  `interface.ppes.shifts` and a new `prepare ppes`;
+- an entry that it read is another now: the structures of `match`, the PES, the
+  relaxed interfaces, the grid of `kpoints: auto`;
+- it was computed from results that are left out.
+
+A text file `.output` written by another analysis than the one saved is left out
+too. The results come back when the steps are done again. Nothing is deleted
+in `systems/`, and a change of `config.yaml` alone hides nothing: the results
+are still those of the calculations that the run has.
+
+**ΔE** (`delta_e`) compares only the calculations that the step has now, with
+the same energy model; in `ppes`, those of the same site. If the energy models
+are different, no ΔE is given, with a warning.
+
+A database written by an earlier version has no such warnings: write it again
+with `xinterface database`.
 
 ## The pages
 
@@ -141,7 +178,7 @@ is there only for a completed calculation.
 | `attempts` | | number of times that the calculation was run |
 | `energy` | eV | total energy |
 | `shift_x`, `shift_y`, `shift_z` | Å | shift of the top slab: lateral in `pes` and `pes_scf`, along z in `ppes` |
-| `delta_e` | J/m² | in `pes`, `pes_scf` and `ppes`, energy above the lowest one of the step |
+| `delta_e` | J/m² | in `pes`, `pes_scf` and `ppes`, energy above the lowest one of the step; in `ppes`, of the site (*Results that are not shown*) |
 | `adhesion_energy` | J/m² | of the two interfaces of `adhesion` |
 | `distance` | Å | distance between the slabs along z |
 | `total_magnetization`, `absolute_magnetization` | µB | of the cell |
@@ -152,6 +189,7 @@ its calculation:
 
 | `data` | Content |
 |---|---|
+| `results_digest`, `problem` | digest of all its results, and why they cannot be used, if so |
 | `record` | the record of the calculation ([store.md](store.md)), without structures and forces: engine, energy model, fingerprint, each attempt with its job, host, times, states and parameters changed |
 | `files` | the text of its inputs (`input.pwi`, `input.ppi`) and, for an MLIP, of the log of its relaxation |
 | `initial_positions` | positions before the calculation, in Å |
@@ -160,7 +198,8 @@ its calculation:
 **The results of the analyses** are in `db.metadata['xinterface']`: `document`
 (the entries of `system.json`), `provenance` (parameters and calculations
 behind each entry), `steps` (state of each step), `outputs` (the text files of
-the analyses) and `config` (the text of `config.yaml`).
+the analyses), `config` (the text of `config.yaml`) and `warnings` (the results
+left out, with the reasons).
 
 Not there: the forces on each atom, the k-points and the bands, the charge
 densities and the cube files.

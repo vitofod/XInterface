@@ -493,11 +493,17 @@ One choice for every calculation of the run:
   A cell that becomes longer needs fewer divisions, in proportion: a slab of
   4 Å with `8 8 1` and one of 3 Å with `6 6 1`, matched on a cell of 12 Å, need
   8/3 = 2.67 and 6/4 = 1.5 divisions. The grid is the larger of the two,
-  rounded up: `3 3 1`, so neither slab is sampled less than in its own
-  calculations. It is centred on Γ. The grids of the slabs are read from their
-  files when these are pw.x inputs or outputs; for the others write it in the
-  slab, e.g. `kpoints: 8 8 1` in its entry of `interface.slabs`. `check` shows
-  them, and `match` writes the grid that it computes in `match/match.output`.
+  rounded up: `3 3 1`, so its density is not below that of either slab. The
+  cell is the one of the interface, strained by the match. The grid never has a
+  shift, even when those of the slabs have one. The grids of the slabs are read
+  from their files when these are pw.x inputs or outputs; for the others write
+  it in the slab, e.g. `kpoints: 8 8 1` in its entry of `interface.slabs`. `check`
+  shows them, and `match` writes them in `match/match.output`, each with its
+  file, with the grid that it computes for the interface.
+
+  **Read those of an output.** It lists the points, not the grid: if the slab was
+  computed with a shift along one side only (`2 4 1 1 0 0`), a grid with half of
+  the density can be read. Write the grid in the slab in that case.
 
   The density of a slab is the higher of those along its two sides. If the sides
   are different and the divisions are the same, the short side gets more
@@ -744,6 +750,9 @@ elsewhere) and no module of QE. The memory for `plotpes` goes here (e.g.
 - **The indentation.** A `#SBATCH` line less indented than the text would be a
   comment of YAML, and lost; one more indented would not be read by the
   scheduler. Both are errors that name the line.
+- **The order.** The `#SBATCH` lines go before the first command: `sbatch` does
+  not read those below a `module load`, for instance. `check` and `start` warn
+  of them.
 - **Changes.** A text can change during the run: the new one holds for the
   groups of jobs written from then on.
 
@@ -789,9 +798,9 @@ xinterface analyse pes
 Only one command that changes the run can run at a time (`run.lock`), and the
 orchestrator in the background holds it for its whole life: while it runs,
 `prepare`, `submit`, `analyse`, `relaunch`, `retry`, `clear-refusal`,
-`resolve-submission` and `release-claim` stop at once and name the holder.
-`stop` it first (the jobs go on), do what you need, then `start`. `check`,
-`status`, `stop`, `database` and `view` are always allowed. Reference:
+`resolve-submission`, `release-claim` and `database` stop at once and name the
+holder. `stop` it first (the jobs go on), do what you need, then `start`.
+`check`, `status`, `stop` and `view` are always allowed. Reference:
 [cli.md](cli.md).
 
 ## 8. Running the complete cycle
@@ -887,7 +896,7 @@ of the slabs (`Cu111-Al111`), or of the `name` of the two slabs if you gave them
 
 | Step | Files |
 |---|---|
-| `match` | `match/interface.extxyz`, `match/interface.json`: the interface with vacuum; `match/match.output`: slabs, parameters requested and used, cells, supercells and strain of each slab, atoms of the interface, high-symmetry points and calculations of the PES |
+| `match` | `match/interface.extxyz`, `match/interface.json`: the interface with vacuum; `match/match.output`: slabs, parameters requested and used, cells, supercells and strain of each slab, atoms of the interface, with `kpoints: auto` the k-points read for the slabs and those of the interface, high-symmetry points and calculations of the PES |
 | `pes`, `pes_scf` | `pes/<label>/`, `pes_scf/<label>/`: one folder per calculation with `input.pwi`, `output.pwo`, `structure_out.extxyz`, `trajectory.extxyz`, `record.json` |
 | `plotpes`, `plotpes_scf` | in `plotpes/` and `plotpes_scf/`: `pes_<name>.png` and `.pdf`, the PES in J/m² for one column of an article; `pes_<name>_points.png`: the same with a dot on every position given to the interpolation |
 | `shear` | `shear/shear.output`: parameters, shear strength, `nstep` and `tol` of each path, and the profile along each path; `mep_<name>.png/.pdf`: the map with the three paths; `mep_profile_<name>.png/.pdf`: energy and shear stress along the paths |
@@ -916,7 +925,9 @@ The pages show the maps of the PES with the calculated points and the minimum
 energy paths, the curves and the numbers of the other steps, the table of the
 structures with their energies, every structure in three dimensions with the
 steps of its relaxation, and the chain of the calculations with their inputs and
-attempts. `xinterface view Ni_Ni Fe_Ni` compares several runs. For a run made
+attempts. `xinterface view Ni_Ni Fe_Ni` compares several runs. After a `prepare
+--replace`, the results of the calculations replaced are not shown until the
+steps are done again: a warning names them. For a run made
 before this version, `xinterface database` in its folder writes the file. How to
 look at it without copying anything, how to read it from Python, and which files
 of a finished run can then be deleted: [database.md](database.md).

@@ -91,7 +91,7 @@ starting_magnetization: {Ni: 0.5}
 
 # K-points: a density, as here (k-points per 1/angstrom of each reciprocal vector); or a grid
 # on the cell of the interface, 4 4 1 0 0 0; or auto, the highest density of the grids of the two
-# slabs, on the cell of the interface.
+# slabs, on the cell of the interface, without shifts.
 kpoints: {kdens: 3}
 
 # The keys of the namelists are written as given, and those left out take the defaults of pw.x.
