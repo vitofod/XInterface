@@ -1,13 +1,37 @@
 # XInterface
 
-XInterface matches two crystalline slabs and maps how their energy changes as they slide or separate. Run calculations with Quantum ESPRESSO or MACE on a cluster, then inspect structures, adhesion energies and shear paths in a local browser.
+XInterface is a Python package for the study of solid interfaces from first principles and with machine-learned interatomic potentials. Starting from two crystalline slabs, it constructs a commensurate interface, performs the calculations with Quantum ESPRESSO or MACE on a cluster, and computes the potential energy surface, the adhesion energy, the shear strength and the charge displacement.
 
-**[Documentation](https://vitofod.github.io/XInterface/)** · [Installation](https://vitofod.github.io/XInterface/installation/) · [Ni(111) tutorial](https://vitofod.github.io/XInterface/tutorial/) · [Structure viewer](https://vitofod.github.io/XInterface/database/)
+- [Documentation](https://vitofod.github.io/XInterface/)
+- [Installation](https://vitofod.github.io/XInterface/installation/)
+- [Tutorial](https://vitofod.github.io/XInterface/tutorial/)
 
-The **alpha** with the `xinterface` command, YAML configuration and ASE viewer is on [`with_db_ase`](https://github.com/vitofod/XInterface/tree/with_db_ase).
+## Installation
+
+XInterface requires Python 3.12.
 
 ```bash
-git clone --branch with_db_ase https://github.com/vitofod/XInterface.git
+git clone https://github.com/vitofod/XInterface.git
+cd XInterface
+python3.12 -m venv ~/venvs/xinterface
+source ~/venvs/xinterface/bin/activate
+pip install .
 ```
 
-Already running a TOML workflow on `main`? Finish it with its original environment and [matching manual](https://github.com/vitofod/XInterface/blob/1aec8ce/docs/user_guide.md). See [NOTICE](NOTICE) for third-party credits and licences.
+## Usage
+
+Create a directory with the structures of the two slabs and a configuration file `config.yaml`, then execute:
+
+```bash
+xinterface check
+xinterface start
+xinterface status
+```
+
+Complete examples are provided in [`examples`](examples).
+
+## Support
+
+Questions and problems can be reported in the [issues](https://github.com/vitofod/XInterface/issues).
+
+The licences of the third-party software are listed in [NOTICE](NOTICE).

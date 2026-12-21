@@ -1,48 +1,52 @@
 ---
 title: About
-hide:
-  - toc
 ---
-
-<div class="intro" markdown>
-<div markdown>
-
-<span class="edition">User manual · Alpha</span>
 
 # XInterface
 
-How strongly do two crystals bind? Which way do they slide most easily?
+## Overview
 
-XInterface matches two slabs, samples their relative positions and calculates adhesion, separation and shear strength. Choose Quantum ESPRESSO for density functional theory or MACE for a machine-learned potential.
+XInterface is a Python package for the first-principles study of solid–solid interfaces. Starting from two slabs and a single configuration file, it builds a commensurate interface, identifies the inequivalent lateral arrangements of the two surfaces and computes the adhesive and tribological properties of the contact.
 
-[Get XInterface](download.md){ .md-button .md-button--primary }
-[Follow the tutorial](tutorial.md){ .md-button }
+Energies and structures are obtained from density functional theory with [Quantum ESPRESSO](https://www.quantum-espresso.org/) or from machine-learned interatomic potentials of the [MACE](https://mace-docs.readthedocs.io/) family. XInterface prepares the calculations, submits them to the batch scheduler of an HPC cluster, follows them to completion and analyses the results. The complete workflow is started with one command, and each of its steps can also be run separately.
 
-</div>
-<figure markdown>
-[![Minimum-energy paths across the periodic energy surface of two Ni(111) slabs](figures/ni_ni/shear_mep.png)](tutorial.md#read-the-surface)
-<figcaption>Ni(111) on Ni(111) · Three paths across the relaxed energy surface. Blue marks low-energy positions.</figcaption>
-</figure>
-</div>
+XInterface is a conservative port of [TribChem](https://gitlab.com/triboteam/tribchem). It retains the physical models and the algorithms of TribChem, removes the need for an external database server and workflow manager, and simplifies the preparation, execution and inspection of the calculations.
 
-## Start with a question
+## Features
 
-| I want to… | Go to |
-| --- | --- |
-| Try an example without submitting jobs | [Install and check the Ni example](installation.md#check-the-installation) |
-| Use my own slab files and select a k-point grid | [Configuration files](configuration.md) |
-| Estimate the cost before submitting | [Workflow steps and calculation counts](interface.md) |
-| Inspect structures on my laptop | [Local ASE database](database.md) |
-| Understand a stalled run | [Recovery guide](how-to.md#recover-a-run) |
+- Matching of two arbitrary slabs into a commensurate interface, with control of the interface area and of the lattice mismatch
+- Potential energy surface (PES) for the relative lateral displacement of the slabs, static or relaxed along the surface normal
+- Minimum energy paths and shear strength of the interface
+- Adhesion energy, work of separation and corrugation
+- Perpendicular potential energy surface (PPES), with a fit to the universal binding energy relation (UBER)
+- Charge displacement at the interface
+- Density functional theory with Quantum ESPRESSO, or MACE potentials evaluated in batches on a GPU, with an optional DFT-D3 dispersion correction
+- Automatic submission, monitoring and restart of the calculations on HPC clusters
+- Figures ready for publication and a local database of structures and results that can be explored in the browser
 
-## What a run contains
+## Getting Started
 
-One run describes one pair of slabs with one energy model. XInterface prepares inputs, submits jobs to the cluster scheduler and records the results. You choose the steps to perform. A charge displacement calculation also requires the electron densities from Quantum ESPRESSO.
+1. [Download](download.md) and [install](installation.md) XInterface.
+2. Create a run directory with the two slabs and a [configuration file](configuration.md).
+3. Validate the configuration, start the workflow and inspect the results:
 
-Keep the run folder on the cluster. Copy its `database/` folder to explore structures, energies and calculation history locally. You can prepare files and check the first submission on a workstation. Run simulations on compute nodes.
+```bash
+xinterface check
+xinterface start
+xinterface view
+```
 
-## Software and attribution
+New users are advised to follow the [tutorial](tutorial.md), which describes a complete calculation of the Ni(111)/Ni(111) interface.
 
-This guide covers the [YAML alpha](download.md). The [third-party notices](https://github.com/vitofod/XInterface/blob/97530676d1a51cf08f7618a2bad09555f87aa6f8/NOTICE) describe the scientific routines and the contributions from Xsorb and SCS. Record the code revision, engine version, pseudopotentials or model weights, and numerical settings with your results.
+## Documentation
 
-[Build and publish this manual](https://github.com/vitofod/XInterface/blob/main/.github/pages.md)
+- [Configuration file](configuration.md): every section and every key of `config.yaml`
+- [Local database](database.md): inspection of structures and results on a personal computer
+- [Using XInterface](user_guide.md): organisation, execution and monitoring of a run
+- [Workflow steps](interface.md): quantities computed, calculations performed and output of each step
+- [Command line](cli.md): reference of the `xinterface` commands
+- [How to](how-to.md): short solutions to common tasks
+
+## Support
+
+Questions and problems can be reported through the [issue tracker](https://github.com/vitofod/XInterface/issues) of the repository.

@@ -1,47 +1,183 @@
 # Using XInterface
 
-Run commands inside the directory containing `config.yaml` or pass `-r DIR` to a run command. One directory holds one system. Start a fresh directory for a different pair of slabs or engine.
+This page describes how to organise, execute and monitor a run. The options of every command are listed in [Command line](cli.md), and the quantities computed by each step are described in [Workflow steps](interface.md).
 
-## Inspect the plan
+## Organisation of the runs
 
-From the [alpha checkout](download.md), copy the example to a new working directory on a shared filesystem. Choose an unused path.
+A run is a directory that contains the input files of one interface. It is convenient to collect the runs in a common directory, on the parallel file system of the cluster:
 
-```bash
-mkdir "$HOME/ni-example"
-cp examples/ni_ni/{config.yaml,Ni_111_2x2.pwi} "$HOME/ni-example/"
-cd "$HOME/ni-example"
-xinterface check
-xinterface start --dry-run
+```text
+run/
+├── Ni_Ni/
+│   ├── config.yaml
+│   └── Ni_111_2x2.pwi
+└── Fe_Ni/
+    ├── config.yaml
+    ├── Fe110.pwo
+    └── Ni111.pwo
 ```
 
-Check the selected steps, engine, slab data and scheduler resources. Replace the sample paths and placeholders in [`config.yaml`](configuration.md). Check again. The dry run copies only the run folder and simulates its first pass. It requires a run without `jobs/`. A planned `running` result on this copy means no work has actually started.
+```bash
+mkdir -p run/Ni_Ni
+cd run/Ni_Ni
+```
 
-## Run automatically
+Each run needs the following files.
 
-On the cluster login node, with the environment active and a validated configuration, submit the selected [workflow steps](interface.md).
+| File | Quantum ESPRESSO | MACE |
+|---|---|---|
+| Structures of the two slabs | in the directory of the run | in the directory of the run |
+| [`config.yaml`](configuration.md) | in the directory of the run | in the directory of the run |
+| Pseudopotentials (UPF) | in the directory given by `pseudo_dir` | not needed |
+| Model | not needed | at the path given by `mlip.path` |
+
+The pseudopotentials and the models can be shared by all the runs, and need not be copied into each of them. If the two slabs are identical, one structure file is sufficient.
+
+All the commands act on the current directory. The option `-r` selects another one: `xinterface status -r run/Fe_Ni`.
+
+## Preparation of the input
+
+1. **Slabs.** Prepare the two slabs and relax them with the same parameters as the run: XInterface uses the structures as they are. The programs [XBulk](https://github.com/Luca-con-la-elle/XBulk) and [XSurf](https://github.com/Luca-con-la-elle/XSurf) can be used for the bulk and for the surfaces. The accepted formats are listed in [`file`](configuration.md#file).
+2. **Configuration.** Copy a configuration file from the [`examples`](https://github.com/vitofod/XInterface/tree/main/examples) directory of the source code and adapt it. The keys are described in [Configuration file](configuration.md).
+3. **Validation.** Check the file until no errors or placeholders are reported:
+
+```bash
+xinterface check
+```
+
+`check` does not verify the values that depend on the cluster. In particular, the number of processes in `run_command` must agree with the resources requested in the jobscript.
+
+## Matching the slabs
+
+The matching determines the size of the interface and the number of calculations, and therefore the cost of the run. It should be examined before any calculation is started. Set
+
+```yaml
+interface:
+  steps: [match]
+```
+
+and start the workflow, which submits one short job:
 
 ```bash
 xinterface start
-xinterface status --calcs
 ```
 
-`start` returns after launching a background process. It submits ready jobs, polls the scheduler and analyses completed calculations. The order of `interface.steps` breaks ties between ready steps. Prerequisites must be selected or already current.
+The matching can also be executed directly on the current machine, for example a personal computer or an interactive session:
 
-`status` displays the most recently saved state. Check your scheduler separately for live job information. Follow `orchestrator.log` for the latest decisions. Use [the complete tutorial](tutorial.md) for a staged run with a geometry checkpoint.
+```bash
+xinterface analyse match
+```
 
-## Run a step manually
+The result is summarised in `systems/<system>/match/match.output`. Verify the strain of the two slabs, the number of atoms and the number of calculations, as explained in [Interface matching](interface.md#match). If the interface is not satisfactory, modify [`interface.inter_params`](configuration.md#interfaceinter_params) and repeat the matching.
 
-When the orchestrator is stopped and `match` is complete, the following commands separate input preparation, submission and analysis.
+## Running the complete workflow
+
+List the required steps in the configuration file:
+
+```yaml
+interface:
+  steps: [match, pes, pes_scf, plotpes, plotpes_scf, shear, adhesion, ppes, charge]
+```
+
+and start the workflow from the login node of the cluster:
+
+```bash
+xinterface start
+```
+
+The command starts a process in the background and returns immediately. From this point the workflow is automatic: XInterface prepares the calculations, submits the jobs, waits for their completion, repeats the calculations that were interrupted or did not converge, analyses the results and proceeds to the following steps, until all the results are available. The connection to the cluster can be closed. The steps that are already completed, such as the matching, are not repeated.
+
+The first jobs appear in the queue after a few minutes. The option `--dry-run` shows the jobs that would be submitted first, without submitting them. It is available before the first job of the run.
+
+### Stop and resume
+
+```bash
+xinterface stop
+xinterface start
+```
+
+`stop` ends the background process, while the jobs already submitted continue. `start` recovers them and proceeds from the point reached. The configuration file can be modified between the two commands.
+
+## Running one step at a time
+
+The steps can also be executed manually. The steps `pes`, `pes_scf`, `adhesion`, `ppes` and `charge` perform calculations and consist of three phases:
 
 ```bash
 xinterface prepare pes
 xinterface submit pes
+xinterface analyse pes
 ```
 
-Inspect the files before submission. Run `xinterface submit pes` again on the cluster to reconcile job status. This **can submit retries**. Once all required results are complete, run `xinterface analyse pes`. For analysis-only steps use `submit` directly or `analyse` in an appropriate compute allocation.
+1. `prepare` writes the inputs of the calculations in `systems/<system>/pes/`. No job is submitted, and the inputs can be inspected.
+2. `submit` submits the jobs. Execute it again when the jobs are finished: it updates the state of the calculations and submits those that must be repeated.
+3. `analyse` processes the results when all the calculations are completed.
 
-## Pause or inspect
+The steps `match`, `plotpes`, `plotpes_scf` and `shear` only process data. They are executed in a job with `submit`, or directly with `analyse`:
 
-`xinterface stop --wait 60` requests a stop at the end of the current pass. **Submitted jobs continue.** Confirm the orchestrator has stopped and the lock is free before changing settings. Use `xinterface start` to resume. Never run two writers against the same directory.
+```bash
+xinterface submit plotpes
+```
 
-You can [view the ASE database](database.md) while work continues. If the run stalls, use the [recovery guide](how-to.md#recover-a-run) and the [command reference](cli.md).
+or
+
+```bash
+xinterface analyse plotpes
+```
+
+`analyse` runs on the current machine: for large interfaces use a compute node, since the interpolation of the PES and the shear strength require a considerable amount of memory and time. After `submit`, execute the same command again when the job is finished, in order to register its result.
+
+The steps must be executed in the order of their dependencies:
+
+```mermaid
+flowchart LR
+    match --> pes --> plotpes --> shear
+    match --> pes_scf --> plotpes_scf
+    pes --> adhesion
+    pes_scf -.-> adhesion
+    adhesion --> ppes
+    adhesion --> charge
+```
+
+`adhesion` depends on the PES selected in [`interface.adhesion`](configuration.md#interfaceadhesion), which by default is `pes`.
+
+The manual commands and the background process cannot be used at the same time. If the workflow was started with `start`, stop it first.
+
+## Monitoring a run
+
+```bash
+xinterface status
+```
+
+lists the steps with their state, the calculations that require an intervention and the jobs. With the option `--calcs` it also lists every calculation.
+
+```text
+Steps (state saved <time>)
+  match       completed  <time>
+  pes         running    <time>  calculations: 3 completed, 1 running
+  plotpes     waiting    <time>  waits for pes
+  shear       waiting    <time>  waits for plotpes, pes
+```
+
+| State of a step | Meaning |
+|---|---|
+| `waiting` | The steps on which it depends are not completed |
+| `running` | Its jobs are in the queue or running |
+| `completed` | Its results are available |
+| `blocked` | A previous step must be completed or repeated |
+| `failed` | An intervention is required. The reason is reported |
+
+The information refers to the last check of the scheduler, which is performed every [`polling_interval`](configuration.md#polling_interval) seconds. The log of the workflow is written in `orchestrator.log`:
+
+```bash
+tail -f orchestrator.log
+```
+
+If a calculation requires an intervention, see [Convergence and failures](qe_status.md).
+
+## Results
+
+The results of each step are written in `systems/<system>/<step>/`, as text files and figures. They are described in [Workflow steps](interface.md). The same results can be explored in the browser, on the cluster or on a personal computer, with the [local database](database.md):
+
+```bash
+xinterface view
+```

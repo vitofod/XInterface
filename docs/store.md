@@ -1,48 +1,109 @@
 # Files and reuse
 
-## Find a result
+This page describes the files produced by a run and the conditions under which the existing results are used again.
+
+## Example of a run
+
+Consider the study of a nickel/nickel interface, starting from the structure of a relaxed Ni(111) slab, `Ni_111_2x2.pwi`. The run is created in a new directory, here called `Ni_Ni`, which initially contains two files:
+
+```text
+Ni_Ni/
+├── config.yaml
+└── Ni_111_2x2.pwi
+```
+
+In the configuration file the slab is used for both sides of the interface, with the name `Ni111`:
+
+```yaml
+interface:
+  slabs:
+    - {file: Ni_111_2x2.pwi, id: Ni111, miller: [1, 1, 1], bulk_modulus: 173.8}
+    - {file: Ni_111_2x2.pwi, id: Ni111, miller: [1, 1, 1], bulk_modulus: 173.8}
+```
+
+The name of the system is therefore `Ni111_Ni111`. When the workflow is completed, the directory contains:
 
 ```text
 Ni_Ni/
 ├── config.yaml
 ├── Ni_111_2x2.pwi
-├── orchestrator.json
-├── orchestrator.log
-├── cli.log
-├── jobs.json
-├── jobs/<group>/jobscript.sh
+├── systems/Ni111_Ni111/
+│   ├── match/
+│   ├── pes/
+│   │   ├── ontop_1-hollow_1/
+│   │   └── ...
+│   ├── plotpes/
+│   ├── shear/
+│   ├── adhesion/
+│   ├── ppes/
+│   ├── charge/
+│   └── system.json
 ├── database/Ni111_Ni111.json
-└── systems/Ni111_Ni111/
-    ├── system.json
-    ├── match/match.output
-    ├── pes/<label>/record.json
-    ├── pes/<label>/input.pwi
-    └── pes/<label>/output.pwo
+├── jobs/
+└── orchestrator.log
 ```
 
-| File | Question it answers |
-| --- | --- |
-| `jobs.json` and `jobs/<group>/` | Which jobs were requested, with which resources and logs? |
-| `orchestrator.json` and `orchestrator.log` | What did the last pass decide for each step? |
-| `record.json` | Which inputs, engine, attempts, states and results belong to this calculation? |
-| `system.json` | Which structures, energies and analyses make up the system, and where did they come from? |
-| `database/<system>.json` | Which structures and current results can I inspect on another machine? |
+| Path | Content |
+|---|---|
+| `systems/<system>/<step>/` | Results of each step: text files, figures and one directory for each calculation. See [Workflow steps](interface.md) |
+| `systems/<system>/system.json` | Data of all the steps, read by the following steps |
+| `database/<system>.json` | Copy of the results for the [visualization](database.md) and for further analysis with Python |
+| `jobs/<group>/` | Jobscripts submitted to the scheduler and logs of the jobs |
+| `orchestrator.log` | Log of the automatic workflow |
+| `cli.log` | Log of the commands executed by the user |
 
-For QE, compare `input.pwi` with the effective `run.pwi` of the attempt. Inspect archived attempts under `attempts/`. For TorchSim, look for `input.json`, `job.json` and `result.json`. A group's jobs can cover several calculation directories.
+The other files in the main directory, such as `jobs.json` and `orchestrator.json`, describe the state of the run. They are used by XInterface and must not be modified.
 
-## Decide whether to reuse work
+## Reuse of the results
 
-The workflow checks for complete results, the expected input fingerprint and consistency between the expected model and the available observations. An analysis also depends on the calculations and earlier entries that supplied its inputs. Check that they are current before using a number left in `system.json`.
+A calculation is performed only once. When the workflow is started again, the completed calculations are used if their structure and parameters are those of the current configuration file. A run can therefore be extended by adding steps to `interface.steps` and executing `xinterface start`.
 
-**Computational settings** such as the functional, cutoffs, k-points, smearing, spin and dispersion affect comparisons. Model identity includes the MLIP loader, path, version and options. Never subtract energies from incompatible models.
+The effect of a modification of the configuration file depends on the quantity modified.
 
-**Resource settings** such as worker count or walltime can change without changing the physical model. Some attempt controls such as `mixing_beta` may retain their prepared values. Inspect the effective input and latest attempt after changes.
+| Modification | Effect |
+|---|---|
+| Steps added to `interface.steps` | Only the new steps are executed |
+| Resources: walltime, `groups`, jobscripts, `run_command` | None on the existing results |
+| Parameters of an analysis: `fit`, `operations`, `interface.shear` | The analysis is repeated on the existing calculations |
+| `site` or `shifts` | Only the calculations that are missing are performed |
+| Convergence controls: `mixing_beta`, `nstep`, `electron_maxstep` | None on the existing results. They are used in the calculations prepared afterwards |
+| Cutoffs, k-points, smearing, magnetization, pseudopotentials, model | The calculations must be [prepared again](#replacing-the-calculations) |
+| Slabs or `inter_params` | The matching is repeated and the subsequent calculations must be prepared again |
 
-!!! warning "Preserve the actual model files"
-    UPF names and MLIP paths cannot detect a file silently replaced under the same name. QE's reported UPF MD5 values are stored as observations. Archive the exact files or record their checksums independently.
+The energies of calculations performed with different physical parameters are never combined.
 
-## Retain a restartable run
+!!! note
+    Pseudopotentials and models are identified by their name or path. If the content of a file is modified, change its name.
 
-Keep original configurations, structures, records, job metadata, analysis files and any needed scratch directories. In particular, keep `OUT/` for possible restarts and `density.filplot` for charge analysis. Do not remove scratch or claims while jobs may still be active. A [viewer snapshot](database.md) is sufficient for browsing only.
+## Replacing the calculations
 
-For code that consumes the JSON directly, consult the [record schema](https://github.com/vitofod/XInterface/blob/97530676d1a51cf08f7618a2bad09555f87aa6f8/docs/store.md) and [ASE row fields](https://github.com/vitofod/XInterface/blob/97530676d1a51cf08f7618a2bad09555f87aa6f8/docs/database.md#what-it-holds).
+When the modification affects calculations that already exist, XInterface does not overwrite them. The step stops and lists the differences. To perform the calculations with the new parameters, use the option `--replace`:
+
+```bash
+xinterface stop --wait 60
+xinterface prepare pes --replace
+xinterface start
+```
+
+The previous calculations are moved to the directory `replaced/`. If several steps are affected, replace them in the order of the workflow, each one after the steps on which it depends are completed.
+
+To compare different parameters, for example in a convergence test, it is preferable to create a separate run for each set.
+
+## Copying a run
+
+For the visualization of the results, it is sufficient to copy the directory [`database/`](database.md). To copy all the files except the temporary files of `pw.x`:
+
+```bash
+rsync -a --exclude OUT/ --exclude density.filplot <user>@<cluster>:<path>/run/Ni_Ni/ Ni_Ni/
+```
+
+## Reducing the disk usage
+
+Most of the space is occupied by the temporary files of the calculations. The following files can be deleted, always after the calculations concerned are completed.
+
+| File | Can be deleted |
+|---|---|
+| `OUT/` | when the calculation is completed |
+| `output.pwo`, `output.ppo`, `trajectory.extxyz`, `attempts/` | when the calculation is completed and the database is updated |
+| `density.filplot` | when the whole run is finished |
+| `record.json`, `structure_in.extxyz`, `input.pwi`, `system.json` | never, if the run is to be continued |

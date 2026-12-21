@@ -1,6 +1,6 @@
 # Maintaining the XInterface manual
 
-Edit the Markdown pages in `docs/` on `main`. Keep the eight top-level sections in `mkdocs.yml`. When adding a page, register it in both `nav` and the publication allowlist under `exclude_docs`. Check example commands against the revision linked on the download page.
+Edit the Markdown pages in `docs/` on `main`. A new page or figure must be registered in the publication allowlist under `exclude_docs` in `mkdocs.yml`, and a new page also in `nav`. The keys of the configuration file are all described in `docs/configuration.md`, and the commands in `docs/cli.md`: update them together with the code.
 
 Use a separate Python 3.12 environment for the manual. From the repository root, build and preview it locally.
 
@@ -12,7 +12,7 @@ python -m mkdocs build --strict
 python -m mkdocs serve
 ```
 
-Open the URL printed by MkDocs. Check the home page, navigation, search, code blocks, figures and internal links. Stop the preview with Ctrl+C.
+Open the URL printed by MkDocs. Check the home page, navigation, search, code blocks, equations, figures and internal links. Stop the preview with Ctrl+C.
 
 ## Publish a reviewed revision
 
@@ -22,4 +22,4 @@ GitHub Pages serves the root of `gh-pages`. Only generated files belong on that 
 python -m mkdocs gh-deploy --strict --message "Publish the XInterface manual from {sha}"
 ```
 
-Verify the [published manual](https://vitofod.github.io/XInterface/) and the [Pages deployment](https://github.com/vitofod/XInterface/actions). When the documented code moves to the default branch, review the download command, revision links and TOML migration notes together.
+Verify the [published manual](https://vitofod.github.io/XInterface/) and the [Pages deployment](https://github.com/vitofod/XInterface/actions).

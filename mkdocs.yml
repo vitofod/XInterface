@@ -1,5 +1,5 @@
 site_name: XInterface
-site_description: Atomistic workflows for solid interfaces with Quantum ESPRESSO and MACE.
+site_description: Workflows for the study of solid interfaces with Quantum ESPRESSO and MACE.
 site_url: https://vitofod.github.io/XInterface/
 repo_url: https://github.com/vitofod/XInterface
 repo_name: vitofod/XInterface
@@ -15,28 +15,26 @@ exclude_docs: |
   !/download.md
   !/installation.md
   !/configuration.md
-  !/structures.md
-  !/qe.md
-  !/mlip_torchsim.md
-  !/execution.md
   !/database.md
   !/user_guide.md
   !/interface.md
   !/cli.md
   !/store.md
   !/qe_status.md
-  !/qe_results.md
-  !/qe_charge.md
   !/how-to.md
-  !/run_report.md
   !/tutorial.md
   !/style.css
+  !/mathjax.js
   !/assets/**
   !/figures/ni_ni/charge.png
   !/figures/ni_ni/plotpes.png
-  !/figures/ni_ni/plotpes_points.png
+  !/figures/ni_ni/plotpes_scf.png
+  !/figures/ni_ni/ppes.png
   !/figures/ni_ni/shear_mep.png
   !/figures/ni_ni/shear_profile.png
+  !/figures/viewer/results.png
+  !/figures/viewer/structure.png
+  !/figures/viewer/structures.png
 
 theme:
   name: material
@@ -67,20 +65,32 @@ theme:
     - search.suggest
     - content.code.copy
 extra_css: [style.css]
+# The equations are rendered by MathJax, the diagrams by the Mermaid of the theme.
+extra_javascript:
+  - mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
 plugins:
   - search
 markdown_extensions:
   - admonition
   - attr_list
   - md_in_html
+  - tables
   - toc:
       permalink: true
       toc_depth: 3
+  - pymdownx.arithmatex:
+      generic: true
   - pymdownx.details
   - pymdownx.highlight
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.tabbed:
       alternate_style: true
+  - pymdownx.tilde
 validation:
   links:
     anchors: warn
@@ -90,12 +100,7 @@ nav:
   - About: index.md
   - Download: download.md
   - Installation: installation.md
-  - Configuration files:
-      - configuration.md
-      - Slabs and constraints: structures.md
-      - Quantum ESPRESSO and k-points: qe.md
-      - MACE with TorchSim: mlip_torchsim.md
-      - Cluster and jobscripts: execution.md
+  - Configuration file: configuration.md
   - Local database for structure visualization: database.md
   - Using XInterface:
       - user_guide.md
@@ -103,9 +108,5 @@ nav:
       - Command line: cli.md
       - Files and reuse: store.md
       - Convergence and failures: qe_status.md
-      - Energies and units: qe_results.md
-      - Charge displacement: qe_charge.md
-  - How to:
-      - how-to.md
-      - Audit a run: run_report.md
-  - Complete tutorial: tutorial.md
+  - How to: how-to.md
+  - Tutorial: tutorial.md

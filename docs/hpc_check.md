@@ -1,6 +1,6 @@
 # HPC verification protocols
 
-For a normal run, use the [complete tutorial](https://vitofod.github.io/XInterface/tutorial/) and [read-only report](run_report.md). The scripts in `tests/hpc/` are separate verification tools. Their execution modes can submit jobs and consume an allocation.
+For a normal run, use the [tutorial](https://vitofod.github.io/XInterface/tutorial/). The scripts in `tests/hpc/` are separate verification tools. Their execution modes can submit jobs and consume an allocation.
 
 Choose the protocol matching the checkout before preparing machine files or interpreting a report.
 
